@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { useApp } from '@/context/app-context';
 import {
@@ -52,6 +52,30 @@ function describeDonutSector(
   ].join(' ');
 }
 
+function formatFamiliesCount(count: number): string {
+  if (count === 1) return 'أسرة واحدة';
+  if (count === 2) return 'أسرتان';
+  if (count >= 3 && count <= 10) return `${count} أسر`;
+  return `${count} أسرة`;
+}
+
+function getNonEligibleStatusLabel(status: string): string {
+  switch (status) {
+    case 'excluded_current_month':
+    case 'temporarily_suspended':
+      return 'استبعاد مؤقت';
+    case 'closed':
+      return 'ملف مغلق';
+    case 'pending_field_research':
+    case 'pending_review':
+    case 'needs_revision':
+    case 'under_review':
+    case 'pending_exception':
+    default:
+      return 'قيد البحث';
+  }
+}
+
 export function DashboardView() {
   const {
     metrics,
@@ -63,11 +87,15 @@ export function DashboardView() {
     setIsNewCaseModalOpen,
     auditLogs,
     approveAllocation,
+    currentSessionProfile,
   } = useApp();
 
   const [showDonationBreakdownModal, setShowDonationBreakdownModal] = useState(false);
   const [showFamiliesStatusModal, setShowFamiliesStatusModal] = useState(false);
+  const [isQuickApproveModalOpen, setIsQuickApproveModalOpen] = useState(false);
   const [isApprovingCycle, setIsApprovingCycle] = useState(false);
+  const approveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelApproveBtnRef = useRef<HTMLButtonElement | null>(null);
   const [hoveredBarIndex, setHoveredBarIndex] = useState<number | null>(null);
   const [hoveredSliceIndex, setHoveredSliceIndex] = useState<number | null>(null);
   const prefersReducedMotion = useReducedMotion();
@@ -168,15 +196,116 @@ export function DashboardView() {
   const coveragePercentage =
     totalAssessedNeed > 0 ? Math.min(100, Math.round((totalAllocated / totalAssessedNeed) * 100)) : 100;
 
-  // Handle direct one-click cycle approval from dashboard
+  const isAllocationApproved =
+    dashboardCycle?.status === 'approved' || dashboardCycle?.status === 'closed';
+  const dashboardCycleTitle =
+    dashboardCycle?.batchTitle || dashboardCycle?.periodLabel || 'دورة الصرف الحالية';
+  const dashboardCyclePeriodLabel = dashboardCycle?.periodLabel || dashboardCycleTitle;
+  const fundedFamiliesCount = dashboardCycle?.summary.fundedCasesCount ?? metrics.eligibleCases;
+  const cycleApprovalAmount =
+    dashboardCycle?.summary.totalAllocated ?? metrics.approvedAssistanceTotal;
+  const remainingAfterApproval = metrics.netTreasuryBalance - cycleApprovalAmount;
+  const hasInsufficientLiquidity = remainingAfterApproval < 0;
+  const canConfirmQuickApprove =
+    Boolean(dashboardCycle) &&
+    !isAllocationApproved &&
+    !isApprovingCycle &&
+    !hasInsufficientLiquidity &&
+    fundedFamiliesCount > 0 &&
+    cycleApprovalAmount > 0;
+
+  const approverDisplayName = currentSessionProfile?.name
+    ? `${currentSessionProfile.name} (${currentSessionProfile.badgeLabel || currentSessionProfile.title})`
+    : 'أ. أحمد الجزار (رئيس المبادرة)';
+
+  // Card 2: Dynamic featured approved exception case
+  const featuredExceptionCase = cases.find((c) => Boolean(c.vulnerability?.exceptionApproved));
+  const featuredExceptionAllocItem = featuredExceptionCase
+    ? dashboardCycle?.items.find((item) => item.caseId === featuredExceptionCase.id)
+    : undefined;
+  const featuredExceptionAmount = featuredExceptionAllocItem
+    ? featuredExceptionAllocItem.approvedAmount > 0
+      ? featuredExceptionAllocItem.approvedAmount
+      : featuredExceptionAllocItem.proposedAmount
+    : featuredExceptionCase?.financials.estimatedAssistanceNeed ??
+      featuredExceptionCase?.financials.netFinancialGap ??
+      0;
+
+  // Card 3: Dynamic overdue field visits
+  const overdueVisitCases = cases.filter((c) => c.isVisitOverdue);
+  const featuredOverdueCase = overdueVisitCases[0];
+
+  // Modal 2: Dynamic non-eligible cases for current cycle
+  const nonEligibleCases = cases.filter(
+    (c) =>
+      !(
+        c.status === 'active_eligible' ||
+        (c.status === 'pending_exception' && Boolean(c.vulnerability?.exceptionApproved))
+      )
+  );
+
+  // Handle cycle approval from dashboard after in-app confirmation
   const handleQuickApproveCycle = () => {
-    if (!dashboardCycle) return;
+    if (!dashboardCycle || !canConfirmQuickApprove) return;
     setIsApprovingCycle(true);
-    setTimeout(() => {
-      approveAllocation(dashboardCycle.period, 'أ. أحمد الجزار (رئيس المبادرة)');
+    if (approveTimerRef.current) {
+      clearTimeout(approveTimerRef.current);
+    }
+    approveTimerRef.current = setTimeout(() => {
+      approveAllocation(dashboardCycle.period, approverDisplayName);
       setIsApprovingCycle(false);
+      setIsQuickApproveModalOpen(false);
+      approveTimerRef.current = null;
     }, 400);
   };
+
+  useEffect(() => {
+    return () => {
+      if (approveTimerRef.current) {
+        clearTimeout(approveTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (isQuickApproveModalOpen) {
+      cancelApproveBtnRef.current?.focus();
+    }
+  }, [isQuickApproveModalOpen]);
+
+  const isAnyDashboardModalOpen =
+    showDonationBreakdownModal || showFamiliesStatusModal || isQuickApproveModalOpen;
+
+  useEffect(() => {
+    if (!isAnyDashboardModalOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (isQuickApproveModalOpen) {
+        if (!isApprovingCycle) {
+          setIsQuickApproveModalOpen(false);
+        }
+      } else if (showFamiliesStatusModal) {
+        setShowFamiliesStatusModal(false);
+      } else if (showDonationBreakdownModal) {
+        setShowDonationBreakdownModal(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [
+    isAnyDashboardModalOpen,
+    isQuickApproveModalOpen,
+    isApprovingCycle,
+    showFamiliesStatusModal,
+    showDonationBreakdownModal,
+  ]);
 
   const handleExportExcel = async () => {
     if (dashboardCycle) {
@@ -185,12 +314,6 @@ export function DashboardView() {
     }
   };
 
-  const isAllocationApproved =
-    dashboardCycle?.status === 'approved' || dashboardCycle?.status === 'closed';
-  const dashboardCycleTitle =
-    dashboardCycle?.batchTitle || dashboardCycle?.periodLabel || 'دورة الصرف الحالية';
-  const dashboardCyclePeriodLabel = dashboardCycle?.periodLabel || dashboardCycleTitle;
-  const fundedFamiliesCount = dashboardCycle?.summary.fundedCasesCount ?? metrics.eligibleCases;
   const safeTotalCases = metrics.totalCases || 1;
   const eligiblePercent = Math.round((metrics.eligibleCases / safeTotalCases) * 100);
   const excludedTempPercent = (metrics.temporarilyExcludedCases / safeTotalCases) * 100;
@@ -659,7 +782,7 @@ export function DashboardView() {
               <>
                 <button
                   type="button"
-                  onClick={handleQuickApproveCycle}
+                  onClick={() => setIsQuickApproveModalOpen(true)}
                   disabled={isApprovingCycle || !dashboardCycle}
                   className="flex-1 min-h-[40px] py-2 px-3 bg-[#005756] hover:bg-[#004746] text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                 >
@@ -698,74 +821,156 @@ export function DashboardView() {
 
         {/* Card 2: Exceptions & Urgent Case Review */}
         <div className="p-5 bg-white rounded-xl border border-slate-200/80 shadow-none flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-600 tracking-tight">
-                حالة استثناء معتمدة
-              </span>
-              <span className="text-xs font-mono text-slate-400" dir="ltr">
-                EHS-104
-              </span>
-            </div>
+          {featuredExceptionCase ? (
+            <>
+              <div>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-slate-600 tracking-tight">
+                    حالة استثناء معتمدة
+                  </span>
+                  <span className="text-xs font-mono text-slate-400" dir="ltr">
+                    {featuredExceptionCase.code}
+                  </span>
+                </div>
 
-            <h4 className="text-sm font-bold text-slate-900 mt-2.5 tracking-tight">
-              محمد شعبان فتحي · منشأة ناصر
-            </h4>
-            <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
-              صرف عاجل بقيمة 3,000 ج.م لظروف المرض وحالة السكن، وجارٍ استكمال شهادات ميلاد الأطفال.
-            </p>
-          </div>
+                <h4 className="text-sm font-bold text-slate-900 mt-2.5 tracking-tight">
+                  {featuredExceptionCase.fullName} · {featuredExceptionCase.district}
+                </h4>
+                <p className="text-xs text-slate-600 mt-1.5 leading-relaxed" suppressHydrationWarning>
+                  {featuredExceptionAmount > 0
+                    ? `مخصص بقيمة ${featuredExceptionAmount.toLocaleString('en-US')} ج.م — `
+                    : ''}
+                  {featuredExceptionCase.vulnerability?.exceptionReason ||
+                    featuredExceptionCase.notes ||
+                    'تم اعتماد الاستثناء بناءً على تقرير المعاينة الميدانية.'}
+                </p>
+              </div>
 
-          <div className="pt-3 border-t border-slate-100 mt-4 flex items-center justify-between">
-            <span className="text-xs text-slate-500 font-medium tabular-nums">
-              تقدير الباحث: 90%
-            </span>
-            <button
-              type="button"
-              onClick={() => setSelectedCaseId('case-04')}
-              className="text-xs text-slate-700 hover:text-[#005756] font-semibold flex items-center gap-1 cursor-pointer transition-colors"
-            >
-              <span>مراجعة الملف</span>
-              <ChevronLeft size={14} />
-            </button>
-          </div>
+              <div className="pt-3 border-t border-slate-100 mt-4 flex items-center justify-between">
+                <span className="text-xs text-slate-500 font-medium tabular-nums">
+                  {featuredExceptionCase.vulnerability?.confidenceScore
+                    ? `تقدير الباحث: ${featuredExceptionCase.vulnerability.confidenceScore}%`
+                    : `الباحث: ${featuredExceptionCase.assignedResearcher}`}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedCaseId(featuredExceptionCase.id)}
+                  className="text-xs text-slate-700 hover:text-[#005756] font-semibold flex items-center gap-1 cursor-pointer transition-colors"
+                >
+                  <span>مراجعة الملف</span>
+                  <ChevronLeft size={14} />
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-slate-600 tracking-tight">
+                    حالات الاستثناء
+                  </span>
+                  <span className="text-xs text-slate-400">محدّث</span>
+                </div>
+                <h4 className="text-sm font-bold text-slate-900 mt-2.5 tracking-tight">
+                  لا توجد حالات استثناء معتمدة حالياً
+                </h4>
+                <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
+                  جميع الحالات المدرجة حالياً مستوفية للمستندات والضوابط القياسية.
+                </p>
+              </div>
+
+              <div className="pt-3 border-t border-slate-100 mt-4 flex items-center justify-end">
+                <button
+                  type="button"
+                  onClick={() => setActiveSection('cases')}
+                  className="text-xs text-slate-700 hover:text-[#005756] font-semibold flex items-center gap-1 cursor-pointer transition-colors"
+                >
+                  <span>عرض سجل الحالات</span>
+                  <ChevronLeft size={14} />
+                </button>
+              </div>
+            </>
+          )}
         </div>
 
         {/* Card 3: Overdue Visits & Incomplete Documents (Calm Rose text strictly for urgent alert) */}
         <div className="p-5 bg-white rounded-xl border border-slate-200/80 shadow-none flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-600 tracking-tight">
-                <AlertTriangle size={14} />
-                تأخر في الزيارة الميدانية
-              </span>
-              <span className="text-xs text-rose-600 font-bold tabular-nums">
-                متأخرة <span className="font-mono" dir="ltr">&gt; 8</span> أشهر
-              </span>
-            </div>
+          {featuredOverdueCase ? (
+            <>
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-600 tracking-tight">
+                    <AlertTriangle size={14} />
+                    تأخر في الزيارة الميدانية
+                  </span>
+                  <span className="text-xs text-rose-600 font-bold tabular-nums">
+                    {overdueVisitCases.length > 1
+                      ? `${formatFamiliesCount(overdueVisitCases.length)} متأخرة`
+                      : featuredOverdueCase.lastVisitDate
+                        ? `آخر زيارة: ${featuredOverdueCase.lastVisitDate}`
+                        : 'بانتظار الزيارة'}
+                  </span>
+                </div>
 
-            <h4 className="text-sm font-bold text-slate-900 mt-2.5 tracking-tight">
-              نادية فؤاد حسن · عزبة النخل{' '}
-              <span className="font-mono text-xs font-normal text-slate-400" dir="ltr">
-                (EHS-106)
-              </span>
-            </h4>
-            <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
-              آخر زيارة كانت في 10 فبراير 2026، وتحتاج تحديث بيانات دخل الابن والوضع الصحي.
-            </p>
-          </div>
+                <h4 className="text-sm font-bold text-slate-900 mt-2.5 tracking-tight">
+                  {featuredOverdueCase.fullName} · {featuredOverdueCase.district}{' '}
+                  <span className="font-mono text-xs font-normal text-slate-400" dir="ltr">
+                    ({featuredOverdueCase.code})
+                  </span>
+                </h4>
+                <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                  {featuredOverdueCase.notes ||
+                    (featuredOverdueCase.lastVisitDate
+                      ? `آخر زيارة ميدانية مسجلة بتاريخ ${featuredOverdueCase.lastVisitDate}، وتحتاج زيارة متابعة لتحديث بيانات الأسرة.`
+                      : 'تحتاج الحالة إلى تحديد موعد زيارة ميدانية لتحديث البيانات.')}
+                </p>
+              </div>
 
-          <div className="pt-3 border-t border-slate-100 mt-4 flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">الباحث: أ. هبة الشامي</span>
-            <button
-              type="button"
-              onClick={() => setActiveSection('research')}
-              className="text-xs text-rose-600 hover:text-rose-700 font-semibold flex items-center gap-1 cursor-pointer transition-colors"
-            >
-              <span>تحديد موعد زيارة</span>
-              <ChevronLeft size={14} />
-            </button>
-          </div>
+              <div className="pt-3 border-t border-slate-100 mt-4 flex items-center justify-between">
+                <span className="text-xs font-medium text-slate-500">
+                  الباحث: {featuredOverdueCase.assignedResearcher}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setActiveSection('research')}
+                  className="text-xs text-rose-600 hover:text-rose-700 font-semibold flex items-center gap-1 cursor-pointer transition-colors"
+                >
+                  <span>تحديد موعد زيارة</span>
+                  <ChevronLeft size={14} />
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#005756] tracking-tight">
+                    <CheckCircle2 size={14} />
+                    الزيارات الميدانية الدورية
+                  </span>
+                  <span className="text-xs text-slate-400 font-medium">محدّثة</span>
+                </div>
+
+                <h4 className="text-sm font-bold text-slate-900 mt-2.5 tracking-tight">
+                  جميع الزيارات الميدانية محدّثة
+                </h4>
+                <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
+                  لا توجد أسر متأخرة عن موعد الزيارة الدورية في السجل الحالي.
+                </p>
+              </div>
+
+              <div className="pt-3 border-t border-slate-100 mt-4 flex items-center justify-end">
+                <button
+                  type="button"
+                  onClick={() => setActiveSection('research')}
+                  className="text-xs text-[#005756] hover:underline font-semibold flex items-center gap-1 cursor-pointer transition-colors"
+                >
+                  <span>جدول الزيارات الميدانية</span>
+                  <ChevronLeft size={14} />
+                </button>
+              </div>
+            </>
+          )}
         </div>
       </div>
 
@@ -1245,24 +1450,27 @@ export function DashboardView() {
         <div
           role="dialog"
           aria-modal="true"
+          aria-labelledby="donation-breakdown-modal-title"
           className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150"
           onClick={() => setShowDonationBreakdownModal(false)}
         >
           <div
-            className="bg-white rounded-2xl max-w-2xl w-full border border-slate-200/80 shadow-xl overflow-hidden flex flex-col max-h-[90vh] text-right"
+            className="bg-white rounded-2xl max-w-2xl w-full border border-slate-200/80 shadow-lg overflow-hidden flex flex-col max-h-[90vh] text-right"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-6 py-4 bg-white border-b border-slate-200/80 flex items-center justify-between gap-4 shrink-0">
+            <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-4 shrink-0">
               <div>
-                <h3 className="text-base font-bold text-slate-900">ملخص تبرعات الشهر</h3>
-                <p className="text-xs text-slate-500 mt-0.5 tabular-nums" suppressHydrationWarning>
+                <h3 id="donation-breakdown-modal-title" className="text-lg font-bold text-slate-800">
+                  ملخص تبرعات الشهر
+                </h3>
+                <p className="text-xs text-slate-500 mt-1 tabular-nums" suppressHydrationWarning>
                   إجمالي التبرعات المستلمة بالخزينة: {metrics.receivedDonationsTotal.toLocaleString('en-US')} ج.م
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowDonationBreakdownModal(false)}
-                className="w-9 h-9 flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
+                className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 rounded-lg transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/35"
                 aria-label="إغلاق"
               >
                 <X size={18} />
@@ -1316,11 +1524,11 @@ export function DashboardView() {
               )}
             </div>
 
-            <div className="px-6 py-4 bg-white border-t border-slate-200/80 flex justify-end gap-2 shrink-0">
+            <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setShowDonationBreakdownModal(false)}
-                className="px-4 py-2 text-xs font-semibold bg-white border border-slate-200/80 text-slate-700 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer"
+                className="px-3.5 py-2 text-xs font-semibold bg-white border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/35"
               >
                 إغلاق
               </button>
@@ -1330,7 +1538,7 @@ export function DashboardView() {
                   setShowDonationBreakdownModal(false);
                   setActiveSection('donations');
                 }}
-                className="px-5 py-2 text-xs font-bold bg-[#005756] text-white rounded-xl hover:bg-[#004746] transition-colors cursor-pointer"
+                className="px-4 py-2 text-xs font-bold bg-[#005756] text-white rounded-xl hover:bg-[#004746] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/35"
               >
                 فتح سجل التبرعات
               </button>
@@ -1429,77 +1637,61 @@ export function DashboardView() {
                 </div>
               </div>
 
-              {/* Category 2: Excluded / Closed */}
+              {/* Category 2: Excluded / Under Review / Closed */}
               <div className="space-y-3 pt-3 border-t border-slate-100">
                 <div className="flex items-center justify-between">
                   <h4 className="font-bold text-slate-700 text-xs flex items-center gap-2">
                     <span className="w-2 h-2 rounded-xs bg-slate-400 inline-block" />
-                    <span>المجموعة الثانية: 3 أسر غير مشمولة في صرف أكتوبر</span>
+                    <span>
+                      المجموعة الثانية: {formatFamiliesCount(nonEligibleCases.length)} غير مشمولة في{' '}
+                      {dashboardCyclePeriodLabel}
+                    </span>
                   </h4>
                   <span className="text-[11px] text-slate-500">مراجعة إدارية</span>
                 </div>
 
-                <div className="space-y-2 text-xs">
-                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-slate-800">
-                          محمود عبد العليم سلامة{' '}
-                          <span className="font-mono text-xs font-normal text-slate-500">
-                            (EHS-109)
+                {nonEligibleCases.length > 0 ? (
+                  <div className="space-y-2 text-xs">
+                    {nonEligibleCases.map((c) => (
+                      <div
+                        key={c.id}
+                        onClick={() => {
+                          setShowFamiliesStatusModal(false);
+                          setSelectedCaseId(c.id);
+                        }}
+                        className="p-3 bg-slate-50 hover:bg-slate-100/80 rounded-xl border border-slate-200 hover:border-[#005756]/40 transition-colors cursor-pointer space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-bold text-slate-800">
+                              {c.fullName}{' '}
+                              <span className="font-mono text-xs font-normal text-slate-500">
+                                ({c.code})
+                              </span>
+                            </span>
+                            <span className="text-[11px] text-slate-500 font-medium">
+                              · {getNonEligibleStatusLabel(c.status)}
+                            </span>
+                          </div>
+                          <span className="text-[11px] text-slate-500 font-medium shrink-0">
+                            {c.district}
                           </span>
-                        </span>
-                        <span className="text-[11px] text-slate-500 font-medium">
-                          · استبعاد مؤقت (أكتوبر فقط)
-                        </span>
+                        </div>
+                        <p className="text-slate-600 text-[11.5px] leading-relaxed">
+                          <strong>السبب:</strong>{' '}
+                          {c.notes?.trim() ||
+                            c.adminRevisionNote?.trim() ||
+                            c.researcherJustification?.trim() ||
+                            'قيد المراجعة الإدارية واستكمال البيانات الميدانية.'}
+                        </p>
                       </div>
-                      <span className="text-[11px] text-slate-500 font-medium">فيصل (العشرين)</span>
-                    </div>
-                    <p className="text-slate-600 text-[11.5px] leading-relaxed">
-                      <strong>السبب:</strong> استلمت الأسرة منحة طارئة مباشرة من فاعل خير بقيمة 5,000 ج.م ومواد غذائية تكفيها لشهرين، فتم تأجيل الصرف مؤقتاً لتوجيه الدعم لحالات أشد احتياجاً.
-                    </p>
+                    ))}
                   </div>
-
-                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-slate-800">
-                          صابر جاد المولى مهران{' '}
-                          <span className="font-mono text-xs font-normal text-slate-500">
-                            (EHS-110)
-                          </span>
-                        </span>
-                        <span className="text-[11px] text-slate-500 font-medium">
-                          · قيد البحث والأوراق
-                        </span>
-                      </div>
-                      <span className="text-[11px] text-slate-500 font-medium">المرج الشرقية</span>
-                    </div>
-                    <p className="text-slate-600 text-[11.5px] leading-relaxed">
-                      <strong>السبب:</strong> الأوراق غير مكتملة، وبانتظار استكمال تقرير البحث الميداني لـ أ. هبة الشامي للتأكد من الدخل الفعلي قبل إدراجها بالصرف.
-                    </p>
+                ) : (
+                  <div className="p-4 bg-slate-50 rounded-xl border border-slate-200/80 text-center text-xs text-slate-500">
+                    جميع الأسر المسجلة مشمولة حالياً في كشف الصرف.
                   </div>
-
-                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-slate-800">
-                          كمال حامد عثمان الصعيدي{' '}
-                          <span className="font-mono text-xs font-normal text-slate-500">
-                            (EHS-112)
-                          </span>
-                        </span>
-                        <span className="text-[11px] text-slate-500 font-medium">
-                          · ملف مغلق
-                        </span>
-                      </div>
-                      <span className="text-[11px] text-slate-500 font-medium">الجمالية</span>
-                    </div>
-                    <p className="text-slate-600 text-[11.5px] leading-relaxed">
-                      <strong>السبب:</strong> تم إغلاق الملف بعد تخرج الابن وتعيينه بوظيفة محاسب براتب مستقر (7,500 ج.م)، وأصبح دخل الأسرة كافياً.
-                    </p>
-                  </div>
-                </div>
+                )}
               </div>
             </div>
 
@@ -1521,6 +1713,151 @@ export function DashboardView() {
               >
                 عرض سجل الحالات
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal 3: Quick Cycle Approval Confirmation Modal */}
+      {isQuickApproveModalOpen && dashboardCycle && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="quick-approve-modal-title"
+          aria-describedby="quick-approve-modal-desc"
+          className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150"
+          onClick={() => {
+            if (!isApprovingCycle) {
+              setIsQuickApproveModalOpen(false);
+            }
+          }}
+        >
+          <div
+            className="bg-white rounded-2xl max-w-lg w-full border border-slate-200/80 shadow-lg overflow-hidden flex flex-col max-h-[90vh] text-right"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-4 shrink-0">
+              <div>
+                <h3 id="quick-approve-modal-title" className="text-lg font-bold text-slate-800">
+                  تأكيد اعتماد كشف الصرف الشهري
+                </h3>
+                <p id="quick-approve-modal-desc" className="text-xs text-slate-500 mt-1">
+                  راجع ملخص الدورة قبل الاعتماد وإصدار عُهد التسليم للباحثين.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={isApprovingCycle}
+                onClick={() => setIsQuickApproveModalOpen(false)}
+                className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 rounded-lg transition-colors cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/35"
+                aria-label="إغلاق"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="p-6 bg-white space-y-4 overflow-y-auto">
+              <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3 text-xs">
+                <div className="flex items-center justify-between gap-3 pb-2.5 border-b border-slate-200/80">
+                  <span className="text-slate-500 font-medium">الدورة الشهرية</span>
+                  <span className="font-bold text-slate-800">
+                    {dashboardCycleTitle}
+                    {dashboardCyclePeriodLabel && dashboardCyclePeriodLabel !== dashboardCycleTitle
+                      ? ` (${dashboardCyclePeriodLabel})`
+                      : ''}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between gap-3 pb-2.5 border-b border-slate-200/80">
+                  <span className="text-slate-500 font-medium">عدد الأسر المدرجة في الكشف</span>
+                  <span className="font-bold text-slate-800 tabular-nums">
+                    {formatFamiliesCount(fundedFamiliesCount)}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between gap-3 pb-2.5 border-b border-slate-200/80">
+                  <span className="text-slate-500 font-medium">إجمالي مبلغ الصرف</span>
+                  <MoneyDisplay amount={cycleApprovalAmount} size="sm" variant="neutral" />
+                </div>
+
+                <div className="flex items-center justify-between gap-3 pb-2.5 border-b border-slate-200/80">
+                  <span className="text-slate-500 font-medium">السيولة المتاحة في الخزنة</span>
+                  <MoneyDisplay amount={metrics.netTreasuryBalance} size="xs" variant="neutral" />
+                </div>
+
+                <div className="flex items-center justify-between gap-3">
+                  <span
+                    className={`font-medium ${
+                      hasInsufficientLiquidity ? 'text-rose-600' : 'text-slate-500'
+                    }`}
+                  >
+                    {hasInsufficientLiquidity
+                      ? 'العجز عن السيولة المتاحة'
+                      : 'الرصيد المتبقي بعد الصرف'}
+                  </span>
+                  {hasInsufficientLiquidity ? (
+                    <MoneyDisplay
+                      amount={Math.abs(remainingAfterApproval)}
+                      size="xs"
+                      variant="rose"
+                    />
+                  ) : (
+                    <MoneyDisplay amount={remainingAfterApproval} size="xs" variant="teal" />
+                  )}
+                </div>
+              </div>
+
+              {hasInsufficientLiquidity ? (
+                <div className="flex items-start gap-2 text-xs text-rose-600 leading-relaxed">
+                  <AlertCircle size={15} className="shrink-0 mt-0.5" />
+                  <p>
+                    إجمالي مبلغ الصرف يتجاوز الرصيد المتاح في الخزنة. يُرجى مراجعة الكشف لتعديل
+                    المبالغ أو إضافة التبرعات المستلمة أولاً.
+                  </p>
+                </div>
+              ) : (
+                <p className="text-xs text-slate-500 leading-relaxed">
+                  بعد التأكيد سيتم اعتماد الكشف وتحديث عُهد الباحثين الميدانيين تلقائياً.
+                </p>
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+              <button
+                ref={cancelApproveBtnRef}
+                type="button"
+                disabled={isApprovingCycle}
+                onClick={() => setIsQuickApproveModalOpen(false)}
+                className="px-3 py-2 text-xs font-semibold text-slate-500 hover:text-slate-700 rounded-xl transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/35"
+              >
+                تراجع
+              </button>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={isApprovingCycle}
+                  onClick={() => {
+                    setIsQuickApproveModalOpen(false);
+                    setActiveSection('allocation');
+                  }}
+                  className="px-3.5 py-2 text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 rounded-xl transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/35"
+                >
+                  مراجعة الكشف بالتفصيل
+                </button>
+                <button
+                  type="button"
+                  onClick={handleQuickApproveCycle}
+                  disabled={!canConfirmQuickApprove}
+                  className="px-4 py-2 text-xs font-bold bg-[#005756] hover:bg-[#004746] text-white rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/35"
+                >
+                  <Check size={14} />
+                  <span>{isApprovingCycle ? 'جاري الاعتماد...' : 'تأكيد واعتماد الصرف'}</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
