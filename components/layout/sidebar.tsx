@@ -213,9 +213,15 @@ export function Sidebar({
               ? `${researcherMetrics.approvedReadyForDeliveryCount}`
               : null,
         },
+      ],
+    },
+    {
+      id: 'researcher_account',
+      title: 'حسابي والإرشاد',
+      items: [
         {
           id: 'researcher-profile',
-          label: 'ملفي الميداني',
+          label: 'ملفي وإنجازاتي',
           icon: UserCheck,
           badge: null,
         },
@@ -281,7 +287,7 @@ export function Sidebar({
                     منظومة إحسان
                   </h1>
                   <p className="text-xs text-teal-100/70 mt-0.5">
-                    {isResearcherPOV ? 'منظور الباحث الميداني' : 'كفالة ودعم الأسر'}
+                    {isResearcherPOV ? 'بوابة الباحث' : 'كفالة ودعم الأسر'}
                   </p>
                 </div>
               </div>

@@ -112,7 +112,7 @@ const RESEARCHER_SECTION_OVERRIDES: Record<string, Partial<SectionMeta>> = {
     sidebarLabel: 'الرئيسية',
     mobileTitle: 'الرئيسية',
     headerTitle: 'لوحة الباحث الميداني',
-    headerDescription: 'متابعة حالاتك المسندة، مهام الزيارات اليومية، وعهدة التسليم الميداني.',
+    headerDescription: 'متابعة حالاتك، مهام الزيارات اليومية، وعهدة التسليم.',
   },
   research: {
     sidebarLabel: 'حالاتي وزياراتي',
@@ -121,8 +121,8 @@ const RESEARCHER_SECTION_OVERRIDES: Record<string, Partial<SectionMeta>> = {
     headerDescription: 'ملفات الأسر المسندة إليك، الزيارات المطلوبة، وتقارير البحث الميداني.',
   },
   'researcher-profile': {
-    sidebarLabel: 'ملفي الميداني',
-    mobileTitle: 'ملفي الميداني',
+    sidebarLabel: 'ملفي وإنجازاتي',
+    mobileTitle: 'ملفي وإنجازاتي',
     headerTitle: 'ملفي الميداني وإحصائياتي',
     headerDescription: 'نطاقات التغطية المكلف بها، سجل الزيارات المنجزة، ومؤشرات الأداء.',
   },

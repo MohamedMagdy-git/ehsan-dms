@@ -36,7 +36,7 @@ const STATUS_ITEMS: StatusDictionaryItem[] = [
   {
     id: 'pending_field_research',
     badgeText: 'بانتظار الزيارة الأولى · زيارة أولى',
-    toneClass: 'text-teal-800 bg-teal-50/80 border-teal-200/80',
+    toneClass: 'text-teal-800 bg-teal-50/80',
     category: 'researcher_action',
     ownerLabel: 'مسؤولية الباحث',
     meaning:
@@ -50,7 +50,7 @@ const STATUS_ITEMS: StatusDictionaryItem[] = [
   {
     id: 'needs_revision',
     badgeText: 'تحتاج استكمال · راجِع من الإدارة',
-    toneClass: 'text-amber-900 bg-amber-50 border-amber-200',
+    toneClass: 'text-amber-900 bg-amber-50',
     category: 'researcher_action',
     ownerLabel: 'أولوية عاجلة للباحث',
     meaning:
@@ -64,7 +64,7 @@ const STATUS_ITEMS: StatusDictionaryItem[] = [
   {
     id: 'pending_review',
     badgeText: 'بانتظار مراجعة الإدارة',
-    toneClass: 'text-slate-700 bg-slate-100 border-slate-200/90',
+    toneClass: 'text-slate-700 bg-slate-100',
     category: 'admin_flow',
     ownerLabel: 'لدى مدير المنظومة',
     meaning:
@@ -78,7 +78,7 @@ const STATUS_ITEMS: StatusDictionaryItem[] = [
   {
     id: 'active_eligible',
     badgeText: 'نشطة ومستحقة · متبقي بالعهدة',
-    toneClass: 'text-emerald-800 bg-emerald-50/90 border-emerald-200/80',
+    toneClass: 'text-emerald-800 bg-emerald-50/90',
     category: 'researcher_action',
     ownerLabel: 'عهدة تسليم ميداني',
     meaning:
@@ -92,7 +92,7 @@ const STATUS_ITEMS: StatusDictionaryItem[] = [
   {
     id: 'overdue_visit',
     badgeText: 'متابعة دورية متأخرة',
-    toneClass: 'text-rose-800 bg-rose-50/90 border-rose-200/80',
+    toneClass: 'text-rose-800 bg-rose-50/90',
     category: 'researcher_action',
     ownerLabel: 'متابعة ميدانية مطلوبة',
     meaning:
@@ -106,7 +106,7 @@ const STATUS_ITEMS: StatusDictionaryItem[] = [
   {
     id: 'delivered_closed',
     badgeText: 'تم التسليم · موثّق بإثبات',
-    toneClass: 'text-slate-700 bg-slate-50 border-slate-200',
+    toneClass: 'text-slate-700 bg-slate-100',
     category: 'admin_flow',
     ownerLabel: 'مهمة مكتملة',
     meaning:
@@ -192,7 +192,7 @@ export function StatusDictionaryGrid({
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <span
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-bold ${item.toneClass}`}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${item.toneClass}`}
                   >
                     <Icon size={14} className="shrink-0" />
                     <span>{item.badgeText}</span>

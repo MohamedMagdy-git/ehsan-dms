@@ -15,12 +15,11 @@ import {
   MapPin,
   Navigation,
   Phone,
-  UserPlus,
   Wallet,
 } from 'lucide-react';
 
 interface ResearcherDashboardViewProps {
-  onOpenNewCase: () => void;
+  onOpenNewCase?: () => void;
 }
 
 type QueueTab = 'today' | 'all';
@@ -124,9 +123,9 @@ function getStatusBadgeMeta(c: BeneficiaryCase, kind: FieldQueueKind): {
   return { label: 'قيد المتابعة', isAlert: false };
 }
 
-export function ResearcherDashboardView({
-  onOpenNewCase,
-}: ResearcherDashboardViewProps) {
+export function ResearcherDashboardView(
+  _props: ResearcherDashboardViewProps
+) {
   const { user } = useAuth();
   const { setActiveSection, openFieldSurvey, openCaseDetails } = useApp();
   const { scopedCases, researcherMetrics } = useScopedData();
@@ -205,7 +204,7 @@ export function ResearcherDashboardView({
           </div>
 
           <div className="text-xs text-slate-500 shrink-0 hidden sm:block">
-            إجمالي حالاتك المسندة:{' '}
+            إجمالي حالاتك:{' '}
             <span className="font-semibold text-slate-800 tabular-nums">
               {researcherMetrics.totalAssignedCases}
             </span>
@@ -336,36 +335,21 @@ export function ResearcherDashboardView({
           className="inline-flex items-center justify-center gap-2 h-11 sm:h-10 px-4 text-xs sm:text-sm font-semibold text-white bg-[#005756] hover:bg-[#004241] active:scale-[0.99] rounded-xl transition-all cursor-pointer"
         >
           <FilePlus2 size={17} className="shrink-0" aria-hidden="true" />
-          <span className="whitespace-nowrap">ابدأ استمارة بحث ميداني</span>
+          <span className="whitespace-nowrap">ابدأ بحث جديد</span>
         </button>
 
-        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5">
-          <button
-            type="button"
-            onClick={onOpenNewCase}
-            className="inline-flex items-center justify-center gap-1.5 h-10 px-3 sm:px-4 text-xs sm:text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 active:scale-[0.99] border border-slate-200 rounded-xl transition-all cursor-pointer min-w-0"
-          >
-            <UserPlus
-              size={16}
-              className="text-slate-400 shrink-0"
-              aria-hidden="true"
-            />
-            <span className="truncate">تسجيل حالة جديدة</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveSection('my-custody')}
-            className="inline-flex items-center justify-center gap-1.5 h-10 px-3 sm:px-4 text-xs sm:text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 active:scale-[0.99] border border-slate-200 rounded-xl transition-all cursor-pointer min-w-0"
-          >
-            <Wallet
-              size={16}
-              className="text-slate-400 shrink-0"
-              aria-hidden="true"
-            />
-            <span className="truncate">فتح كشف عهدتي</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => setActiveSection('my-custody')}
+          className="inline-flex items-center justify-center gap-1.5 h-10 px-3 sm:px-4 text-xs sm:text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 active:scale-[0.99] border border-slate-200 rounded-xl transition-all cursor-pointer min-w-0"
+        >
+          <Wallet
+            size={16}
+            className="text-slate-400 shrink-0"
+            aria-hidden="true"
+          />
+          <span className="truncate">افتح كشف عهدتي</span>
+        </button>
       </section>
 
       {/* 4. قائمة مهام اليوم الميدانية (Zero Cards-Within-Cards) */}
@@ -377,7 +361,7 @@ export function ResearcherDashboardView({
               مهام اليوم الميدانية
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              مرتبة تلقائياً بالأولوية: استيفاء الملاحظات ثم الزيارات المتأخرة فالحالات الجديدة
+              مرتبة تلقائياً بالأولوية: الحالات التي تحتاج تعديل، ثم الزيارات المتأخرة، فالحالات الجديدة.
             </p>
           </div>
 
@@ -423,13 +407,13 @@ export function ResearcherDashboardView({
             </div>
             <p className="text-sm font-semibold text-slate-800">
               {activeTab === 'today'
-                ? 'كل زياراتك الميدانية محدثة حالياً'
-                : 'مفيش حالات مسندة إليك حالياً'}
+                ? 'لا توجد مهام عاجلة اليوم'
+                : 'لا توجد حالات مسجلة في حسابك حالياً'}
             </p>
             <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto leading-relaxed">
               {activeTab === 'today'
-                ? 'مفيش حالات متأخرة أو معادة للاستيفاء النهارده. تقدر تراجع كل حالاتك المسندة أو تسجل حالة جديدة.'
-                : 'أول ما يتم إسناد حالات جديدة أو تسجل حالة بنفسك هتظهر هنا فوراً.'}
+                ? 'لا توجد زيارات متأخرة أو حالات تحتاج تعديل اليوم. يمكنك مراجعة كل حالاتك أو تسجيل حالة جديدة.'
+                : 'بمجرد تسجيل حالة جديدة أو إضافتها لحسابك ستظهر هنا فوراً.'}
             </p>
             {activeTab === 'today' && allSortedCases.length > 0 && (
               <button
@@ -437,7 +421,7 @@ export function ResearcherDashboardView({
                 onClick={() => setActiveTab('all')}
                 className="mt-4 inline-flex items-center justify-center h-9 px-4 text-xs font-semibold text-[#005756] bg-[#005756]/10 hover:bg-[#005756]/15 rounded-xl transition-colors cursor-pointer"
               >
-                عرض كل حالاتي المسندة ({allSortedCases.length})
+                عرض كل حالاتي ({allSortedCases.length})
               </button>
             )}
           </div>
