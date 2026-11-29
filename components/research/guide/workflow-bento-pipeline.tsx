@@ -72,7 +72,7 @@ export function WorkflowBentoPipeline({
         'تفحص الإدارة التقرير الميداني والمرفقات وتستمع للتسجيل الصوتي؛ إما لاعتماد الاستحقاق أو إرجاع الملف بملاحظة محددة لاستيفائها.',
       ctaLabel: isResearcherPOV
         ? 'متابعة حالاتي وزياراتي'
-        : 'فتح أبحاث بانتظار الاعتماد',
+        : 'فتح حالات بانتظار الاعتماد',
       onAction: () =>
         onNavigateSection(isResearcherPOV ? 'research' : 'cases-review'),
       renderPreview: (isActive: boolean) => (

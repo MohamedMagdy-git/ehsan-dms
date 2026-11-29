@@ -32,6 +32,10 @@ import {
 import { AmountInput } from '@/components/common/amount-input';
 import { CustomSelect } from '@/components/ui/custom-select';
 import { ResearcherSelect } from './researcher-select';
+import {
+  CANONICAL_CASE_STATUS_OPTIONS,
+  normalizeCaseStatus,
+} from '@/lib/case-status';
 
 interface EditCaseModalProps {
   caseItem: BeneficiaryCase | null;
@@ -51,7 +55,7 @@ export function EditCaseModal({ caseItem, isOpen, onClose }: EditCaseModalProps)
   const [district, setDistrict] = useState('');
   const [address, setAddress] = useState('');
   const [assignedResearcher, setAssignedResearcher] = useState('أ. هبة الشامي');
-  const [status, setStatus] = useState<CaseStatus>('active_eligible');
+  const [status, setStatus] = useState<CaseStatus>('approved');
   const [payoutMethod, setPayoutMethod] = useState<PayoutMethod>('cash_researcher');
   const [walletNumber, setWalletNumber] = useState('');
 
@@ -89,7 +93,7 @@ export function EditCaseModal({ caseItem, isOpen, onClose }: EditCaseModalProps)
       setDistrict(caseItem.district);
       setAddress(caseItem.address);
       setAssignedResearcher(caseItem.assignedResearcher);
-      setStatus(caseItem.status);
+      setStatus(normalizeCaseStatus(caseItem.status, caseItem.isVisitOverdue));
       setPayoutMethod(getEffectivePayoutMethod(caseItem.payoutMethod));
       setWalletNumber(caseItem.walletNumber || '');
 
@@ -326,20 +330,16 @@ export function EditCaseModal({ caseItem, isOpen, onClose }: EditCaseModalProps)
               </div>
 
               <div className="space-y-1">
-                <label className="text-slate-700 font-semibold">الحالة التشغيلية</label>
+                <label className="text-slate-700 font-semibold">حالة الملف</label>
                 <CustomSelect
                   size="sm"
                   value={status}
                   onChange={(val) => setStatus(val as CaseStatus)}
-                  options={[
-                    { value: 'active_eligible', label: 'مؤهلة ومستحقة' },
-                    { value: 'pending_exception', label: 'بانتظار اعتماد استثناء' },
-                    { value: 'under_review', label: 'تحت البحث والمراجعة' },
-                    { value: 'temporarily_suspended', label: 'موقوفة مؤقتاً' },
-                    { value: 'excluded_current_month', label: 'مستبعدة من تخصيص الشهر' },
-                    { value: 'closed', label: 'مغلقة / زال الاستحقاق' },
-                  ]}
-                  ariaLabel="الحالة التشغيلية"
+                  options={CANONICAL_CASE_STATUS_OPTIONS.map((opt) => ({
+                    value: opt.value,
+                    label: opt.label,
+                  }))}
+                  ariaLabel="حالة الملف"
                   triggerClassName="rounded-lg text-xs font-semibold"
                 />
               </div>

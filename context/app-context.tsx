@@ -51,6 +51,7 @@ import {
   calculateCaseAssessment,
   derivePriorityLevel,
   checkVisitOverdueStatus,
+  getDataUpdateIntervalDays,
 } from '@/services/scoring-engine';
 import {
   generateMonthlyAllocationProposal,
@@ -67,6 +68,35 @@ import {
   normalizeVisitResearcher,
   resolveResearcherId,
 } from '@/lib/researcher-relations';
+import { normalizeCaseStatus } from '@/lib/case-status';
+
+function normalizeCaseWithLifecycle(
+  c: BeneficiaryCase,
+  config: ScoringRulesConfig = DEFAULT_SCORING_CONFIG
+): BeneficiaryCase {
+  const intervalDays = getDataUpdateIntervalDays(config);
+  const rawCanonical =
+    String(c.status) === 'pending_exception' &&
+    c.vulnerability?.exceptionApproved
+      ? 'approved'
+      : normalizeCaseStatus(c.status, c.isVisitOverdue);
+
+  if (rawCanonical === 'approved' || rawCanonical === 'needs_update') {
+    const visitCheck = checkVisitOverdueStatus(c.lastVisitDate, intervalDays);
+    const isOverdue = Boolean(c.lastVisitDate) && visitCheck.isOverdue;
+    return normalizeCaseResearcher({
+      ...c,
+      status: isOverdue ? 'needs_update' : 'approved',
+      isVisitOverdue: isOverdue,
+    });
+  }
+
+  return normalizeCaseResearcher({
+    ...c,
+    status: rawCanonical,
+    isVisitOverdue: false,
+  });
+}
 
 export const ROLE_PROFILES: Record<AppUserRole, UserSessionProfile> = {
   admin: {
@@ -597,8 +627,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setIsFieldSurveyModalOpen(true);
   };
 
-  // Consistent initial state between SSR and Client (normalized with canonical researcherId)
-  const initialNormalizedCases = useMemo(() => INITIAL_CASES.map(normalizeCaseResearcher), []);
+  // Consistent initial state between SSR and Client (normalized with canonical status & researcherId)
+  const initialNormalizedCases = useMemo(
+    () => INITIAL_CASES.map((c) => normalizeCaseWithLifecycle(c, DEFAULT_SCORING_CONFIG)),
+    []
+  );
   const initialFinancialSeed = useMemo(
     () => buildUnifiedSeedFinancials(initialNormalizedCases, DEFAULT_SCORING_CONFIG),
     [initialNormalizedCases]
@@ -644,9 +677,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     try {
-      let hydratedCases: BeneficiaryCase[] = INITIAL_CASES;
-      let hydratedDonations: Donation[] = INITIAL_DONATIONS;
       let hydratedScoring: ScoringRulesConfig = DEFAULT_SCORING_CONFIG;
+      const savedScoring = localStorage.getItem(STORAGE_KEYS.SCORING);
+      if (savedScoring) {
+        try {
+          hydratedScoring = {
+            ...DEFAULT_SCORING_CONFIG,
+            ...JSON.parse(savedScoring),
+          };
+          setScoringConfig(hydratedScoring);
+        } catch (err) {
+          console.warn('Failed to parse scoring config:', err);
+        }
+      }
+
+      let hydratedCases: BeneficiaryCase[] = INITIAL_CASES.map((c) =>
+        normalizeCaseWithLifecycle(c, hydratedScoring)
+      );
+      let hydratedDonations: Donation[] = INITIAL_DONATIONS;
 
       const savedCases = localStorage.getItem(STORAGE_KEYS.CASES);
       if (savedCases) {
@@ -663,12 +711,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                     walletNumber: c.walletNumber ?? seedCase.walletNumber,
                   }
                 : c;
-            return normalizeCaseResearcher(
-              !withPayoutDefaults.lastVisitDate ||
-                withPayoutDefaults.status === 'pending_field_research'
-                ? { ...withPayoutDefaults, isVisitOverdue: false }
-                : withPayoutDefaults
-            );
+            return normalizeCaseWithLifecycle(withPayoutDefaults, hydratedScoring);
           });
           setCases(hydratedCases);
         }
@@ -714,12 +757,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (Array.isArray(parsedVisits)) {
           setVisits(parsedVisits.map(normalizeVisitResearcher));
         }
-      }
-
-      const savedScoring = localStorage.getItem(STORAGE_KEYS.SCORING);
-      if (savedScoring) {
-        hydratedScoring = JSON.parse(savedScoring);
-        setScoringConfig(hydratedScoring);
       }
 
       const savedAudit = localStorage.getItem(STORAGE_KEYS.AUDIT);
@@ -1056,7 +1093,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [deliveryProofs, isHydrated]);
 
   const resetToSeedData = () => {
-    const seededCases = INITIAL_CASES.map(normalizeCaseResearcher);
+    const seededCases = INITIAL_CASES.map((c) =>
+      normalizeCaseWithLifecycle(c, DEFAULT_SCORING_CONFIG)
+    );
     const { seededDonations, seededAllocations } = buildUnifiedSeedFinancials(
       seededCases,
       DEFAULT_SCORING_CONFIG
@@ -1179,32 +1218,39 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         (authUser.role === 'researcher' ? authUser.researcherId : undefined)
     );
     const nextNumber = cases.length + 101;
-    const newCase: BeneficiaryCase = {
-      ...caseData,
-      assignedResearcher: assignedResearcherName || caseData.assignedResearcher,
-      researcherId: resolvedResearcherId,
-      primaryName: primary,
-      secondaryName: secondary,
-      fullName: primary,
-      id: `case-${Date.now()}`,
-      code: `EHS-${nextNumber}`,
-      historicalAssistanceTotal: 0,
-      isVisitOverdue: false,
-    };
+    const normalizedInitialStatus: CaseStatus = caseData.status
+      ? normalizeCaseStatus(caseData.status, false)
+      : 'draft';
+    const newCase: BeneficiaryCase = normalizeCaseWithLifecycle(
+      {
+        ...caseData,
+        status: normalizedInitialStatus,
+        assignedResearcher: assignedResearcherName || caseData.assignedResearcher,
+        researcherId: resolvedResearcherId,
+        primaryName: primary,
+        secondaryName: secondary,
+        fullName: primary,
+        id: `case-${Date.now()}`,
+        code: `EHS-${nextNumber}`,
+        historicalAssistanceTotal: 0,
+        isVisitOverdue: false,
+      },
+      scoringConfig
+    );
 
     const nextCases = [newCase, ...cases];
     setCases(nextCases);
-    if (newCase.status === 'active_eligible' || newCase.status === 'excluded_current_month') {
+    if (newCase.status === 'approved' || newCase.status === 'needs_update') {
       syncDraftAllocationsWithCases(nextCases);
     }
 
-    if (newCase.status === 'pending_field_research') {
+    if (newCase.status === 'draft') {
       addAuditLog(
         'قيد طلب مساعدة جديد',
-        `تم قيد طلب المستحق ${newCase.fullName} (${newCase.code}) وإدراجه بقائمة الانتظار بانتظار الزيارة الميدانية`
+        `تم قيد ملف الحالة ${newCase.fullName} (${newCase.code}) كمسودة بانتظار استكمال البحث الميداني`
       );
     } else {
-      addAuditLog('تسجيل حالة جديدة', `تم تسجيل المستحق ${newCase.fullName} بكود ${newCase.code}`);
+      addAuditLog('تسجيل حالة جديدة', `تم تسجيل الحالة ${newCase.fullName} بكود ${newCase.code}`);
     }
     return { success: true, caseId: newCase.id };
   };
@@ -1221,10 +1267,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (updates.secondaryName !== undefined) {
           merged.secondaryName = updates.secondaryName.trim() || undefined;
         }
-        const assessment = calculateCaseAssessment(merged, scoringConfig);
-        updatedCaseName = `${merged.fullName} (${merged.code})`;
+        const normalizedMerged = normalizeCaseWithLifecycle(merged, scoringConfig);
+        const assessment = calculateCaseAssessment(normalizedMerged, scoringConfig);
+        updatedCaseName = `${normalizedMerged.fullName} (${normalizedMerged.code})`;
         return {
-          ...merged,
+          ...normalizedMerged,
           priorityScore: assessment.totalScore,
           priority: derivePriorityLevel(assessment.totalScore),
           assessmentFactors: assessment,
@@ -1332,12 +1379,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const changeCaseStatus = (id: string, status: CaseStatus, reason?: string) => {
-    const nextCases = cases.map((c) => (c.id === id ? { ...c, status } : c));
+    const canonicalStatus = normalizeCaseStatus(status, status === 'needs_update');
+    const nextCases = cases.map((c) =>
+      c.id === id
+        ? {
+            ...c,
+            status: canonicalStatus,
+            isVisitOverdue: canonicalStatus === 'needs_update',
+          }
+        : c
+    );
     setCases(nextCases);
     syncDraftAllocationsWithCases(nextCases);
     addAuditLog(
-      'تغيير حالة المستحق',
-      `تغيير حالة المستحق (${id}) إلى ${status}${reason ? ` - السبب: ${reason}` : ''}`
+      'تغيير حالة الملف',
+      `تغيير حالة الملف (${id}) إلى ${canonicalStatus}${reason ? ` - السبب: ${reason}` : ''}`
     );
   };
 
@@ -1348,10 +1404,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const nextCases = cases.map((c) => {
       if (c.id === id) {
         caseTitle = `${c.primaryName || c.fullName} (${c.code})`;
-        const entry = `[${now}] تم الاعتماد الإداري لبحث الحالة رسمياً بواسطة مدير النظام وإدراجها فوراً ضمن المستحقين المعتمدين للصرف.${notes ? ` [ملاحظة: ${notes}]` : ''}`;
+        const entry = `[${now}] تم الاعتماد الإداري لبحث الحالة رسمياً بواسطة مدير النظام وإدراجها فوراً ضمن الحالات المعتمدة للصرف.${notes ? ` [ملاحظة: ${notes}]` : ''}`;
         return {
           ...c,
-          status: 'active_eligible' as CaseStatus,
+          status: 'approved' as CaseStatus,
           adminRevisionNote: undefined,
           lastAssessmentDate: now,
           lastVisitDate: c.lastVisitDate || c.lastAssessmentDate || now,
@@ -1366,7 +1422,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     // مزامنة فورية وحتمية لجميع مسودات الميزانية المفتوحة (الحالية والمستقبلية) مع الحفاظ على التعديلات اليدوية
     syncDraftAllocationsWithCases(nextCases);
 
-    addAuditLog('اعتماد رسمي لبحث حالة', `تم اعتماد بحث الحالة (${caseTitle}) رسمياً ونقلها للمستحقين المعتمدين للصرف`);
+    addAuditLog('اعتماد رسمي لبحث حالة', `تم اعتماد بحث الحالة (${caseTitle}) رسمياً ونقلها للحالات المعتمدة للصرف`);
   };
 
   const returnCaseForRevision = (id: string, revisionReason: string) => {
@@ -1381,6 +1437,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           ...c,
           status: 'needs_revision' as CaseStatus,
           adminRevisionNote: cleanReason,
+          isVisitOverdue: false,
           notes: c.notes ? `${entry}\n\n${c.notes}` : entry,
         };
       }
@@ -1397,11 +1454,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const nextCases = cases.map((c) => {
       if (c.id === id) {
         caseTitle = `${c.primaryName || c.fullName} (${c.code})`;
-        const entry = `[${now}] استبعاد / عدم اعتماد بحث الحالة بقرار إداري. السبب: "${rejectionReason}"`;
+        const entry = `[${now}] حذف / استبعاد ملف الحالة بقرار إداري. السبب: "${rejectionReason}"`;
         return {
           ...c,
-          status: 'closed' as CaseStatus,
+          status: 'deleted' as CaseStatus,
           adminRevisionNote: undefined,
+          isVisitOverdue: false,
           notes: c.notes ? `${entry}\n\n${c.notes}` : entry,
         };
       }
@@ -1409,7 +1467,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
     setCases(nextCases);
     syncDraftAllocationsWithCases(nextCases);
-    addAuditLog('استبعاد بحث حالة', `تم استبعاد الحالة (${caseTitle}) بقرار إداري: ${rejectionReason}`);
+    addAuditLog('حذف / استبعاد ملف حالة', `تم حذف / استبعاد ملف الحالة (${caseTitle}) بقرار إداري: ${rejectionReason}`);
   };
 
   const approveCaseException = (id: string, approvedBy: string, reason: string) => {
@@ -1418,7 +1476,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (c.id === id) {
         return {
           ...c,
-          status: 'active_eligible' as CaseStatus,
+          status: 'approved' as CaseStatus,
+          adminRevisionNote: undefined,
           lastVisitDate: c.lastVisitDate || c.lastAssessmentDate || now,
           isVisitOverdue: false,
           vulnerability: {
@@ -1512,8 +1571,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     const nextCases = cases.map((c) => {
       if (c.id === visitData.caseId) {
+        const canonical = normalizeCaseStatus(c.status, c.isVisitOverdue);
         return {
           ...c,
+          status: canonical === 'needs_update' ? ('approved' as CaseStatus) : c.status,
           lastVisitDate: visitData.visitDate,
           nextVisitDueDate: visitData.scheduledNextDate,
           isVisitOverdue: false,
@@ -2263,18 +2324,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const updateScoringConfig = (config: Partial<ScoringRulesConfig>) => {
     const mergedConfig: ScoringRulesConfig = { ...scoringConfig, ...config };
+    const intervalDays = getDataUpdateIntervalDays(mergedConfig);
     setScoringConfig(mergedConfig);
 
-    // 1. إعادة احتساب درجات الأولوية وحالة الزيارة الميدانية لكافة الحالات فورياً
+    // 1. إعادة احتساب درجات الأولوية وحالة التحديث الدوري (needs_update / approved) لكافة الحالات فورياً
     const updatedCases = cases.map((c) => {
-      const assessment = calculateCaseAssessment(c, mergedConfig);
+      const normalized = normalizeCaseWithLifecycle(c, mergedConfig);
+      const assessment = calculateCaseAssessment(normalized, mergedConfig);
       const newPriority = derivePriorityLevel(assessment.totalScore);
-      const visitCheck = checkVisitOverdueStatus(c.lastVisitDate, mergedConfig.overdueVisitMonths);
-      const isPendingFirstVisit = !c.lastVisitDate || c.status === 'pending_field_research';
       return {
-        ...c,
+        ...normalized,
+        priorityScore: assessment.totalScore,
         priority: newPriority,
-        isVisitOverdue: isPendingFirstVisit ? false : visitCheck.isOverdue,
+        assessmentFactors: assessment,
       };
     });
     setCases(updatedCases);
@@ -2299,7 +2361,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     addAuditLog(
       'تحديث أوزان وقواعد التقييم',
-      `تم تحديث الضوابط (سقف المساعدة: ${mergedConfig.maxAssistanceCap.toLocaleString('ar-EG')} ج.م، مهلة الزيارة: ${mergedConfig.overdueVisitMonths} أشهر، الحد الأدنى: ${mergedConfig.minAssistanceFloor.toLocaleString('ar-EG')} ج.م) وتحديث درجات الاستحقاق والمقترح آلياً`
+      `تم تحديث الضوابط (سقف المساعدة: ${mergedConfig.maxAssistanceCap.toLocaleString('ar-EG')} ج.م، مدة التحديث الدوري: ${intervalDays} يوم، الحد الأدنى: ${mergedConfig.minAssistanceFloor.toLocaleString('ar-EG')} ج.م) وتحديث حالات التحديث الدوري والمقترح آلياً`
     );
   };
 
@@ -3243,24 +3305,56 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // Operational & Treasury Financial metrics (معزولة تماماً عن مسودات شاشة التخصيص)
   const metrics = useMemo(() => {
     const totalCases = cases.length;
-    const activeEligibleStandardCases = cases.filter((c) => c.status === 'active_eligible').length;
-    const approvedExceptionCases = cases.filter(
-      (c) => c.status === 'pending_exception' && c.vulnerability?.exceptionApproved
+
+    const approvedOrNeedsUpdateCases = cases.filter((c) => {
+      const canonical = normalizeCaseStatus(c.status, c.isVisitOverdue);
+      return canonical === 'approved' || canonical === 'needs_update';
+    });
+
+    const approvedExceptionCases = approvedOrNeedsUpdateCases.filter(
+      (c) => Boolean(c.vulnerability?.exceptionApproved)
     ).length;
-    const pendingExceptionCases = cases.filter(
-      (c) => c.status === 'pending_exception' && !c.vulnerability?.exceptionApproved
-    ).length;
-    const eligibleCases = activeEligibleStandardCases + approvedExceptionCases;
+
+    const eligibleCases = approvedOrNeedsUpdateCases.length;
+    const activeEligibleStandardCases = Math.max(0, eligibleCases - approvedExceptionCases);
+
     const fundedCasesCount = dashboardCycle?.summary.fundedCasesCount ?? eligibleCases;
-    const underInvestigationCases = cases.filter((c) => c.status === 'under_review').length;
-    const temporarilyExcludedCases = cases.filter((c) => c.status === 'excluded_current_month').length;
-    const closedCases = cases.filter((c) => c.status === 'closed').length;
-    const excludedOrClosedCases = temporarilyExcludedCases + closedCases;
-    const urgentReviewCases = pendingExceptionCases + cases.filter((c) => c.priority === 'critical').length;
-    const overdueVisitsCases = cases.filter(
-      (c) => c.isVisitOverdue && Boolean(c.lastVisitDate) && c.status !== 'pending_field_research'
+
+    const underInvestigationCases = cases.filter((c) => {
+      const canonical = normalizeCaseStatus(c.status, c.isVisitOverdue);
+      return (
+        canonical === 'draft' ||
+        canonical === 'pending_review' ||
+        canonical === 'needs_revision'
+      );
+    }).length;
+
+    const temporarilyExcludedCases = 0;
+
+    const closedCases = cases.filter(
+      (c) => normalizeCaseStatus(c.status, c.isVisitOverdue) === 'deleted'
     ).length;
-    const incompleteDocsCases = cases.filter((c) => c.vulnerability.incompleteDocuments).length;
+
+    const excludedOrClosedCases = temporarilyExcludedCases + closedCases;
+
+    const urgentReviewCases = cases.filter((c) => {
+      const canonical = normalizeCaseStatus(c.status, c.isVisitOverdue);
+      return (
+        canonical === 'pending_review' ||
+        canonical === 'needs_revision' ||
+        (canonical !== 'deleted' && c.priority === 'critical')
+      );
+    }).length;
+
+    const overdueVisitsCases = cases.filter(
+      (c) => normalizeCaseStatus(c.status, c.isVisitOverdue) === 'needs_update'
+    ).length;
+
+    const incompleteDocsCases = cases.filter(
+      (c) =>
+        normalizeCaseStatus(c.status, c.isVisitOverdue) !== 'deleted' &&
+        c.vulnerability.incompleteDocuments
+    ).length;
 
     const receivedDonations = donations.filter((d) => d.status === 'received');
     const receivedDonationsTotal = receivedDonations.reduce((s, d) => s + d.amount, 0);
@@ -3307,9 +3401,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const unrestrictedAvailableBalance = Math.max(0, netTreasuryBalance);
     const totalAvailableLiquidity = Math.max(0, netTreasuryBalance);
 
-    const totalFamiliesNeedGap = cases
-      .filter((c) => c.status === 'active_eligible' || (c.status === 'pending_exception' && c.vulnerability?.exceptionApproved))
-      .reduce((sum, c) => sum + (c.financials.netFinancialGap || 0), 0);
+    const totalFamiliesNeedGap = approvedOrNeedsUpdateCases.reduce(
+      (sum, c) => sum + (c.financials.netFinancialGap || 0),
+      0
+    );
 
     return {
       totalCases,

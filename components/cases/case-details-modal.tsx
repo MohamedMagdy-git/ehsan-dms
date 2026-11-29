@@ -46,8 +46,13 @@ import {
   Check,
   FileCheck2,
 } from 'lucide-react';
-import { calculateCaseAssessment, getPriorityLabel, getStatusLabel } from '@/services/scoring-engine';
+import { calculateCaseAssessment, getPriorityLabel } from '@/services/scoring-engine';
 import { CaseStatus, DeliveryProof } from '@/types';
+import {
+  CASE_STATUS_META,
+  CANONICAL_CASE_STATUS_OPTIONS,
+  normalizeCaseStatus,
+} from '@/lib/case-status';
 import { BeneficiaryNotes } from '@/components/beneficiaries/beneficiary-notes';
 import { ResearcherSelect } from './researcher-select';
 import { ResearcherVoicePlayer } from '@/components/common/researcher-voice-player';
@@ -622,8 +627,8 @@ export function CaseDetailsModal() {
                 <span className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 font-mono text-[11px] font-semibold">
                   {currentCase.code}
                 </span>
-                <span className="text-[11px] px-2.5 py-0.5 rounded-md font-semibold border bg-slate-100 text-slate-700 border-slate-200">
-                  {getStatusLabel(currentCase.status)}
+                <span className={CASE_STATUS_META[normalizeCaseStatus(currentCase.status, currentCase.isVisitOverdue)].badgeClassName}>
+                  {CASE_STATUS_META[normalizeCaseStatus(currentCase.status, currentCase.isVisitOverdue)].label}
                 </span>
                 {latestDeliveryProofEntry?.deliveryProof && (
                   <button
@@ -756,7 +761,7 @@ export function CaseDetailsModal() {
                   handleCloseModal();
                 }}
                 className={`min-h-[44px] px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-150 flex items-center justify-center gap-2 shadow-xs cursor-pointer active:scale-[0.98] ${
-                  currentCase.status === 'pending_field_research'
+                  normalizeCaseStatus(currentCase.status, currentCase.isVisitOverdue) === 'draft'
                     ? 'bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white shadow-amber-900/10'
                     : 'bg-[#005756] hover:bg-[#004241] active:bg-[#003534] text-white shadow-teal-950/15'
                 }`}
@@ -1164,27 +1169,24 @@ export function CaseDetailsModal() {
 
                 {!isResearcherPOV ? (
                   <div className="flex items-center gap-2">
+                    <span className="text-xs font-semibold text-slate-600 shrink-0">حالة الملف:</span>
                     <CustomSelect
                       size="sm"
-                      value={currentCase.status}
+                      value={normalizeCaseStatus(currentCase.status, currentCase.isVisitOverdue)}
                       onChange={(val) => changeCaseStatus(currentCase.id, val as CaseStatus)}
-                      options={[
-                        { value: 'active_eligible', label: 'مستحقة للدعم' },
-                        { value: 'pending_exception', label: 'تحتاج موافقة استثنائية' },
-                        { value: 'under_review', label: 'تحت المراجعة' },
-                        { value: 'temporarily_suspended', label: 'إيقاف مؤقت' },
-                        { value: 'excluded_current_month', label: 'مستبعدة من صرف هذا الشهر' },
-                        { value: 'closed', label: 'إغلاق الملف' },
-                      ]}
-                      ariaLabel="تغيير حالة الملف"
+                      options={CANONICAL_CASE_STATUS_OPTIONS.map((opt) => ({
+                        value: opt.value,
+                        label: opt.label,
+                      }))}
+                      ariaLabel="حالة الملف"
                       className="w-auto min-w-[180px]"
                       triggerClassName="h-8 rounded-lg text-xs font-medium"
                       menuMinWidth={210}
                     />
                   </div>
                 ) : (
-                  <span className="px-2.5 py-1 rounded-full bg-white border border-slate-200/80 text-slate-700 text-[11px] font-semibold shrink-0">
-                    {getStatusLabel(currentCase.status)}
+                  <span className={`${CASE_STATUS_META[normalizeCaseStatus(currentCase.status, currentCase.isVisitOverdue)].badgeClassName} shrink-0`}>
+                    {CASE_STATUS_META[normalizeCaseStatus(currentCase.status, currentCase.isVisitOverdue)].label}
                   </span>
                 )}
               </div>

@@ -1,0 +1,162 @@
+export type CanonicalCaseStatus =
+  | 'draft'
+  | 'pending_review'
+  | 'needs_revision'
+  | 'approved'
+  | 'needs_update'
+  | 'deleted';
+
+export interface CaseStatusMeta {
+  id: CanonicalCaseStatus;
+  label: string;
+  description: string;
+  colorClassName: string;
+  badgeClassName: string;
+}
+
+export const CASE_STATUS_META: Record<CanonicalCaseStatus, CaseStatusMeta> = {
+  draft: {
+    id: 'draft',
+    label: 'مسودة',
+    description: 'حالة مسجلة قيد تجهيز واستكمال البحث الميداني قبل إرسالها للاعتماد.',
+    colorClassName: 'bg-slate-100 text-slate-500',
+    badgeClassName:
+      'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-500',
+  },
+  pending_review: {
+    id: 'pending_review',
+    label: 'قيد المراجعة',
+    description: 'تم إرسال تقرير البحث الميداني وهي الآن بانتظار مراجعة واعتماد الإدارة.',
+    colorClassName: 'bg-slate-100 text-slate-700',
+    badgeClassName:
+      'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700',
+  },
+  needs_revision: {
+    id: 'needs_revision',
+    label: 'استكمال البيانات',
+    description: 'أعادت الإدارة الملف للباحث الميداني لاستيفاء نواقص أو توضيح ملاحظات محددة.',
+    colorClassName: 'bg-amber-50 text-amber-700',
+    badgeClassName:
+      'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700',
+  },
+  approved: {
+    id: 'approved',
+    label: 'معتمدة',
+    description: 'حالة معتمدة رسمياً ومؤهلة للإدراج في كشوف الصرف والمساعدات.',
+    colorClassName: 'bg-teal-50 text-[#005756]',
+    badgeClassName:
+      'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-teal-50 text-[#005756]',
+  },
+  needs_update: {
+    id: 'needs_update',
+    label: 'تحديث البيانات',
+    description: 'حالة معتمدة حلّ موعد تحديث بياناتها الدوري (بعد مرور 180 يوماً على آخر بحث).',
+    colorClassName: 'bg-amber-50 text-amber-700',
+    badgeClassName:
+      'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700',
+  },
+  deleted: {
+    id: 'deleted',
+    label: 'محذوفة',
+    description: 'حالة مستبعدة أو مغلقة لعدم انطباق شروط الاستحقاق أو زوال سبب الاحتياج.',
+    colorClassName: 'bg-rose-50 text-rose-700',
+    badgeClassName:
+      'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700',
+  },
+};
+
+export const CANONICAL_CASE_STATUS_OPTIONS: Array<{
+  value: CanonicalCaseStatus;
+  label: string;
+  description: string;
+}> = [
+  {
+    value: 'draft',
+    label: CASE_STATUS_META.draft.label,
+    description: CASE_STATUS_META.draft.description,
+  },
+  {
+    value: 'pending_review',
+    label: CASE_STATUS_META.pending_review.label,
+    description: CASE_STATUS_META.pending_review.description,
+  },
+  {
+    value: 'needs_revision',
+    label: CASE_STATUS_META.needs_revision.label,
+    description: CASE_STATUS_META.needs_revision.description,
+  },
+  {
+    value: 'approved',
+    label: CASE_STATUS_META.approved.label,
+    description: CASE_STATUS_META.approved.description,
+  },
+  {
+    value: 'needs_update',
+    label: CASE_STATUS_META.needs_update.label,
+    description: CASE_STATUS_META.needs_update.description,
+  },
+  {
+    value: 'deleted',
+    label: CASE_STATUS_META.deleted.label,
+    description: CASE_STATUS_META.deleted.description,
+  },
+];
+
+export function normalizeCaseStatus(
+  status: string | undefined | null,
+  isVisitOverdue?: boolean
+): CanonicalCaseStatus {
+  switch (status) {
+    case 'draft':
+    case 'pending_field_research':
+    case 'under_review':
+      return 'draft';
+    case 'pending_review':
+    case 'pending_exception':
+      return 'pending_review';
+    case 'needs_revision':
+      return 'needs_revision';
+    case 'needs_update':
+      return 'needs_update';
+    case 'approved':
+    case 'active_eligible':
+    case 'active':
+      return isVisitOverdue ? 'needs_update' : 'approved';
+    case 'deleted':
+    case 'closed':
+    case 'temporarily_suspended':
+    case 'excluded_current_month':
+      return 'deleted';
+    default:
+      return 'draft';
+  }
+}
+
+export function getCaseStatusMeta(
+  status: string | undefined | null,
+  isVisitOverdue?: boolean
+): CaseStatusMeta {
+  const canonical = normalizeCaseStatus(status, isVisitOverdue);
+  return CASE_STATUS_META[canonical];
+}
+
+export const DEFAULT_DATA_UPDATE_INTERVAL_DAYS = 180;
+
+export function getDataUpdateIntervalDays(config?: {
+  dataUpdateIntervalDays?: number;
+  overdueVisitMonths?: number;
+}): number {
+  if (
+    typeof config?.dataUpdateIntervalDays === 'number' &&
+    config.dataUpdateIntervalDays > 0
+  ) {
+    return Math.round(config.dataUpdateIntervalDays);
+  }
+  if (
+    typeof config?.overdueVisitMonths === 'number' &&
+    config.overdueVisitMonths > 0
+  ) {
+    return Math.round(config.overdueVisitMonths * 30);
+  }
+  return DEFAULT_DATA_UPDATE_INTERVAL_DAYS;
+}

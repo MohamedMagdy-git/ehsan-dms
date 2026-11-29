@@ -8,6 +8,11 @@ import { useScopedData } from '@/hooks/use-scoped-data';
 import { useToast } from '@/context/toast-context';
 import { BeneficiaryCase, FieldVisit } from '@/types';
 import {
+  CASE_STATUS_META,
+  getDataUpdateIntervalDays,
+  normalizeCaseStatus,
+} from '@/lib/case-status';
+import {
   Clock,
   Plus,
   CheckCircle2,
@@ -28,8 +33,9 @@ import {
   DoorOpen,
   AlertCircle,
 } from 'lucide-react';
-import { RoleInspirationalCard } from '@/components/common/role-inspirational-card';
 import { CustomSelect } from '@/components/ui/custom-select';
+
+const RESEARCHER_REMINDER_DISMISSED_KEY = 'ehsan_researcher_reminder_dismissed_v1';
 
 function getResearcherInitial(name?: string): string {
   if (!name) return 'ب';
@@ -137,26 +143,12 @@ function FieldResearchTaskCard({
   const familyCount = c.householdMembers?.length || 1;
   const researcherName = c.assignedResearcher || 'مش متحدد';
 
-  const badgeMeta =
+  const statusMeta =
     variant === 'first_visit'
-      ? {
-          label: 'زيارة أولى',
-          pillClass: 'bg-emerald-50 text-emerald-700',
-          Icon: DoorOpen,
-        }
+      ? CASE_STATUS_META.draft
       : variant === 'revision'
-      ? {
-          label: 'تحتاج استكمال',
-          pillClass: 'bg-amber-50 text-amber-800',
-          Icon: AlertCircle,
-        }
-      : {
-          label: 'متابعة دورية متأخرة',
-          pillClass: 'bg-rose-50 text-rose-700',
-          Icon: Clock,
-        };
-
-  const BadgeIcon = badgeMeta.Icon;
+      ? CASE_STATUS_META.needs_revision
+      : CASE_STATUS_META.needs_update;
 
   const primaryCtaLabel =
     variant === 'revision'
@@ -188,10 +180,9 @@ function FieldResearchTaskCard({
             </button>
 
             <span
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 ${badgeMeta.pillClass}`}
+              className={`${statusMeta.badgeClassName} whitespace-nowrap shrink-0`}
             >
-              <BadgeIcon size={12} className="shrink-0" aria-hidden="true" />
-              <span>{badgeMeta.label}</span>
+              {statusMeta.label}
             </span>
           </div>
 
@@ -361,6 +352,7 @@ export function ResearchView() {
     openCaseDetails,
     openFieldSurvey,
     caseNotes,
+    scoringConfig,
   } = useApp();
   const { scopedCases: cases, scopedVisits: visits } = useScopedData();
   const { toast } = useToast();
@@ -368,6 +360,7 @@ export function ResearchView() {
   const sectionTransition = prefersReducedMotion
     ? { duration: 0 }
     : { duration: 0.22, ease: 'easeOut' as const };
+  const updateIntervalDays = getDataUpdateIntervalDays(scoringConfig);
 
   const getCaseNotesCount = (c: BeneficiaryCase): number => {
     const dedicatedCount = caseNotes.filter((n) => n.caseId === c.id).length;
@@ -382,6 +375,25 @@ export function ResearchView() {
   const [activeTab, setActiveTab] = useState<'first_visit' | 'overdue' | 'revision' | 'all'>('first_visit');
   const [searchQuery, setSearchQuery] = useState('');
   const [showNewVisitModal, setShowNewVisitModal] = useState(false);
+  const [isReminderDismissed, setIsReminderDismissed] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.localStorage.getItem(RESEARCHER_REMINDER_DISMISSED_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  const handleDismissReminder = () => {
+    setIsReminderDismissed(true);
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(RESEARCHER_REMINDER_DISMISSED_KEY, '1');
+      } catch {
+        // ignore storage errors
+      }
+    }
+  };
 
   // New visit form state
   const [selectedCaseForVisit, setSelectedCaseForVisit] = useState(cases[0]?.id || '');
@@ -395,25 +407,18 @@ export function ResearchView() {
     : cases[0]?.id || '';
   const effectiveResearcherName = isResearcherPOV ? user.name : researcherName;
 
-  // الحالات الجديدة التي لم يسبق لها إجراء زيارة ميدانية أولى
+  // الحالات الجديدة (مسودة) التي لم يسبق لها إجراء زيارة ميدانية أولى
   const firstVisitCases = cases.filter(
-    (c) =>
-      c.status === 'pending_field_research' ||
-      (!c.lastVisitDate &&
-        c.status !== 'needs_revision' &&
-        c.status !== 'pending_review' &&
-        c.status !== 'closed')
+    (c) => normalizeCaseStatus(c.status, c.isVisitOverdue) === 'draft'
   );
 
-  // المتابعة الدورية فقط: الحالات التي لها زيارة سابقة وتجاوزت 6 شهور
+  // تحديث البيانات: الحالات المعتمدة التي تجاوزت مدة التحديث الدوري
   const overdueCases = cases.filter(
-    (c) =>
-      c.isVisitOverdue &&
-      Boolean(c.lastVisitDate) &&
-      c.status !== 'pending_field_research' &&
-      c.status !== 'closed'
+    (c) => normalizeCaseStatus(c.status, c.isVisitOverdue) === 'needs_update'
   );
-  const needsRevisionCases = cases.filter((c) => c.status === 'needs_revision');
+  const needsRevisionCases = cases.filter(
+    (c) => normalizeCaseStatus(c.status, c.isVisitOverdue) === 'needs_revision'
+  );
 
   const filteredVisits = visits.filter((v) => {
     const q = searchQuery.toLowerCase().trim();
@@ -432,7 +437,7 @@ export function ResearchView() {
     if (!targetCase) return;
 
     const nextDate = new Date(visitDate);
-    nextDate.setMonth(nextDate.getMonth() + 6);
+    nextDate.setDate(nextDate.getDate() + updateIntervalDays);
 
     addVisit({
       caseId: targetCase.id,
@@ -470,13 +475,15 @@ export function ResearchView() {
           </span>
           <span className="text-slate-300" aria-hidden="true">·</span>
           <span className={firstVisitCases.length > 0 ? 'font-medium text-[#005756]' : ''}>
-            زيارات أولى: {firstVisitCases.length}
+            مسودات (زيارة أولى): {firstVisitCases.length}
           </span>
           <span className="text-slate-300" aria-hidden="true">·</span>
-          <span>راجِع من الإدارة: {needsRevisionCases.length}</span>
+          <span className={needsRevisionCases.length > 0 ? 'font-medium text-amber-700' : ''}>
+            استكمال البيانات: {needsRevisionCases.length}
+          </span>
           <span className="text-slate-300" aria-hidden="true">·</span>
-          <span className={overdueCases.length > 0 ? 'font-medium text-rose-700' : ''}>
-            متابعة دورية متأخرة: {overdueCases.length}
+          <span className={overdueCases.length > 0 ? 'font-medium text-amber-700' : ''}>
+            تحديث البيانات: {overdueCases.length}
           </span>
           <span className="text-slate-300" aria-hidden="true">·</span>
           <span>سجل الزيارات: {visits.length}</span>
@@ -502,8 +509,34 @@ export function ResearchView() {
         </div>
       </div>
 
-      {/* Inspirational Quranic Guidance Card for Field Researcher */}
-      <RoleInspirationalCard role="researcher" />
+      {/* Compact Dismissible Quranic Reminder Banner */}
+      {!isReminderDismissed && (
+        <div className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 space-y-1.5">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <p className="text-xs sm:text-sm font-semibold text-slate-800 leading-relaxed">
+              ﴿ يَا أَيُّهَا الَّذِينَ آمَنُوا إِن جَاءَكُمْ فَاسِقٌ بِنَبَإٍ فَتَبَيَّنُوا أَن تُصِيبُوا قَوْمًا بِجَهَالَةٍ ﴾
+            </p>
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 shrink-0">
+              سورة الحجرات · الآية 6
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-xs text-slate-500 leading-relaxed">
+              تذكرة الباحث الميداني: المعاينة الميدانية الواقعية وفحص المستندات بتجرد يحمي حقوق الأسر الأشد احتياجاً ويضمن وصول الدعم لمستحقيه.
+            </p>
+            <button
+              type="button"
+              onClick={handleDismissReminder}
+              className="inline-flex items-center gap-1 text-xs font-medium text-slate-400 hover:text-slate-600 transition-colors shrink-0 cursor-pointer"
+              title="إخفاء التذكرة"
+              aria-label="إخفاء تذكرة الباحث الميداني"
+            >
+              <span>إخفاء</span>
+              <X size={13} />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Tabs / Filter Navigation */}
       <MotionConfig reducedMotion="user">
@@ -516,17 +549,17 @@ export function ResearchView() {
           {[
             {
               id: 'first_visit' as const,
-              label: `حالات جديدة (زيارة أولى) (${firstVisitCases.length})`,
+              label: `مسودات (زيارة أولى) (${firstVisitCases.length})`,
               icon: UserPlus,
             },
             {
               id: 'overdue' as const,
-              label: `متابعة دورية (متأخرة عن 6 شهور) (${overdueCases.length})`,
+              label: `تحديث البيانات (تجاوزت ${updateIntervalDays} يوم) (${overdueCases.length})`,
               icon: Clock,
             },
             {
               id: 'revision' as const,
-              label: `راجِع من الإدارة (${needsRevisionCases.length})`,
+              label: `استكمال البيانات (${needsRevisionCases.length})`,
               icon: RotateCcw,
             },
             {
@@ -591,11 +624,11 @@ export function ResearchView() {
                 <UserPlus size={15} className="shrink-0" />
               </span>
               <h3 className="text-sm font-bold text-slate-800">
-                حالات جديدة بانتظار الزيارة الميدانية الأولى
+                مسودات بانتظار الزيارة الميدانية الأولى
               </h3>
             </div>
             <p className="text-xs text-slate-600 leading-relaxed mt-1.5">
-              الحالات المسجلة حديثاً في الاستقبال ومطلوب النزول لها لأول مرة لعمل البحث الميداني وتقييم الوضع قبل إرسالها للمراجعة والاعتماد.
+              الحالات المسجلة حديثاً وبانتظار النزول الميداني الأول وتقييم الوضع قبل إرسالها للمراجعة.
             </p>
           </div>
 
@@ -681,17 +714,17 @@ export function ResearchView() {
           transition={sectionTransition}
           className="space-y-4"
         >
-          <div className="bg-rose-50/40 border border-rose-200/60 rounded-2xl p-4 shadow-none">
+          <div className="bg-amber-50/40 border border-amber-200/60 rounded-2xl p-4 shadow-none">
             <div className="flex items-center gap-2.5">
-              <span className="w-7 h-7 rounded-lg bg-rose-100/70 text-rose-700 flex items-center justify-center shrink-0">
+              <span className="w-7 h-7 rounded-lg bg-amber-100/80 text-amber-700 flex items-center justify-center shrink-0">
                 <Clock size={15} className="shrink-0" />
               </span>
               <h3 className="text-sm font-bold text-slate-800">
-                متابعة دورية كل 6 شهور
+                تحديث البيانات الدوري (كل {updateIntervalDays} يوم)
               </h3>
             </div>
             <p className="text-xs text-slate-600 leading-relaxed mt-1.5">
-              الحالات دي عدى عليها 6 شهور من آخر نزول ومحتاجة زيارة تحديث للتأكد من وضع الدخل والظروف المعيشية والصحية.
+              الحالات دي عدى عليها {updateIntervalDays} يوم من آخر نزول ومحتاجة زيارة تحديث للتأكد من وضع الدخل والظروف المعيشية والصحية.
             </p>
           </div>
 
@@ -699,7 +732,7 @@ export function ResearchView() {
             <div className="p-8 text-center bg-white rounded-xl border border-slate-200/80 shadow-none text-slate-500">
               <CheckCircle2 size={28} className="mx-auto text-slate-400 mb-2" />
               <p className="font-semibold text-sm text-slate-800">كل الحالات متحدثة ومفيش مواعيد متأخرة</p>
-              <p className="text-xs text-slate-500 mt-1">مفيش حالات عدى عليها 6 شهور من غير متابعة دلوقتي.</p>
+              <p className="text-xs text-slate-500 mt-1">مفيش حالات عدى عليها {updateIntervalDays} يوم من غير متابعة دلوقتي.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -750,8 +783,14 @@ export function ResearchView() {
             <div className="space-y-3">
               {filteredVisits.map((v) => {
                 const linkedCase = cases.find((c) => c.id === v.caseId);
-                const isPendingAdminReview = linkedCase?.status === 'pending_review';
-                const isNeedsRevision = linkedCase?.status === 'needs_revision';
+                const linkedStatusMeta = linkedCase
+                  ? CASE_STATUS_META[
+                      normalizeCaseStatus(
+                        linkedCase.status,
+                        linkedCase.isVisitOverdue
+                      )
+                    ]
+                  : null;
 
                 return (
                 <div
@@ -768,15 +807,9 @@ export function ResearchView() {
                       <span className="text-slate-300" aria-hidden="true">·</span>
                       <span className="text-slate-500 text-xs">الباحث: {v.researcherName}</span>
                       <span className="text-slate-300" aria-hidden="true">·</span>
-                      {isPendingAdminReview ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-teal-50 border border-teal-200/70 text-[#005756] text-[11px] font-semibold">
-                          <CheckCircle2 size={12} className="shrink-0" />
-                          <span>مكتمل البحث · بانتظار مراجعة الإدارة</span>
-                        </span>
-                      ) : isNeedsRevision ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200/80 text-amber-800 text-[11px] font-semibold">
-                          <RotateCcw size={12} className="shrink-0" />
-                          <span>مكتمل البحث · راجع للاستكمال</span>
+                      {linkedStatusMeta ? (
+                        <span className={linkedStatusMeta.badgeClassName}>
+                          {linkedStatusMeta.label}
                         </span>
                       ) : (
                         <span
@@ -963,7 +996,7 @@ export function ResearchView() {
                   type="submit"
                   className="px-5 py-2 bg-[#005756] hover:bg-[#004241] text-white rounded-lg font-semibold cursor-pointer"
                 >
-                  حفظ وتجديد 6 شهور
+                  حفظ وتجديد ({updateIntervalDays} يوم)
                 </button>
               </div>
             </form>

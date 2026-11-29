@@ -1,4 +1,5 @@
 import { BeneficiaryCase, AssessmentFactorBreakdown, PriorityLevel, ScoringRulesConfig } from '@/types';
+import { CASE_STATUS_META, normalizeCaseStatus } from '@/lib/case-status';
 
 export const DEFAULT_SCORING_CONFIG: ScoringRulesConfig = {
   financialGapWeight: 35,
@@ -7,9 +8,20 @@ export const DEFAULT_SCORING_CONFIG: ScoringRulesConfig = {
   housingConditionWeight: 10,
   workCapacityWeight: 10,
   overdueVisitMonths: 6,
+  dataUpdateIntervalDays: 180,
   maxAssistanceCap: 4500,
   minAssistanceFloor: 500,
 };
+
+export function getDataUpdateIntervalDays(config?: Partial<ScoringRulesConfig>): number {
+  if (typeof config?.dataUpdateIntervalDays === 'number' && config.dataUpdateIntervalDays > 0) {
+    return Math.round(config.dataUpdateIntervalDays);
+  }
+  if (typeof config?.overdueVisitMonths === 'number' && config.overdueVisitMonths > 0) {
+    return Math.round(config.overdueVisitMonths * 30);
+  }
+  return 180;
+}
 
 /**
  * محرك التقييم الحسابي الشفاف
@@ -143,49 +155,46 @@ export function getPriorityLabel(priority: PriorityLevel): string {
   }
 }
 
-export function getStatusLabel(status: string): string {
-  switch (status) {
-    case 'pending_field_research': return 'قائمة الانتظار · تحتاج بحث ميداني';
-    case 'pending_review': return 'بانتظار المراجعة';
-    case 'needs_revision': return 'تحتاج استكمال بيانات';
-    case 'active_eligible':
-    case 'active': return 'معتمدة للصرف';
-    case 'under_review': return 'تحت المراجعة';
-    case 'pending_exception': return 'بانتظار موافقة استثنائية';
-    case 'temporarily_suspended': return 'موقوفة مؤقتاً';
-    case 'excluded_current_month': return 'مستبعدة من صرف هذا الشهر';
-    case 'closed': return 'ملف مغلق';
-    default: return status;
-  }
+export function getStatusLabel(status: string, isVisitOverdue?: boolean): string {
+  return CASE_STATUS_META[normalizeCaseStatus(status, isVisitOverdue)].label;
 }
 
 /**
- * التحقق الحسابي الديناميكي من تأخر الزيارة الميدانية
- * يقارن تاريخ آخر زيارة مع التاريخ المرجعي وفق الحد الأقصى المعتمد في الإعدادات
+ * التحقق الحسابي الديناميكي من تأخر الزيارة الميدانية / موعد تحديث البيانات الدوري
+ * يعتمد على الفرق بالأيام مقارنةً بمدة التحديث الدوري (الافتراضي 180 يوماً) مع دعم تمرير الشهور للتوافق
  */
 export function checkVisitOverdueStatus(
   lastVisitDate?: string,
-  maxMonths: number = 6,
-  referenceDateStr: string = '2026-10-18'
-): { isOverdue: boolean; monthsElapsed: number; daysOverdue: number } {
+  maxMonthsOrDays: number = 180,
+  referenceDateStr: string = '2026-10-18',
+  explicitMaxDays?: number
+): { isOverdue: boolean; monthsElapsed: number; daysOverdue: number; daysElapsed: number } {
   if (!lastVisitDate) {
-    return { isOverdue: false, monthsElapsed: 0, daysOverdue: 0 };
+    return { isOverdue: false, monthsElapsed: 0, daysOverdue: 0, daysElapsed: 0 };
   }
 
   const visit = new Date(lastVisitDate);
   const ref = new Date(referenceDateStr);
 
   if (isNaN(visit.getTime()) || isNaN(ref.getTime())) {
-    return { isOverdue: false, monthsElapsed: 0, daysOverdue: 0 };
+    return { isOverdue: false, monthsElapsed: 0, daysOverdue: 0, daysElapsed: 0 };
   }
 
   const diffTime = ref.getTime() - visit.getTime();
   const diffDays = Math.max(0, Math.floor(diffTime / (1000 * 60 * 60 * 24)));
   const monthsElapsed = Math.round((diffDays / 30.4375) * 10) / 10;
-  
-  const isOverdue = monthsElapsed > maxMonths;
-  const daysOverdue = isOverdue ? Math.max(0, Math.floor(diffDays - (maxMonths * 30.4375))) : 0;
 
-  return { isOverdue, monthsElapsed, daysOverdue };
+  const thresholdDays =
+    typeof explicitMaxDays === 'number' && explicitMaxDays > 0
+      ? Math.round(explicitMaxDays)
+      : maxMonthsOrDays >= 30
+        ? Math.round(maxMonthsOrDays)
+        : Math.round(maxMonthsOrDays * 30);
+
+  const isOverdue = diffDays > thresholdDays;
+  const daysOverdue = isOverdue ? Math.max(0, diffDays - thresholdDays) : 0;
+
+  return { isOverdue, monthsElapsed, daysOverdue, daysElapsed: diffDays };
 }
+
 

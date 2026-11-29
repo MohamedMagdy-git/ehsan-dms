@@ -6,6 +6,7 @@ import { useAuth } from '@/context/auth-context';
 import { useApp } from '@/context/app-context';
 import { useScopedData } from '@/hooks/use-scoped-data';
 import { BeneficiaryCase } from '@/types';
+import { CASE_STATUS_META, normalizeCaseStatus } from '@/lib/case-status';
 import {
   AlertCircle,
   CheckCircle2,
@@ -75,52 +76,17 @@ function getSanitizedTelHref(phone?: string): string | null {
 }
 
 function classifyCaseQueueKind(c: BeneficiaryCase): FieldQueueEntry {
-  if (c.status === 'needs_revision') {
+  const canonical = normalizeCaseStatus(c.status, c.isVisitOverdue);
+  if (canonical === 'needs_revision') {
     return { caseItem: c, kind: 'needs_revision', priorityRank: 1 };
   }
-  if (
-    c.isVisitOverdue &&
-    Boolean(c.lastVisitDate) &&
-    c.status !== 'pending_field_research' &&
-    c.status !== 'closed'
-  ) {
+  if (canonical === 'needs_update') {
     return { caseItem: c, kind: 'overdue', priorityRank: 2 };
   }
-  if (c.status === 'pending_field_research') {
+  if (canonical === 'draft') {
     return { caseItem: c, kind: 'pending_initial', priorityRank: 3 };
   }
   return { caseItem: c, kind: 'other', priorityRank: 4 };
-}
-
-function getStatusBadgeMeta(c: BeneficiaryCase, kind: FieldQueueKind): {
-  label: string;
-  isAlert: boolean;
-} {
-  if (kind === 'needs_revision') {
-    return { label: 'تحتاج استيفاء', isAlert: true };
-  }
-  if (kind === 'overdue') {
-    return { label: 'زيارة متأخرة', isAlert: true };
-  }
-  if (kind === 'pending_initial') {
-    return { label: 'بانتظار الزيارة الأولى', isAlert: false };
-  }
-  if (c.status === 'pending_review') {
-    return { label: 'بانتظار الاعتماد', isAlert: false };
-  }
-  if (c.status === 'active_eligible') {
-    return { label: 'معتمدة ومستحقة', isAlert: false };
-  }
-  if (c.status === 'excluded_current_month') {
-    return { label: 'مؤجلة هذا الشهر', isAlert: false };
-  }
-  if (c.status === 'temporarily_suspended') {
-    return { label: 'موقوفة مؤقتاً', isAlert: false };
-  }
-  if (c.status === 'closed') {
-    return { label: 'ملف مغلق', isAlert: false };
-  }
-  return { label: 'قيد المتابعة', isAlert: false };
 }
 
 export function ResearcherDashboardView(
@@ -428,7 +394,10 @@ export function ResearcherDashboardView(
         ) : (
           <ul className="divide-y divide-slate-200/80">
             {displayedEntries.map(({ caseItem, kind }) => {
-              const badge = getStatusBadgeMeta(caseItem, kind);
+              const statusMeta =
+                CASE_STATUS_META[
+                  normalizeCaseStatus(caseItem.status, caseItem.isVisitOverdue)
+                ];
               const telHref = getSanitizedTelHref(caseItem.phone);
               const mapsUrl = getSafeMapsUrl(caseItem);
               const displayName = caseItem.primaryName || caseItem.fullName;
@@ -453,13 +422,9 @@ export function ResearcherDashboardView(
                           {caseItem.code}
                         </span>
                         <span
-                          className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0 ${
-                            badge.isAlert
-                              ? 'bg-rose-50 text-rose-700'
-                              : 'bg-slate-100 text-slate-600'
-                          }`}
+                          className={`${statusMeta.badgeClassName} whitespace-nowrap shrink-0`}
                         >
-                          {badge.label}
+                          {statusMeta.label}
                         </span>
                       </div>
 

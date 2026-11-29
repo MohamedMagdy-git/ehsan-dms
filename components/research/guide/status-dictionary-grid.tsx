@@ -1,29 +1,19 @@
 'use client';
 
 import React, { useState } from 'react';
-import {
-  Clock,
-  AlertTriangle,
-  ShieldCheck,
-  Wallet,
-  CalendarClock,
-  CheckCircle2,
-  ArrowLeft,
-} from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
+import { CASE_STATUS_META, CanonicalCaseStatus } from '@/lib/case-status';
 
 type StatusFilterCategory = 'all' | 'researcher_action' | 'admin_flow';
 
 interface StatusDictionaryItem {
-  id: string;
-  badgeText: string;
-  toneClass: string;
+  id: CanonicalCaseStatus;
   category: 'researcher_action' | 'admin_flow';
   ownerLabel: string;
   meaning: string;
   actionRequired: string;
   ctaLabel: string;
   targetSection: string;
-  icon: React.ComponentType<{ size?: number; className?: string }>;
 }
 
 interface StatusDictionaryGridProps {
@@ -34,9 +24,7 @@ interface StatusDictionaryGridProps {
 
 const STATUS_ITEMS: StatusDictionaryItem[] = [
   {
-    id: 'pending_field_research',
-    badgeText: 'بانتظار الزيارة الأولى · زيارة أولى',
-    toneClass: 'text-teal-800 bg-teal-50/80',
+    id: 'draft',
     category: 'researcher_action',
     ownerLabel: 'مسؤولية الباحث',
     meaning:
@@ -45,77 +33,61 @@ const STATUS_ITEMS: StatusDictionaryItem[] = [
       'زيارة الأسرة، استكمال أسئلة الاستمارة، ثم إرسال التقرير للمراجعة.',
     ctaLabel: 'بدء أو استكمال البحث',
     targetSection: 'research',
-    icon: Clock,
-  },
-  {
-    id: 'needs_revision',
-    badgeText: 'تحتاج استكمال · راجِع من الإدارة',
-    toneClass: 'text-amber-900 bg-amber-50',
-    category: 'researcher_action',
-    ownerLabel: 'أولوية عاجلة للباحث',
-    meaning:
-      'راجع مدير المنظومة التقرير وطلب توضيح نقطة معينة أو إرفاق مستند ناقص.',
-    actionRequired:
-      'افتح بطاقة الحالة واقرأ ملاحظة المدير، عدّل المطلوب، وأعد إرسال التقرير.',
-    ctaLabel: 'عرض الحالات التي تحتاج تعديل',
-    targetSection: 'research',
-    icon: AlertTriangle,
   },
   {
     id: 'pending_review',
-    badgeText: 'بانتظار مراجعة الإدارة',
-    toneClass: 'text-slate-700 bg-slate-100',
     category: 'admin_flow',
     ownerLabel: 'لدى مدير المنظومة',
     meaning:
-      'وصل تقريرك بنجاح وهو الآن تحت المراجعة لدى مدير المنظومة، وتظهر الحالة داخل تبويب «سجل الزيارات».',
+      'وصل تقريرك بنجاح وهو الآن قيد المراجعة لدى مدير المنظومة، وتظهر الحالة داخل تبويب «سجل الزيارات».',
     actionRequired:
       'لا يلزمك أي إجراء حالياً؛ سيتحدث وضع الحالة تلقائياً بعد قرار الإدارة.',
     ctaLabel: 'متابعة حالاتي المرسلة',
     targetSection: 'research',
-    icon: ShieldCheck,
   },
   {
-    id: 'active_eligible',
-    badgeText: 'نشطة ومستحقة · متبقي بالعهدة',
-    toneClass: 'text-emerald-800 bg-emerald-50/90',
+    id: 'needs_revision',
+    category: 'researcher_action',
+    ownerLabel: 'أولوية عاجلة للباحث',
+    meaning:
+      'راجع مدير المنظومة التقرير وطلب استكمال بيانات محددة أو إرفاق مستند ناقص.',
+    actionRequired:
+      'افتح بطاقة الحالة واقرأ ملاحظة المدير، عدّل المطلوب، وأعد إرسال التقرير.',
+    ctaLabel: 'عرض الحالات التي تحتاج استكمال',
+    targetSection: 'research',
+  },
+  {
+    id: 'approved',
     category: 'researcher_action',
     ownerLabel: 'عهدة تسليم ميداني',
     meaning:
-      'تم اعتماد الأسرة، وبعد اعتماد مدير المنظومة لميزانية الشهر نزل مبلغ الدعم الشهري الخاص بها في كشف عهدتك.',
+      'تم اعتماد الأسرة، وبعد اعتماد مدير المنظومة لميزانية الشهر ينزل مبلغ الدعم الشهري الخاص بها في كشف عهدتك.',
     actionRequired:
       'افتح صفحة «كشف عهدتي للتسليم» لصرف المبلغ للأسرة وتوثيق الاستلام.',
     ctaLabel: 'فتح كشف عهدتي للتسليم',
     targetSection: 'my-custody',
-    icon: Wallet,
   },
   {
-    id: 'overdue_visit',
-    badgeText: 'متابعة دورية متأخرة',
-    toneClass: 'text-rose-800 bg-rose-50/90',
+    id: 'needs_update',
     category: 'researcher_action',
     ownerLabel: 'متابعة ميدانية مطلوبة',
     meaning:
-      'أسرة مستفيدة حان موعد إعادة زيارتها للتأكد من استمرار استحقاقها للدعم.',
+      'أسرة معتمدة مر على آخر زيارة ميدانية لها مدة التحديث الدوري (180 يوم) وتحتاج لتحديث بياناتها للتأكد من استمرار استحقاقها.',
     actionRequired:
       'حدد موعداً لزيارة الأسرة وحدّث بيانات الاستمارة حسب وضعها الحالي.',
-    ctaLabel: 'عرض الزيارات المتأخرة',
+    ctaLabel: 'عرض حالات تحديث البيانات',
     targetSection: 'research',
-    icon: CalendarClock,
   },
   {
-    id: 'delivered_closed',
-    badgeText: 'تم التسليم · موثّق بإثبات',
-    toneClass: 'text-slate-700 bg-slate-100',
+    id: 'deleted',
     category: 'admin_flow',
-    ownerLabel: 'مهمة مكتملة',
+    ownerLabel: 'أرشيف النظام',
     meaning:
-      'تم تسليم الدعم الشهري للأسرة وحفظ إثبات الاستلام بنجاح في النظام.',
+      'ملف محذوف أو مستبعد نهائياً من قوائم الصرف النشطة مع الاحتفاظ بسجله التاريخي في الأرشيف.',
     actionRequired:
-      'المهمة مكتملة ولا يوجد أي إجراء إضافي مطلوب منك هذا الشهر.',
-    ctaLabel: 'عرض سجل التسليمات',
-    targetSection: 'my-custody',
-    icon: CheckCircle2,
+      'لا يوجد أي إجراء ميداني مطلوب على هذا الملف.',
+    ctaLabel: 'عرض سجل الزيارات',
+    targetSection: 'research',
   },
 ];
 
@@ -163,7 +135,7 @@ export function StatusDictionaryGrid({
           {[
             { id: 'all', label: 'جميع الحالات' },
             { id: 'researcher_action', label: 'تتطلب تدخلك' },
-            { id: 'admin_flow', label: 'بانتظار الإدارة / مكتملة' },
+            { id: 'admin_flow', label: 'بانتظار الإدارة / الأرشيف' },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -183,7 +155,7 @@ export function StatusDictionaryGrid({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
         {visibleItems.map((item) => {
-          const Icon = item.icon;
+          const statusMeta = CASE_STATUS_META[item.id];
           return (
             <article
               key={item.id}
@@ -191,11 +163,8 @@ export function StatusDictionaryGrid({
             >
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <span
-                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${item.toneClass}`}
-                  >
-                    <Icon size={14} className="shrink-0" />
-                    <span>{item.badgeText}</span>
+                  <span className={statusMeta.badgeClassName}>
+                    {statusMeta.label}
                   </span>
                   <span className="text-xs text-slate-500 font-medium">
                     {item.ownerLabel}

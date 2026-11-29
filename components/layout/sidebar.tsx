@@ -24,6 +24,7 @@ import {
   BookOpenCheck,
 } from 'lucide-react';
 import { NAVIGATION_SECTIONS } from '@/lib/navigation-config';
+import { normalizeCaseStatus } from '@/lib/case-status';
 import { useOnlineStatus } from '@/hooks/use-online-status';
 import { PWAInstallWidget } from './pwa-install-widget';
 
@@ -53,7 +54,9 @@ export function Sidebar({
   const { isOnline } = useOnlineStatus();
 
   const pendingReviewCount =
-    cases?.filter((c) => c.status === 'pending_review').length ?? 0;
+    cases?.filter(
+      (c) => normalizeCaseStatus(c.status, c.isVisitOverdue) === 'pending_review'
+    ).length ?? 0;
 
   interface NavItem {
     id: string;
@@ -85,7 +88,7 @@ export function Sidebar({
     },
     {
       id: 'beneficiaries',
-      title: 'البحث والمستحقين',
+      title: 'البحث والحالات',
       items: [
         {
           id: 'cases',

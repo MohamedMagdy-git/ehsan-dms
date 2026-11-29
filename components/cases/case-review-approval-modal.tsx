@@ -26,6 +26,7 @@ import { BeneficiaryCase, PriorityLevel } from '@/types';
 import { calculateFieldSurveyCompleteness, getCoreDocumentsStats } from '@/lib/survey-completeness';
 import { ResearcherVoicePlayer } from '@/components/common/researcher-voice-player';
 import { CaseSurveyQAList, SurveyQAFilterMode } from '@/components/cases/case-survey-qa-list';
+import { CASE_STATUS_META, normalizeCaseStatus } from '@/lib/case-status';
 
 interface CaseReviewApprovalModalProps {
   caseItem: BeneficiaryCase | null;
@@ -146,7 +147,7 @@ export function CaseReviewApprovalModal({
     rejectCaseReview(caseItem.id, rejectionReason.trim());
     setActiveAction('none');
     setRejectionReason('');
-    toast.info('تم رفض الحالة وتسجيل السبب في السجل');
+    toast.info('تم تحويل حالة الملف إلى «محذوفة» مع الاحتفاظ بالسجل للأرشفة والتدقيق');
     onClose();
   };
 
@@ -216,14 +217,14 @@ export function CaseReviewApprovalModal({
             <div className="bg-slate-50 border-b border-slate-200 px-5 sm:px-6 py-4 flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <h3 className="text-base sm:text-lg font-bold text-slate-800 leading-tight">
-                  إرجاع الحالة للباحث
+                  إعادة لاستكمال البيانات
                 </h3>
                 <p className="text-xs text-slate-500 mt-1 flex items-center gap-1.5 flex-wrap">
                   <span className="font-semibold text-slate-700">{caseItem.primaryName || caseItem.fullName}</span>
                   <span className="font-mono tabular-nums">({caseItem.code})</span>
                   <span>·</span>
                   <span>
-                    الباحث: <strong className="text-slate-700">{caseItem.assignedResearcher || 'مش متحدد'}</strong>
+                    الباحث: <strong className="text-slate-700">{caseItem.assignedResearcher || 'غير محدد'}</strong>
                   </span>
                 </p>
               </div>
@@ -240,7 +241,7 @@ export function CaseReviewApprovalModal({
             {/* Dialog Body */}
             <div className="p-5 sm:p-6 space-y-4">
               <p className="text-xs text-slate-500 bg-slate-50 rounded-xl border border-slate-200/80 px-3.5 py-2.5 leading-relaxed">
-                أول ما تأكد الإرجاع، الحالة هترجع للباحث في زياراته عشان يكمل النواقص المطلوبة.
+                بمجرد التأكيد، ستنتقل حالة الملف إلى «استكمال البيانات» وتظهر لدى الباحث الميداني لاستيفاء النواقص المطلوبة.
               </p>
 
               {/* Quick Deficiency Suggestion List */}
@@ -303,7 +304,7 @@ export function CaseReviewApprovalModal({
                 className="px-5 py-2 bg-[#005756] hover:bg-[#004241] disabled:opacity-50 text-white font-bold rounded-lg text-xs flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
               >
                 <RotateCcw size={14} />
-                <span>تأكيد الإرجاع للباحث</span>
+                <span>تأكيد الإعادة لاستكمال البيانات</span>
               </button>
             </div>
           </div>
@@ -326,21 +327,18 @@ export function CaseReviewApprovalModal({
               <span className="font-mono text-xs font-semibold text-slate-500 tabular-nums">
                 {caseItem.code}
               </span>
+              <span className={CASE_STATUS_META[normalizeCaseStatus(caseItem.status, caseItem.isVisitOverdue)].badgeClassName}>
+                {CASE_STATUS_META[normalizeCaseStatus(caseItem.status, caseItem.isVisitOverdue)].label}
+              </span>
             </div>
             <p className="text-xs text-slate-500 flex items-center gap-x-2 gap-y-1 mt-1 flex-wrap">
-              <span>الباحث: {caseItem.assignedResearcher || 'مش متحدد'}</span>
+              <span>الباحث: {caseItem.assignedResearcher || 'غير محدد'}</span>
               <span aria-hidden="true">·</span>
               <span className="font-mono tabular-nums">
                 تاريخ النزول: {caseItem.lastVisitDate || caseItem.registrationDate}
               </span>
               <span aria-hidden="true">·</span>
               <span className={priorityMeta.textCls}>{priorityMeta.label}</span>
-              {caseItem.status === 'needs_revision' && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span className="text-amber-700 font-semibold">راجعة للباحث</span>
-                </>
-              )}
             </p>
           </div>
 
@@ -848,17 +846,22 @@ export function CaseReviewApprovalModal({
         )}
 
         {activeAction === 'reject' && (
-          <div className="px-4 sm:px-6 py-3.5 bg-slate-50 border-t border-rose-200 shrink-0 space-y-2.5">
-            <span className="text-xs font-bold text-slate-800 block">
-              رفض واستبعاد الحالة من الدعم
-            </span>
+          <div className="px-4 sm:px-6 py-3.5 bg-slate-50 border-t border-slate-200 shrink-0 space-y-2.5">
+            <div className="space-y-0.5">
+              <span className="text-xs font-bold text-slate-800 block">
+                رفض وحذف الملف
+              </span>
+              <p className="text-[11px] text-slate-500">
+                سيتم تحويل حالة الملف إلى «محذوفة» مع الاحتفاظ بالسجل للأرشفة والتدقيق.
+              </p>
+            </div>
             <div className="flex flex-col sm:flex-row gap-2">
               <input
                 type="text"
                 value={rejectionReason}
                 onChange={(e) => setRejectionReason(e.target.value)}
-                placeholder="اكتب سبب الاستبعاد أو عدم الاستحقاق..."
-                className="flex-1 p-2.5 text-xs bg-white border border-slate-200 rounded-lg font-medium focus:outline-hidden focus:border-rose-500 focus:ring-2 focus:ring-rose-500/15"
+                placeholder="اكتب سبب الرفض أو عدم الاستحقاق..."
+                className="flex-1 p-2.5 text-xs bg-white border border-slate-200 rounded-lg font-medium focus:outline-hidden focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15"
               />
               <div className="flex items-center gap-2 shrink-0">
                 <button
@@ -867,7 +870,7 @@ export function CaseReviewApprovalModal({
                   disabled={!rejectionReason.trim()}
                   className="flex-1 sm:flex-none px-4 py-2.5 bg-rose-700 hover:bg-rose-800 disabled:opacity-50 text-white rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap"
                 >
-                  تأكيد الاستبعاد
+                  تأكيد الرفض وحذف الملف
                 </button>
                 <button
                   type="button"
@@ -892,7 +895,7 @@ export function CaseReviewApprovalModal({
                 className="px-4 sm:px-5 py-2 bg-[#005756] hover:bg-[#004241] text-white text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <CheckCircle2 size={15} />
-                <span>اعتماد للصرف (مكتمل 100%)</span>
+                <span>اعتماد الحالة (مكتمل 100%)</span>
               </button>
             ) : (
               <button
@@ -901,7 +904,7 @@ export function CaseReviewApprovalModal({
                 className="px-4 py-2 bg-[#005756] hover:bg-[#004241] text-white text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <CheckCircle2 size={15} />
-                <span>اعتماد للصرف</span>
+                <span>اعتماد الحالة</span>
               </button>
             )}
 
@@ -919,17 +922,17 @@ export function CaseReviewApprovalModal({
               className="px-3.5 py-2 border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <RotateCcw size={14} className="text-slate-400" />
-              <span>إرجاع للباحث</span>
+              <span>إعادة لاستكمال البيانات</span>
             </button>
 
-            {/* Reject / Exclude */}
+            {/* Reject / Delete */}
             <button
               type="button"
               onClick={() => setActiveAction('reject')}
               className="px-3 py-2 border border-rose-200 bg-white text-rose-700 hover:bg-rose-50 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               <Ban size={14} />
-              <span>رفض واستبعاد</span>
+              <span>رفض وحذف الملف</span>
             </button>
           </div>
 

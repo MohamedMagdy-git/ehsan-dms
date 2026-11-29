@@ -39,6 +39,7 @@ import { AmountInput } from '@/components/common/amount-input';
 import { NewAllocationCycleModal } from '@/components/allocation/new-allocation-cycle-modal';
 import { CustomSelect } from '@/components/ui/custom-select';
 import { getEffectivePayoutMethod } from '@/lib/payout-helpers';
+import { CASE_STATUS_META } from '@/lib/case-status';
 import {
   DeliveryProofPreviewModal,
   DeliveryProofPreviewTarget,
@@ -56,6 +57,27 @@ const getPriorityMeta = (priority: PriorityLevel): { label: string; className: s
       return { label: 'أولوية عادية', className: 'text-slate-500 font-normal' };
   }
 };
+
+function formatFundedFamiliesLabel(count: number): string {
+  if (count === 1) return 'تشمل أسرة واحدة مستحقة';
+  if (count === 2) return 'تشمل أسرتين مستحقتين';
+  if (count >= 3 && count <= 10) return `تشمل ${count} أسر مستحقة`;
+  return `تشمل ${count} أسرة مستحقة`;
+}
+
+function formatApprovedCyclesCount(count: number): string {
+  if (count === 1) return 'دورة واحدة معتمدة';
+  if (count === 2) return 'دورتان معتمدتان';
+  if (count >= 3 && count <= 10) return `${count} دورات معتمدة`;
+  return `${count} دورة معتمدة`;
+}
+
+function formatRemainingCyclesCount(count: number): string {
+  if (count === 1) return 'دورة سابقة أخرى';
+  if (count === 2) return 'دورتان سابقتان أخريان';
+  if (count >= 3 && count <= 10) return `${count} دورات سابقة أخرى`;
+  return `${count} دورة سابقة أخرى`;
+}
 
 export function AllocationView() {
   const {
@@ -477,29 +499,9 @@ export function AllocationView() {
         transition={sectionTransition}
         className="space-y-5"
       >
-        {/* 1. Page Header & Action Bar */}
-      <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3.5">
-        <div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
-              توزيع الميزانية وكشوف الصرف
-            </h2>
-            <span className="text-slate-300" aria-hidden="true">·</span>
-            <span className="text-xs font-semibold text-[#005756]">
-              {isExceptionalCycle ? 'دورة استثنائية / موسمية' : 'دورة شهرية دورية'}
-            </span>
-            <span className="text-slate-300" aria-hidden="true">·</span>
-            <span className="text-xs font-semibold text-slate-700">
-              {isApproved ? 'معتمدة ومقفولة' : 'مسودة للتجهيز'}
-            </span>
-          </div>
-          <p className="text-xs text-slate-500 mt-1">
-            {currentAllocation.batchTitle || currentAllocation.periodLabel} · تحديد مبالغ الدفعة واعتماد كشف الصرف
-          </p>
-        </div>
-
-        {/* Header Actions */}
-        <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2">
+        {/* 1. Compact Control & Action Bar (No Duplicate Page Title) */}
+      <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 bg-white p-3.5 rounded-xl border border-slate-200/80">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-wrap min-w-0">
           {/* Cycle Dropdown */}
           <CustomSelect
             size="sm"
@@ -528,16 +530,34 @@ export function AllocationView() {
             menuMinWidth={260}
           />
 
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-teal-50 text-[#005756]">
+              {isExceptionalCycle ? 'دورة استثنائية / موسمية' : 'دورة شهرية دورية'}
+            </span>
+            <span
+              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                isApproved
+                  ? 'bg-emerald-50 text-emerald-700'
+                  : 'bg-slate-100 text-slate-700'
+              }`}
+            >
+              {isApproved ? 'معتمدة ومقفولة' : 'مسودة للتجهيز'}
+            </span>
+          </div>
+        </div>
+
+        {/* Header Actions */}
+        <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2">
           <div className="flex items-center gap-2">
             {/* Open New Disbursement Cycle (Secondary White Calm CTA) */}
             {permissions.canEditAllocation && (
               <button
                 type="button"
                 onClick={() => setIsNewCycleModalOpen(true)}
-                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 h-9 bg-white border border-slate-200/80 hover:bg-slate-50 hover:border-[#005756]/40 hover:text-[#005756] text-slate-700 text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 h-9 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 title="فتح دورة صرف شهرية أو منحة استثنائية جديدة"
               >
-                <Plus size={14} className="text-[#005756]" />
+                <Plus size={14} className="text-slate-400" />
                 <span>فتح دورة صرف جديدة</span>
               </button>
             )}
@@ -546,7 +566,7 @@ export function AllocationView() {
             <button
               type="button"
               onClick={handleExportExcel}
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 h-9 bg-white border border-slate-200/80 hover:bg-slate-50 hover:text-[#005756] text-slate-700 text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 h-9 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               title="تصدير كشف الصرف بصيغة إكسل"
             >
               <FileSpreadsheet size={15} className="text-slate-400" />
@@ -562,7 +582,7 @@ export function AllocationView() {
                   setUnlockError('');
                   setShowUnlockDialog(true);
                 }}
-                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 h-9 bg-white border border-slate-200/80 hover:bg-slate-50 hover:text-[#005756] text-slate-700 text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 h-9 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Unlock size={14} className="text-slate-400" />
                 <span>فتح استثنائي</span>
@@ -575,7 +595,7 @@ export function AllocationView() {
             <button
               type="button"
               onClick={() => setShowApprovalDialog(true)}
-              className="hidden sm:inline-flex items-center justify-center gap-1.5 px-4 h-9 bg-[#005756] hover:bg-[#004241] text-white text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="hidden sm:inline-flex items-center justify-center gap-1.5 px-4 h-9 bg-[#005756] hover:bg-[#004746] text-white text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <CheckCircle2 size={15} />
               <span>
@@ -632,7 +652,7 @@ export function AllocationView() {
               </div>
             </div>
             <div className="text-[11px] text-slate-600 sm:text-slate-500 tabular-nums bg-white sm:bg-transparent px-2.5 py-1 sm:p-0 rounded-lg border border-slate-200/70 sm:border-none shrink-0">
-              تشمل {currentAllocation.summary.fundedCasesCount} أسرة مستحقة
+              {formatFundedFamiliesLabel(currentAllocation.summary.fundedCasesCount)}
             </div>
           </div>
 
@@ -649,7 +669,7 @@ export function AllocationView() {
             <div className="text-[11px] text-slate-400 hidden sm:block">
               {isExceptionalCycle
                 ? 'يفضل ضمن رصيد الخزينة الموحدة'
-                : 'يرجع كرصيد متاح للدورة الجاية'}
+                : 'يُرحَّل كرصيد متاح للدورة القادمة'}
             </div>
           </div>
         </div>
@@ -842,11 +862,11 @@ export function AllocationView() {
                               flatAmountPerCase: currentAllocation.flatAmountPerCase || 1000,
                             })
                           }
-                          className={`h-10 px-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer text-center border whitespace-nowrap ${
+                          className={`h-10 px-2.5 rounded-xl text-xs transition-colors cursor-pointer text-center whitespace-nowrap ${
                             (currentAllocation.exceptionalDistributionMode || 'flat_per_case') ===
                             'flat_per_case'
-                              ? 'bg-[#005756] text-white border-[#005756]'
-                              : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200/80'
+                              ? 'bg-teal-50 text-[#005756] font-semibold'
+                              : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
                           }`}
                         >
                           مبلغ موحد للأسرة
@@ -858,10 +878,10 @@ export function AllocationView() {
                               exceptionalDistributionMode: 'split_budget',
                             })
                           }
-                          className={`h-10 px-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer text-center border whitespace-nowrap ${
+                          className={`h-10 px-2.5 rounded-xl text-xs transition-colors cursor-pointer text-center whitespace-nowrap ${
                             currentAllocation.exceptionalDistributionMode === 'split_budget'
-                              ? 'bg-[#005756] text-white border-[#005756]'
-                              : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200/80'
+                              ? 'bg-teal-50 text-[#005756] font-semibold'
+                              : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
                           }`}
                         >
                           تقسيم الميزانية
@@ -873,6 +893,8 @@ export function AllocationView() {
                           <span className="text-[11px] text-slate-500 shrink-0">قيمة المنحة:</span>
                           <input
                             type="number"
+                            lang="en"
+                            dir="ltr"
                             min={50}
                             step={50}
                             value={currentAllocation.flatAmountPerCase ?? 1000}
@@ -888,7 +910,7 @@ export function AllocationView() {
                                 totalBudget: val * activeCount,
                               });
                             }}
-                            className="w-28 h-8 px-2.5 bg-slate-50/60 focus:bg-white border border-slate-200/80 rounded-lg text-xs font-mono tabular-nums font-semibold text-slate-900 focus:outline-hidden focus:border-[#005756]"
+                            className="w-28 h-8 px-2.5 bg-slate-50/60 focus:bg-white border border-slate-200/80 rounded-lg text-xs font-mono tabular-nums font-semibold text-slate-900 text-right focus:outline-hidden focus:border-[#005756]"
                           />
                           <span className="text-[11px] text-slate-500">ج.م / أسرة</span>
                         </div>
@@ -923,10 +945,10 @@ export function AllocationView() {
                           onClick={() =>
                             updateAllocationBatchConfig(currentPeriod, { coverageMonths: option.value })
                           }
-                          className={`h-10 px-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer text-center border whitespace-nowrap ${
+                          className={`h-10 px-2 rounded-xl text-xs transition-colors cursor-pointer text-center whitespace-nowrap ${
                             (currentAllocation.coverageMonths || 1) === option.value
-                              ? 'bg-[#005756] text-white border-[#005756]'
-                              : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200/80'
+                              ? 'bg-teal-50 text-[#005756] font-semibold'
+                              : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
                           }`}
                         >
                           {option.label}
@@ -960,10 +982,10 @@ export function AllocationView() {
                       });
                       toast.success('تمت إعادة توزيع مقترح الميزانية تلقائياً');
                     }}
-                    className={`px-3 py-1.5 rounded-xl font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
+                    className={`px-3 py-1.5 rounded-xl transition-colors cursor-pointer whitespace-nowrap ${
                       budgetInput === preset.val
-                        ? 'bg-[#005756] text-white border-[#005756]'
-                        : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200/80'
+                        ? 'bg-teal-50 text-[#005756] font-semibold'
+                        : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
                     }`}
                   >
                     {preset.label}
@@ -977,9 +999,9 @@ export function AllocationView() {
                       setIsCustomBudgetOpen(true);
                       setCustomBudgetValue(budgetInput);
                     }}
-                    className="px-3 py-1.5 rounded-xl font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/80 transition-colors cursor-pointer whitespace-nowrap"
+                    className="px-3 py-1.5 rounded-xl bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap"
                   >
-                    مبلغ تاني...
+                    مبلغ مخصص...
                   </button>
                 ) : (
                   <div className="flex items-center gap-1 bg-slate-50 p-0.5 rounded-xl border border-[#005756]/40">
@@ -996,7 +1018,7 @@ export function AllocationView() {
                     <button
                       type="button"
                       onClick={handleApplyCustomBudget}
-                      className="p-1.5 rounded-lg bg-[#005756] text-white cursor-pointer"
+                      className="p-1.5 rounded-lg bg-teal-50 text-[#005756] hover:bg-teal-100 cursor-pointer"
                       aria-label="تطبيق المبلغ"
                     >
                       <Check size={12} />
@@ -1016,7 +1038,7 @@ export function AllocationView() {
               <button
                 type="button"
                 onClick={handleResetToAutoProposal}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white border border-slate-200/80 hover:bg-slate-50 hover:text-[#005756] text-slate-700 text-xs font-semibold transition-colors cursor-pointer self-start sm:self-auto whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer self-start sm:self-auto whitespace-nowrap"
                 title="إعادة توزيع المقترح تلقائياً ومسح التعديلات اليدوية"
               >
                 <RefreshCw size={13} className="text-slate-400" />
@@ -1031,7 +1053,7 @@ export function AllocationView() {
           <button
             type="button"
             onClick={() => setShowApprovalDialog(true)}
-            className="sm:hidden w-full h-10 bg-[#005756] hover:bg-[#004241] text-white text-xs font-semibold rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
+            className="sm:hidden w-full h-10 bg-[#005756] hover:bg-[#004746] text-white text-xs font-semibold rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
           >
             <CheckCircle2 size={15} />
             <span>
@@ -1053,7 +1075,7 @@ export function AllocationView() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="دوّر بالاسم، الكود، أو الرقم القومي..."
+              placeholder="ابحث بالاسم، الكود، أو الرقم القومي..."
               className="w-full h-9 pl-8 pr-9 bg-slate-50/60 focus:bg-white border border-slate-200/80 rounded-xl text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:border-[#005756] focus:ring-2 focus:ring-[#005756]/15 transition-colors"
             />
             {searchQuery && (
@@ -1075,17 +1097,17 @@ export function AllocationView() {
               { id: 'critical', label: 'حرجة' },
               { id: 'high', label: 'عالية' },
               { id: 'medium', label: 'متوسطة' },
-              { id: 'overdue', label: 'زيارة متأخرة' },
+              { id: 'overdue', label: 'تحديث البيانات' },
               { id: 'excluded', label: 'مستبعدة' },
             ].map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => setSelectedPriorityFilter(tab.id)}
-                className={`px-3 py-1.5 rounded-xl font-semibold border transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
+                className={`px-3 py-1.5 rounded-xl transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
                   selectedPriorityFilter === tab.id
-                    ? 'bg-[#005756] text-white border-[#005756]'
-                    : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200/80'
+                    ? 'bg-teal-50 text-[#005756] font-semibold'
+                    : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
                 }`}
               >
                 {tab.label}
@@ -1204,10 +1226,9 @@ export function AllocationView() {
                                 </>
                               )}
                               {item.isVisitOverdue && (
-                                <>
-                                  <span aria-hidden="true">·</span>
-                                  <span className="text-rose-600 font-medium">زيارة متأخرة</span>
-                                </>
+                                <span className={CASE_STATUS_META.needs_update.badgeClassName}>
+                                  {CASE_STATUS_META.needs_update.label}
+                                </span>
                               )}
                             </div>
                           </td>
@@ -1265,6 +1286,8 @@ export function AllocationView() {
                                 <div className="flex items-center">
                                   <input
                                     type="number"
+                                    lang="en"
+                                    dir="ltr"
                                     min={0}
                                     step={50}
                                     value={item.approvedAmount === 0 ? '' : item.approvedAmount}
@@ -1276,7 +1299,7 @@ export function AllocationView() {
                                         isManuallyAdjusted: true,
                                       });
                                     }}
-                                    className="w-24 px-2.5 py-1.5 bg-slate-50/80 hover:bg-white focus:bg-white border border-slate-200/80 focus:border-[#005756] rounded-lg text-xs font-mono tabular-nums font-semibold text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-[#005756]/15 transition-colors"
+                                    className="w-24 px-2.5 py-1.5 bg-slate-50/80 hover:bg-white focus:bg-white border border-slate-200/80 focus:border-[#005756] rounded-lg text-xs font-mono tabular-nums font-semibold text-slate-900 text-right focus:outline-hidden focus:ring-2 focus:ring-[#005756]/15 transition-colors"
                                     title="اكتب المبلغ المقرر صرفه ليُحفظ تلقائياً"
                                   />
                                   <span className="mr-1.5 text-[11px] font-medium text-slate-500">ج.م</span>
@@ -1399,7 +1422,7 @@ export function AllocationView() {
                                           <span>سجل الصرف المالي السابق</span>
                                           {historyList.length > 0 && (
                                             <span className="text-[11px] font-normal text-slate-500 tabular-nums">
-                                              ({historyList.length} دورات معتمدة ·{' '}
+                                              ({formatApprovedCyclesCount(historyList.length)} ·{' '}
                                               {totalApprovedHistory.toLocaleString('ar-EG')} ج.م)
                                             </span>
                                           )}
@@ -1445,7 +1468,7 @@ export function AllocationView() {
                                           ))}
                                           {historyList.length > 4 && (
                                             <div className="pt-1.5 text-[11px] text-slate-500">
-                                              + {historyList.length - 4} دورات سابقة أخرى في كشف الحساب
+                                              + {formatRemainingCyclesCount(historyList.length - 4)} في كشف الحساب
                                             </div>
                                           )}
                                         </div>
@@ -1630,8 +1653,8 @@ export function AllocationView() {
                           )
                         )}
                         {item.isVisitOverdue && (
-                          <span className="text-rose-600 text-[11px] font-medium">
-                            · زيارة متأخرة
+                          <span className={CASE_STATUS_META.needs_update.badgeClassName}>
+                            {CASE_STATUS_META.needs_update.label}
                           </span>
                         )}
                         {item.isManuallyAdjusted && (
@@ -1689,6 +1712,8 @@ export function AllocationView() {
                           <div className="flex items-center gap-1.5">
                             <input
                               type="number"
+                              lang="en"
+                              dir="ltr"
                               min={0}
                               step={50}
                               value={item.approvedAmount === 0 ? '' : item.approvedAmount}
@@ -1700,7 +1725,7 @@ export function AllocationView() {
                                   isManuallyAdjusted: true,
                                 });
                               }}
-                              className="w-full px-2 py-1 bg-white border border-slate-200/80 focus:border-[#005756] rounded-lg text-xs font-mono tabular-nums font-semibold text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-[#005756]/15"
+                              className="w-full px-2 py-1 bg-white border border-slate-200/80 focus:border-[#005756] rounded-lg text-xs font-mono tabular-nums font-semibold text-slate-900 text-right focus:outline-hidden focus:ring-2 focus:ring-[#005756]/15"
                               title="اكتب المبلغ المقرر صرفه"
                             />
                             <span className="text-[11px] font-medium text-slate-500 shrink-0">

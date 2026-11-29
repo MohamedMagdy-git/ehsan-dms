@@ -18,7 +18,11 @@ import {
   Activity,
   X,
 } from 'lucide-react';
-import { DEFAULT_SCORING_CONFIG, checkVisitOverdueStatus } from '@/services/scoring-engine';
+import {
+  DEFAULT_SCORING_CONFIG,
+  checkVisitOverdueStatus,
+  getDataUpdateIntervalDays,
+} from '@/services/scoring-engine';
 import { AmountInput } from '@/components/common/amount-input';
 import { ShariaCategoryColor, ShariaDonationCategory, ChronicDiseaseConfig } from '@/types';
 
@@ -72,9 +76,13 @@ export function SettingsView() {
   const [medicalWeight, setMedicalWeight] = useState(scoringConfig.medicalUrgencyWeight);
   const [orphanWeight, setOrphanWeight] = useState(scoringConfig.orphanDependentsWeight);
   const [housingWeight, setHousingWeight] = useState(scoringConfig.housingConditionWeight);
-  const [overdueMonths, setOverdueMonths] = useState(scoringConfig.overdueVisitMonths);
+  const [dataUpdateDays, setDataUpdateDays] = useState<number>(() =>
+    getDataUpdateIntervalDays(scoringConfig)
+  );
   const [maxCap, setMaxCap] = useState(scoringConfig.maxAssistanceCap);
   const [minFloor, setMinFloor] = useState(scoringConfig.minAssistanceFloor);
+
+  const overdueMonths = Math.max(1, Math.round(dataUpdateDays / 30));
 
   const [savedSuccess, setSavedSuccess] = useState(false);
 
@@ -94,17 +102,19 @@ export function SettingsView() {
 
   // Live preview of overdue cases impacted by visit cadence threshold
   const previewOverdueCases = cases.filter((c) =>
-    checkVisitOverdueStatus(c.lastVisitDate, overdueMonths).isOverdue
+    checkVisitOverdueStatus(c.lastVisitDate, dataUpdateDays).isOverdue
   );
 
   const handleSaveConfig = (e: React.FormEvent) => {
     e.preventDefault();
+    const safeDays = Math.max(30, Number(dataUpdateDays) || 180);
     updateScoringConfig({
       financialGapWeight: Number(gapWeight),
       medicalUrgencyWeight: Number(medicalWeight),
       orphanDependentsWeight: Number(orphanWeight),
       housingConditionWeight: Number(housingWeight),
-      overdueVisitMonths: Number(overdueMonths),
+      dataUpdateIntervalDays: safeDays,
+      overdueVisitMonths: Math.max(1, Math.round(safeDays / 30)),
       maxAssistanceCap: Number(maxCap),
       minAssistanceFloor: Number(minFloor),
     });
@@ -118,7 +128,7 @@ export function SettingsView() {
     setMedicalWeight(DEFAULT_SCORING_CONFIG.medicalUrgencyWeight);
     setOrphanWeight(DEFAULT_SCORING_CONFIG.orphanDependentsWeight);
     setHousingWeight(DEFAULT_SCORING_CONFIG.housingConditionWeight);
-    setOverdueMonths(DEFAULT_SCORING_CONFIG.overdueVisitMonths);
+    setDataUpdateDays(DEFAULT_SCORING_CONFIG.dataUpdateIntervalDays ?? 180);
     setMaxCap(DEFAULT_SCORING_CONFIG.maxAssistanceCap);
     setMinFloor(DEFAULT_SCORING_CONFIG.minAssistanceFloor);
     updateScoringConfig(DEFAULT_SCORING_CONFIG);
@@ -454,30 +464,51 @@ export function SettingsView() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              {/* Visit Cadence Months */}
+              {/* Periodic Data Update Interval (in Days) */}
               <div className="space-y-1.5">
-                <label
-                  htmlFor="overdue-months-input"
-                  className="text-xs font-bold text-slate-800 block"
-                >
-                  المدة المسموحة بين الزيارات
-                </label>
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="data-update-days-input"
+                    className="text-xs font-bold text-slate-800 block"
+                  >
+                    مدة تحديث البيانات الدورية (بالأيام)
+                  </label>
+                  <span className="text-[11px] font-semibold text-[#005756] tabular-nums">
+                    {dataUpdateDays} يوم ({overdueMonths} {overdueMonths >= 3 && overdueMonths <= 10 ? 'أشهر' : 'شهر'})
+                  </span>
+                </div>
                 <div className="flex items-center bg-white border border-slate-200 rounded-lg focus-within:border-[#005756] focus-within:ring-1 focus-within:ring-teal-700/20 transition-colors">
                   <input
-                    id="overdue-months-input"
+                    id="data-update-days-input"
                     type="number"
-                    min={3}
-                    max={12}
-                    value={overdueMonths}
-                    onChange={(e) => setOverdueMonths(Math.max(1, Number(e.target.value)))}
+                    min={90}
+                    max={360}
+                    step={30}
+                    value={dataUpdateDays}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      if (!isNaN(val)) {
+                        setDataUpdateDays(Math.max(30, Math.min(360, val)));
+                      }
+                    }}
                     className="w-full py-2 px-3 bg-transparent tabular-nums text-xs font-semibold text-slate-900 focus:outline-hidden text-right"
                   />
                   <span className="text-[11px] font-medium text-slate-500 pl-3 pr-1 shrink-0 select-none">
-                    أشهر
+                    يوم ({overdueMonths} أشهر)
                   </span>
                 </div>
+                <input
+                  type="range"
+                  min={90}
+                  max={360}
+                  step={30}
+                  value={dataUpdateDays}
+                  aria-label="مدة تحديث البيانات الدورية (بالأيام)"
+                  onChange={(e) => setDataUpdateDays(Number(e.target.value))}
+                  className="w-full accent-[#005756] cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-teal-700 rounded"
+                />
                 <p className="text-xs text-slate-500 leading-relaxed pt-0.5">
-                  لو مر {overdueMonths} شهور من غير زيارة جديدة، الدعم من الصندوق العام بيتوقف مؤقتاً لحد ما الحالة تتراجع.
+                  بعد مرور {dataUpdateDays} يوماً ({overdueMonths} أشهر) على آخر بحث ميداني، تتحول الحالة تلقائياً إلى «تحديث البيانات» لحين مراجعتها ميدانياً.
                 </p>
               </div>
 
@@ -547,8 +578,8 @@ export function SettingsView() {
                   }`}
                 >
                   {previewOverdueCases.length > 0
-                    ? `تنبيه المتابعة: سيتم إيقاف الصرف من الصندوق العام مؤقتاً لـ ${previewOverdueCases.length} أسر لتجاوزها مهلة الـ ${overdueMonths} أشهر`
-                    : `كافة الأسر النشطة زياراتها محدثة خلال مهلة الـ ${overdueMonths} أشهر`}
+                    ? `تنبيه المتابعة: سيتم إيقاف الصرف من الصندوق العام مؤقتاً لـ ${previewOverdueCases.length} أسر لتجاوزها مهلة الـ ${dataUpdateDays} يوم (${overdueMonths} أشهر)`
+                    : `كافة الأسر النشطة بياناتها محدثة خلال مهلة الـ ${dataUpdateDays} يوم (${overdueMonths} أشهر)`}
                 </div>
                 <p className="text-xs text-slate-500 leading-relaxed">
                   {previewOverdueCases.length > 0 ? (

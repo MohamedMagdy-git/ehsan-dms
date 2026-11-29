@@ -14,6 +14,10 @@ import {
   isCaseEligibleForAllocation,
 } from '@/services/allocation-engine';
 import { checkVisitOverdueStatus } from '@/services/scoring-engine';
+import {
+  getDataUpdateIntervalDays,
+  normalizeCaseStatus,
+} from '@/lib/case-status';
 import { AmountInput } from '@/components/common/amount-input';
 import { MoneyDisplay } from '@/components/common/money-display';
 
@@ -90,21 +94,27 @@ export function NewAllocationCycleModal({
     }
   }
 
+  const updateIntervalDays = getDataUpdateIntervalDays(scoringConfig);
+
   // Count currently eligible non-overdue families for live preview
   const { activeEligibleCount, overdueCount } = useMemo(() => {
     let active = 0;
     let overdue = 0;
     cases.forEach((c) => {
       if (!isCaseEligibleForAllocation(c)) return;
-      const vCheck = checkVisitOverdueStatus(c.lastVisitDate, scoringConfig.overdueVisitMonths);
-      if (vCheck.isOverdue) {
+      const canonical = normalizeCaseStatus(c.status, c.isVisitOverdue);
+      const vCheck = checkVisitOverdueStatus(
+        c.lastVisitDate,
+        updateIntervalDays
+      );
+      if (canonical === 'needs_update' || vCheck.isOverdue) {
         overdue++;
       } else {
         active++;
       }
     });
     return { activeEligibleCount: active, overdueCount: overdue };
-  }, [cases, scoringConfig.overdueVisitMonths]);
+  }, [cases, updateIntervalDays]);
 
   const handleCycleTypeSwitch = (nextType: AllocationCycleType) => {
     setCycleType(nextType);

@@ -5,7 +5,6 @@ import { motion, useReducedMotion } from 'motion/react';
 import { useApp } from '@/context/app-context';
 import {
   Search,
-  Plus,
   Eye,
   ShieldCheck,
   FileText,
@@ -13,9 +12,15 @@ import {
   RotateCcw,
   ArrowLeft,
 } from 'lucide-react';
-import { CaseStatus, PriorityLevel, BeneficiaryCase } from '@/types';
+import { PriorityLevel, BeneficiaryCase } from '@/types';
 import { CaseReviewApprovalModal } from '@/components/cases/case-review-approval-modal';
 import { CustomSelect } from '@/components/ui/custom-select';
+import {
+  CASE_STATUS_META,
+  CANONICAL_CASE_STATUS_OPTIONS,
+  normalizeCaseStatus,
+} from '@/lib/case-status';
+import { getDataUpdateIntervalDays } from '@/services/scoring-engine';
 
 const getPriorityDisplay = (priority: PriorityLevel): { label: string; className: string } => {
   switch (priority) {
@@ -30,30 +35,7 @@ const getPriorityDisplay = (priority: PriorityLevel): { label: string; className
   }
 };
 
-const getStatusDisplay = (status: CaseStatus): { label: string; className: string } => {
-  switch (status) {
-    case 'pending_field_research':
-      return { label: 'بانتظار النزول', className: 'text-slate-600 font-medium' };
-    case 'pending_review':
-      return { label: 'بانتظار المراجعة', className: 'text-slate-800 font-semibold' };
-    case 'needs_revision':
-      return { label: 'راجعة للاستكمال', className: 'text-slate-700 font-semibold' };
-    case 'active_eligible':
-      return { label: 'معتمدة للصرف', className: 'text-slate-700 font-medium' };
-    case 'pending_exception':
-      return { label: 'بانتظار استثناء', className: 'text-slate-600 font-medium' };
-    case 'under_review':
-      return { label: 'قيد المراجعة', className: 'text-slate-600 font-medium' };
-    case 'excluded_current_month':
-      return { label: 'مستبعدة هذا الشهر', className: 'text-slate-500 font-medium' };
-    case 'temporarily_suspended':
-      return { label: 'موقوفة مؤقتاً', className: 'text-slate-500 font-medium' };
-    case 'closed':
-      return { label: 'ملف مغلق', className: 'text-slate-400 font-normal' };
-  }
-};
-
-export function CasesView({ onOpenNewCase }: { onOpenNewCase: () => void }) {
+export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: () => void }) {
   const {
     cases,
     setSelectedCaseId,
@@ -75,8 +57,13 @@ export function CasesView({ onOpenNewCase }: { onOpenNewCase: () => void }) {
     ? { duration: 0 }
     : { duration: 0.22, ease: 'easeOut' as const };
 
+  const updateIntervalDays = getDataUpdateIntervalDays(scoringConfig);
+
   const pendingReviewCount = useMemo(() => {
-    return cases.filter((c) => c.status === 'pending_review' || c.status === 'needs_revision').length;
+    return cases.filter((c) => {
+      const canonical = normalizeCaseStatus(c.status, c.isVisitOverdue);
+      return canonical === 'pending_review' || canonical === 'needs_revision';
+    }).length;
   }, [cases]);
 
   // Distinct researchers list
@@ -87,6 +74,7 @@ export function CasesView({ onOpenNewCase }: { onOpenNewCase: () => void }) {
   // Filtered cases
   const filteredCases = useMemo(() => {
     return cases.filter((c) => {
+      const canonicalStatus = normalizeCaseStatus(c.status, c.isVisitOverdue);
       const q = searchQuery.trim().toLowerCase();
       const matchesSearch =
         q === '' ||
@@ -97,9 +85,10 @@ export function CasesView({ onOpenNewCase }: { onOpenNewCase: () => void }) {
         c.code.toLowerCase().includes(q) ||
         c.district.toLowerCase().includes(q);
 
-      const matchesStatus = statusFilter === 'all' || c.status === statusFilter;
+      const matchesStatus = statusFilter === 'all' || canonicalStatus === statusFilter;
       const matchesPriority = priorityFilter === 'all' || c.priority === priorityFilter;
-      const matchesOverdue = !overdueOnly || c.isVisitOverdue;
+      const matchesOverdue =
+        !overdueOnly || canonicalStatus === 'needs_update' || Boolean(c.isVisitOverdue);
       const matchesResearcher = researcherFilter === 'all' || c.assignedResearcher === researcherFilter;
 
       return matchesSearch && matchesStatus && matchesPriority && matchesOverdue && matchesResearcher;
@@ -124,7 +113,7 @@ export function CasesView({ onOpenNewCase }: { onOpenNewCase: () => void }) {
         {/* Top Action Bar */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-slate-900 tracking-tight">سجل المستحقين والأسر</h2>
+          <h2 className="text-lg font-bold text-slate-900 tracking-tight">سجل الحالات</h2>
           <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
             بيانات الأسر المسجلة وملفاتها الميدانية · إجمالي {cases.length} أسرة
           </p>
@@ -139,14 +128,6 @@ export function CasesView({ onOpenNewCase }: { onOpenNewCase: () => void }) {
             <MapPin size={15} className="text-slate-400" />
             <span>بحث ميداني</span>
           </button>
-          <button
-            type="button"
-            onClick={onOpenNewCase}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-[#005756] hover:bg-[#004241] text-white text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Plus size={15} />
-            <span>تسجيل أسرة جديدة</span>
-          </button>
         </div>
       </div>
 
@@ -158,7 +139,7 @@ export function CasesView({ onOpenNewCase }: { onOpenNewCase: () => void }) {
             <div className="min-w-0">
               <div className="flex items-center flex-wrap gap-1.5">
                 <span className="text-sm font-semibold text-slate-800">
-                  أبحاث بانتظار الاعتماد
+                  حالات بانتظار الاعتماد
                 </span>
                 <span className="text-slate-300" aria-hidden="true">·</span>
                 <span className="text-xs font-medium text-slate-500 tabular-nums">
@@ -172,7 +153,7 @@ export function CasesView({ onOpenNewCase }: { onOpenNewCase: () => void }) {
                 </span>
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
-                تم إنهاء بحث جديد ومستني مراجعتك لاعتماده.
+                توجد حالات جديدة بانتظار مراجعتك لاعتمادها.
               </p>
             </div>
           </div>
@@ -208,17 +189,12 @@ export function CasesView({ onOpenNewCase }: { onOpenNewCase: () => void }) {
             onChange={setStatusFilter}
             options={[
               { value: 'all', label: 'كل الحالات' },
-              { value: 'pending_review', label: 'بانتظار المراجعة' },
-              { value: 'needs_revision', label: 'راجعة للاستكمال' },
-              { value: 'pending_field_research', label: 'بانتظار النزول الميداني' },
-              { value: 'active_eligible', label: 'معتمدة للصرف' },
-              { value: 'pending_exception', label: 'بانتظار استثناء' },
-              { value: 'under_review', label: 'قيد المراجعة' },
-              { value: 'excluded_current_month', label: 'مستبعدة هذا الشهر' },
-              { value: 'temporarily_suspended', label: 'موقوفة مؤقتاً' },
-              { value: 'closed', label: 'ملف مغلق' },
+              ...CANONICAL_CASE_STATUS_OPTIONS.map((opt) => ({
+                value: opt.value,
+                label: opt.label,
+              })),
             ]}
-            ariaLabel="تصفية حسب الحالة"
+            ariaLabel="تصفية حسب حالة الملف"
             triggerClassName="h-10 bg-slate-50/60 border-slate-200/80 font-medium"
           />
 
@@ -267,8 +243,8 @@ export function CasesView({ onOpenNewCase }: { onOpenNewCase: () => void }) {
                 onChange={(e) => setOverdueOnly(e.target.checked)}
                 className="w-3.5 h-3.5 rounded-sm border-slate-300 accent-[#005756] focus:ring-[#005756]/20 cursor-pointer"
               />
-              <span className={overdueOnly ? 'font-semibold text-rose-600' : 'font-medium text-slate-600'}>
-                الزيارات المتأخرة عن {scoringConfig.overdueVisitMonths} أشهر فقط
+              <span className={overdueOnly ? 'font-semibold text-amber-700' : 'font-medium text-slate-600'}>
+                تحديث البيانات فقط (تجاوزت {updateIntervalDays} يوم)
               </span>
             </label>
           </div>
@@ -297,18 +273,22 @@ export function CasesView({ onOpenNewCase }: { onOpenNewCase: () => void }) {
         <div className="block md:hidden divide-y divide-slate-100">
           {filteredCases.length === 0 ? (
             <div className="py-12 text-center text-slate-500 px-4">
-              <p className="font-semibold text-sm text-slate-700">مفيش حالات مطابقة للبحث ده</p>
-              <p className="text-xs mt-1 text-slate-400">جرّب تغيّر كلمات البحث أو تصفّر الفلاتر</p>
+              <p className="font-semibold text-sm text-slate-700">لا توجد حالات مطابقة للبحث</p>
+              <p className="text-xs mt-1 text-slate-400">جرّب تغيير كلمات البحث أو إعادة ضبط الفلاتر</p>
             </div>
           ) : (
             filteredCases.map((c) => {
               const priorityDisplay = getPriorityDisplay(c.priority);
-              const statusDisplay = getStatusDisplay(c.status);
+              const canonicalStatus = normalizeCaseStatus(c.status, c.isVisitOverdue);
+              const statusMeta = CASE_STATUS_META[canonicalStatus];
+              const isDeletedCase = canonicalStatus === 'deleted';
 
               return (
                 <div
                   key={c.id}
-                  className="p-4 space-y-2.5 hover:bg-slate-50/70 transition-colors cursor-pointer"
+                  className={`p-4 space-y-2.5 hover:bg-slate-50/70 transition-colors cursor-pointer ${
+                    isDeletedCase ? 'opacity-75' : ''
+                  }`}
                   onClick={() => setSelectedCaseId(c.id)}
                 >
                   {/* Header Row: Name & Priority */}
@@ -347,7 +327,7 @@ export function CasesView({ onOpenNewCase }: { onOpenNewCase: () => void }) {
 
                   {/* Status & Financial Gap row */}
                   <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-100">
-                    <span className={statusDisplay.className}>{statusDisplay.label}</span>
+                    <span className={statusMeta.badgeClassName}>{statusMeta.label}</span>
                     <div className="text-left font-mono tabular-nums">
                       <span className="text-[11px] text-slate-400 font-sans ml-1">عجز:</span>
                       <span className="font-semibold text-slate-800">
@@ -360,13 +340,13 @@ export function CasesView({ onOpenNewCase }: { onOpenNewCase: () => void }) {
                   {/* Researcher & Visit Warning */}
                   <div className="flex items-center justify-between text-[11px] text-slate-500">
                     <span className="truncate">الباحث: {c.assignedResearcher}</span>
-                    {c.status === 'pending_field_research' ? (
-                      <span className="text-[#005756] font-medium shrink-0">
-                        حالة جديدة تتطلب زيارة
+                    {canonicalStatus === 'draft' ? (
+                      <span className="text-slate-500 font-medium shrink-0">
+                        بانتظار استكمال البحث
                       </span>
-                    ) : c.isVisitOverdue ? (
-                      <span className="text-rose-600 font-medium shrink-0">
-                        متأخرة عن موعدها
+                    ) : canonicalStatus === 'needs_update' ? (
+                      <span className="text-amber-700 font-medium shrink-0">
+                        تحتاج تحديث دوري للبيانات
                       </span>
                     ) : null}
                   </div>
@@ -381,7 +361,7 @@ export function CasesView({ onOpenNewCase }: { onOpenNewCase: () => void }) {
                       <Eye size={15} className="text-slate-500" />
                       <span>التفاصيل</span>
                     </button>
-                    {c.status === 'pending_review' ? (
+                    {isDeletedCase ? null : canonicalStatus === 'pending_review' ? (
                       <button
                         type="button"
                         onClick={() => setReviewApprovalModalCase(c)}
@@ -390,7 +370,7 @@ export function CasesView({ onOpenNewCase }: { onOpenNewCase: () => void }) {
                         <ShieldCheck size={15} className="text-slate-400" />
                         <span>فحص واعتماد</span>
                       </button>
-                    ) : c.status === 'needs_revision' ? (
+                    ) : canonicalStatus === 'needs_revision' ? (
                       <button
                         type="button"
                         onClick={() => setReviewApprovalModalCase(c)}
@@ -406,7 +386,7 @@ export function CasesView({ onOpenNewCase }: { onOpenNewCase: () => void }) {
                         className="flex-1 min-h-[44px] py-2 px-3 rounded-xl bg-white border border-slate-200/80 hover:bg-slate-50 hover:text-[#005756] text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
                       >
                         <MapPin size={14} className="text-slate-400" />
-                        <span>{c.status === 'pending_field_research' ? 'بدء بحث' : 'بحث ميداني'}</span>
+                        <span>{canonicalStatus === 'draft' ? 'بدء بحث' : 'بحث ميداني'}</span>
                       </button>
                     ) : null}
                   </div>
@@ -425,7 +405,7 @@ export function CasesView({ onOpenNewCase }: { onOpenNewCase: () => void }) {
                 <th className="py-3.5 px-3 tracking-tight">الرقم القومي والموبايل</th>
                 <th className="py-3.5 px-3 tracking-tight">المنطقة والمحافظة</th>
                 <th className="py-3.5 px-3 tracking-tight">العجز الشهري</th>
-                <th className="py-3.5 px-3 tracking-tight">الحالة</th>
+                <th className="py-3.5 px-3 tracking-tight">حالة الملف</th>
                 <th className="py-3.5 px-3 tracking-tight">الأولوية</th>
                 <th className="py-3.5 px-3 tracking-tight">الباحث وآخر نزول</th>
                 <th className="py-3.5 px-4 text-center tracking-tight">إجراءات</th>
@@ -435,19 +415,23 @@ export function CasesView({ onOpenNewCase }: { onOpenNewCase: () => void }) {
               {filteredCases.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="py-12 text-center text-slate-500">
-                    <p className="font-semibold text-sm text-slate-700">مفيش حالات مطابقة للبحث ده</p>
-                    <p className="text-xs mt-1 text-slate-400">جرّب تغيّر كلمات البحث أو تصفّر الفلاتر</p>
+                    <p className="font-semibold text-sm text-slate-700">لا توجد حالات مطابقة للبحث</p>
+                    <p className="text-xs mt-1 text-slate-400">جرّب تغيير كلمات البحث أو إعادة ضبط الفلاتر</p>
                   </td>
                 </tr>
               ) : (
                 filteredCases.map((c) => {
                   const priorityDisplay = getPriorityDisplay(c.priority);
-                  const statusDisplay = getStatusDisplay(c.status);
+                  const canonicalStatus = normalizeCaseStatus(c.status, c.isVisitOverdue);
+                  const statusMeta = CASE_STATUS_META[canonicalStatus];
+                  const isDeletedCase = canonicalStatus === 'deleted';
 
                   return (
                     <tr
                       key={c.id}
-                      className="hover:bg-slate-50/70 transition-colors cursor-pointer group"
+                      className={`hover:bg-slate-50/70 transition-colors cursor-pointer group ${
+                        isDeletedCase ? 'opacity-75' : ''
+                      }`}
                       onClick={() => setSelectedCaseId(c.id)}
                     >
                       {/* Code & Name */}
@@ -505,9 +489,9 @@ export function CasesView({ onOpenNewCase }: { onOpenNewCase: () => void }) {
                         <div className="text-[11px] text-slate-400 font-sans">عجز شهري</div>
                       </td>
 
-                      {/* Operational Status (Unboxed Quiet Typography) */}
+                      {/* Canonical Case Status Badge (Rounded-full Calm UI without border) */}
                       <td className="py-3.5 px-3 whitespace-nowrap">
-                        <span className={statusDisplay.className}>{statusDisplay.label}</span>
+                        <span className={statusMeta.badgeClassName}>{statusMeta.label}</span>
                       </td>
 
                       {/* Priority (Unboxed Quiet Typography, Semantic Rose for Critical Only) */}
@@ -519,11 +503,11 @@ export function CasesView({ onOpenNewCase }: { onOpenNewCase: () => void }) {
                       <td className="py-3.5 px-3">
                         <div className="text-slate-700 font-medium">{c.assignedResearcher}</div>
                         <div className="text-[11px] mt-0.5">
-                          {c.status === 'pending_field_research' ? (
+                          {canonicalStatus === 'draft' && !c.lastVisitDate ? (
                             <span className="text-slate-400">لم يتم النزول</span>
-                          ) : c.isVisitOverdue ? (
-                            <span className="text-rose-600 font-medium font-mono tabular-nums">
-                              {c.lastVisitDate || 'غير مسجل'} · متأخر
+                          ) : canonicalStatus === 'needs_update' ? (
+                            <span className="text-amber-700 font-medium font-mono tabular-nums">
+                              {c.lastVisitDate || 'غير مسجل'} · تحديث دوري
                             </span>
                           ) : (
                             <span className="text-slate-400 font-mono tabular-nums">
@@ -546,7 +530,7 @@ export function CasesView({ onOpenNewCase }: { onOpenNewCase: () => void }) {
                             <span>التفاصيل</span>
                           </button>
 
-                          {c.status === 'pending_review' ? (
+                          {isDeletedCase ? null : canonicalStatus === 'pending_review' ? (
                             <button
                               type="button"
                               onClick={() => setReviewApprovalModalCase(c)}
@@ -556,7 +540,7 @@ export function CasesView({ onOpenNewCase }: { onOpenNewCase: () => void }) {
                               <ShieldCheck size={14} className="text-slate-400" />
                               <span>فحص واعتماد</span>
                             </button>
-                          ) : c.status === 'needs_revision' ? (
+                          ) : canonicalStatus === 'needs_revision' ? (
                             <button
                               type="button"
                               onClick={() => setReviewApprovalModalCase(c)}
@@ -573,13 +557,13 @@ export function CasesView({ onOpenNewCase }: { onOpenNewCase: () => void }) {
                                 onClick={() => openFieldSurvey(c.id)}
                                 className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200/80 hover:border-[#005756]/40 hover:text-[#005756] hover:bg-slate-50 text-slate-700 transition-colors inline-flex items-center gap-1.5 font-medium text-xs whitespace-nowrap cursor-pointer"
                                 title={
-                                  c.status === 'pending_field_research'
+                                  canonicalStatus === 'draft'
                                     ? 'بدء النزول الميداني للأسرة'
                                     : 'تسجيل بحث ميداني جديد'
                                 }
                               >
                                 <MapPin size={14} className="text-slate-400" />
-                                <span>{c.status === 'pending_field_research' ? 'بدء بحث' : 'بحث ميداني'}</span>
+                                <span>{canonicalStatus === 'draft' ? 'بدء بحث' : 'بحث ميداني'}</span>
                               </button>
                               <button
                                 type="button"

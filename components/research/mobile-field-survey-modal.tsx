@@ -40,6 +40,7 @@ import {
   CloudUpload,
 } from 'lucide-react';
 import { BeneficiaryCase, HouseholdMember, HousingCondition, PriorityLevel } from '@/types';
+import { getDataUpdateIntervalDays, normalizeCaseStatus } from '@/lib/case-status';
 import {
   saveSurveyDraft,
   getSurveyDraft,
@@ -126,6 +127,7 @@ export function MobileFieldSurveyModal() {
     addVisit,
     currentSessionProfile,
     setActiveSection,
+    scoringConfig,
   } = useApp();
 
   // Wizard Step (1 to 4)
@@ -1098,8 +1100,9 @@ export function MobileFieldSurveyModal() {
       5: 'critical',
     };
 
+    const updateIntervalDays = getDataUpdateIntervalDays(scoringConfig);
     const nextDueDate = new Date(visitDate);
-    nextDueDate.setMonth(nextDueDate.getMonth() + 6);
+    nextDueDate.setDate(nextDueDate.getDate() + updateIntervalDays);
     const nextDueDateStr = nextDueDate.toISOString().split('T')[0];
 
     const vulnerabilityData = {
@@ -1154,7 +1157,7 @@ export function MobileFieldSurveyModal() {
         address: address.trim(),
         directionsNote: directionsNote.trim() || undefined,
         assignedResearcher,
-        status: 'active_eligible' as const,
+        status: 'pending_review' as const,
         priority: priorityMap[priorityScoreLevel],
         vulnerability: vulnerabilityData,
         financials: financialsData,
@@ -1235,7 +1238,7 @@ export function MobileFieldSurveyModal() {
         directionsNote: directionsNote.trim() || undefined,
         assignedResearcher,
         registrationDate: visitDate,
-        status: 'active_eligible' as const,
+        status: 'pending_review' as const,
         priority: priorityMap[priorityScoreLevel],
         lastAssessmentDate: visitDate,
         lastVisitDate: visitDate,
@@ -1381,7 +1384,7 @@ export function MobileFieldSurveyModal() {
             <div className="flex items-center justify-between text-xs">
               <span className="font-bold text-teal-950 flex items-center gap-1.5 text-right leading-relaxed">
                 <span className="w-2.5 h-2.5 rounded-full bg-teal-600 animate-pulse shrink-0" />
-                <span>تم توثيق الزيارة بنجاح وتحديث الصلاحية لـ 6 أشهر.. سيتم التحويل تلقائياً إلى إدارة المستحقين خلال {countdown} ثانية</span>
+                <span>تم توثيق الزيارة بنجاح وتحديث الصلاحية لـ 6 أشهر.. سيتم التحويل تلقائياً إلى إدارة الحالات خلال {countdown} ثانية</span>
               </span>
               <span className="font-mono font-bold text-teal-800 shrink-0 mr-2 bg-teal-100 px-2 py-0.5 rounded-md">{countdown}s</span>
             </div>
@@ -1401,7 +1404,7 @@ export function MobileFieldSurveyModal() {
               className="w-full py-3.5 px-6 bg-[#005756] hover:bg-[#004241] text-white font-bold text-sm rounded-xl transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 cursor-pointer active:scale-98"
             >
               <Users size={18} />
-              <span>الذهاب إلى إدارة المستحقين الآن</span>
+              <span>الذهاب إلى إدارة الحالات الآن</span>
               <ArrowLeft size={16} />
             </button>
 
@@ -1655,18 +1658,30 @@ export function MobileFieldSurveyModal() {
                       }}
                       options={[
                         ...cases
-                          .filter((c) => c.status === 'pending_field_research')
+                          .filter(
+                            (c) =>
+                              normalizeCaseStatus(c.status, c.isVisitOverdue) ===
+                              'draft'
+                          )
                           .map<CustomSelectOption>((c) => ({
                             value: c.id,
-                            label: `[قيد الانتظار] ${c.primaryName || c.fullName}${c.secondaryName ? ` (${c.secondaryName})` : ''} - [${c.code}] - ${c.district}`,
-                            group: 'قائمة الانتظار · تحتاج بحث ميداني أولي',
+                            label: `[مسودة] ${c.primaryName || c.fullName}${c.secondaryName ? ` (${c.secondaryName})` : ''} - [${c.code}] - ${c.district}`,
+                            group: 'قائمة المسودات · تحتاج بحث ميداني أولي',
                           })),
                         ...cases
-                          .filter((c) => c.status !== 'pending_field_research')
+                          .filter((c) => {
+                            const canonical = normalizeCaseStatus(
+                              c.status,
+                              c.isVisitOverdue
+                            );
+                            return (
+                              canonical !== 'draft' && canonical !== 'deleted'
+                            );
+                          })
                           .map<CustomSelectOption>((c) => ({
                             value: c.id,
                             label: `${c.primaryName || c.fullName}${c.secondaryName ? ` (${c.secondaryName})` : ''} - [${c.code}] - ${c.district}`,
-                            group: 'الحالات القائمة والمستحقة · التحديث الدوري',
+                            group: 'الحالات القائمة والمعتمدة · التحديث الدوري',
                           })),
                       ]}
                       placeholder="اختر الحالة المستهدفة..."
@@ -1674,12 +1689,21 @@ export function MobileFieldSurveyModal() {
                       triggerClassName="rounded-lg text-xs font-semibold"
                     />
 
-                    {/* Informative Note when selecting a waiting-list case */}
-                    {cases.find((c) => c.id === selectedCaseId)?.status === 'pending_field_research' && (
+                    {/* Informative Note when selecting a draft case */}
+                    {(() => {
+                      const target = cases.find((c) => c.id === selectedCaseId);
+                      return (
+                        target &&
+                        normalizeCaseStatus(
+                          target.status,
+                          target.isVisitOverdue
+                        ) === 'draft'
+                      );
+                    })() && (
                       <div className="px-3.5 py-2.5 bg-slate-50 border border-slate-200/80 rounded-xl text-slate-600 flex items-center gap-2 text-[11px] animate-in fade-in">
                         <Clock size={14} className="text-slate-400 shrink-0" />
                         <span>
-                          عند حفظ هذه الاستمارة، تتحول الحالة تلقائياً من قائمة الانتظار إلى نشطة ومعتمدة وتدخل جدول الصرف.
+                          عند حفظ هذه الاستمارة، تتحول الحالة تلقائياً من مسودة إلى قيد المراجعة لاعتمادها من الإدارة.
                         </span>
                       </div>
                     )}

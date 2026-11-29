@@ -22,8 +22,12 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { INITIAL_RESEARCHERS, INITIAL_VISITS } from '@/data/initial-mock-data';
-import { checkVisitOverdueStatus } from '@/services/scoring-engine';
-import { BeneficiaryCase, CaseStatus, ResearcherProfile } from '@/types';
+import {
+  checkVisitOverdueStatus,
+  getDataUpdateIntervalDays,
+} from '@/services/scoring-engine';
+import { BeneficiaryCase, ResearcherProfile } from '@/types';
+import { CASE_STATUS_META, normalizeCaseStatus } from '@/lib/case-status';
 import { CustomSelect } from '@/components/ui/custom-select';
 import { useToast } from '@/context/toast-context';
 import {
@@ -51,35 +55,6 @@ interface UnifiedFieldReportEntry {
   recommendedMonthlyAmount?: number;
 }
 
-function getCaseStatusText(status: CaseStatus, isOverdue: boolean): { label: string; isUrgent: boolean } {
-  if (status === 'needs_revision') {
-    return { label: 'محتاجة استكمال نواقص', isUrgent: true };
-  }
-  if (isOverdue) {
-    return { label: 'متأخرة عن الزيارة الدورية', isUrgent: true };
-  }
-  switch (status) {
-    case 'pending_field_research':
-      return { label: 'بانتظار الزيارة الأولى', isUrgent: false };
-    case 'pending_review':
-      return { label: 'في انتظار مراجعة الإدارة', isUrgent: false };
-    case 'under_review':
-      return { label: 'تحت البحث والمراجعة', isUrgent: false };
-    case 'active_eligible':
-      return { label: 'نشطة ومستحقة', isUrgent: false };
-    case 'pending_exception':
-      return { label: 'بانتظار اعتماد استثناء', isUrgent: false };
-    case 'temporarily_suspended':
-      return { label: 'موقوفة مؤقتاً', isUrgent: false };
-    case 'excluded_current_month':
-      return { label: 'مستبعدة هذا الشهر', isUrgent: false };
-    case 'closed':
-      return { label: 'ملف مغلق', isUrgent: false };
-    default:
-      return { label: 'قيد المتابعة', isUrgent: false };
-  }
-}
-
 function getReportTypeLabel(visitType: 'initial_field' | 'periodic_followup' | 'emergency_check'): string {
   switch (visitType) {
     case 'initial_field':
@@ -96,6 +71,17 @@ function getAvatarInitial(name: string): string {
     .replace(/^(أ\.|م\.|د\.)\s*/u, '')
     .trim();
   return cleaned.charAt(0) || name.charAt(0) || 'ب';
+}
+
+function formatArabicCaseCount(count: number, suffixSingular: string, suffixDual: string, suffixPlural: string): string {
+  if (count === 1) return `حالة واحدة ${suffixSingular}`.trim();
+  if (count === 2) return `حالتان ${suffixDual}`.trim();
+  if (count >= 3 && count <= 10) return `${count} حالات ${suffixPlural}`.trim();
+  return `${count} حالة ${suffixSingular}`.trim();
+}
+
+function getArabicCasesNoun(count: number): string {
+  return count >= 3 && count <= 10 ? 'حالات' : 'حالة';
 }
 
 export function ResearcherProfileView() {
@@ -235,16 +221,22 @@ export function ResearcherProfileView() {
 
   const currentName = currentResearcher?.name?.trim() || '';
 
-  // Helper: check live overdue status against active scoringConfig.overdueVisitMonths
+  const updateIntervalDays = getDataUpdateIntervalDays(scoringConfig);
+
+  // Helper: check live overdue status against active updateIntervalDays
   const isCaseOverdueLive = useMemo(() => {
-    const threshold = scoringConfig.overdueVisitMonths;
     return (c: BeneficiaryCase): boolean => {
-      if (!c.lastVisitDate || c.status === 'pending_field_research' || c.status === 'closed') {
+      const canonical = normalizeCaseStatus(c.status, c.isVisitOverdue);
+      if (canonical === 'needs_update') return true;
+      if (!c.lastVisitDate || canonical === 'draft' || canonical === 'deleted') {
         return false;
       }
-      return checkVisitOverdueStatus(c.lastVisitDate, threshold).isOverdue;
+      return checkVisitOverdueStatus(
+        c.lastVisitDate,
+        updateIntervalDays
+      ).isOverdue;
     };
-  }, [scoringConfig.overdueVisitMonths]);
+  }, [updateIntervalDays]);
 
   // Live assigned cases for this researcher
   const assignedCases = useMemo(
@@ -253,7 +245,10 @@ export function ResearcherProfileView() {
   );
 
   const activeAssignedCases = useMemo(
-    () => assignedCases.filter((c) => c.status !== 'closed'),
+    () =>
+      assignedCases.filter(
+        (c) => normalizeCaseStatus(c.status, c.isVisitOverdue) !== 'deleted'
+      ),
     [assignedCases]
   );
 
@@ -263,16 +258,18 @@ export function ResearcherProfileView() {
   );
 
   const needsRevisionCases = useMemo(
-    () => activeAssignedCases.filter((c) => c.status === 'needs_revision'),
+    () =>
+      activeAssignedCases.filter(
+        (c) =>
+          normalizeCaseStatus(c.status, c.isVisitOverdue) === 'needs_revision'
+      ),
     [activeAssignedCases]
   );
 
   const firstVisitPendingCases = useMemo(
     () =>
       activeAssignedCases.filter(
-        (c) =>
-          c.status === 'pending_field_research' ||
-          (!c.lastVisitDate && c.status !== 'needs_revision' && c.status !== 'pending_review')
+        (c) => normalizeCaseStatus(c.status, c.isVisitOverdue) === 'draft'
       ),
     [activeAssignedCases]
   );
@@ -409,15 +406,10 @@ export function ResearcherProfileView() {
     const q = searchQuery.trim().toLowerCase();
     return assignedCases.filter((c) => {
       const overdue = isCaseOverdueLive(c);
+      const canonical = normalizeCaseStatus(c.status, overdue || c.isVisitOverdue);
       if (caseFilter === 'overdue' && !overdue) return false;
-      if (caseFilter === 'revision' && c.status !== 'needs_revision') return false;
-      if (
-        caseFilter === 'first_visit' &&
-        !(
-          c.status === 'pending_field_research' ||
-          (!c.lastVisitDate && c.status !== 'needs_revision' && c.status !== 'pending_review')
-        )
-      ) {
+      if (caseFilter === 'revision' && canonical !== 'needs_revision') return false;
+      if (caseFilter === 'first_visit' && canonical !== 'draft') {
         return false;
       }
       if (!q) return true;
@@ -523,12 +515,20 @@ export function ResearcherProfileView() {
               onChange={handleSelectResearcher}
               options={filteredResearcherOptions.map((r) => {
                 const count = cases.filter(
-                  (c) => c.assignedResearcher?.trim() === r.name.trim() && c.status !== 'closed'
+                  (c) =>
+                    c.assignedResearcher?.trim() === r.name.trim() &&
+                    normalizeCaseStatus(c.status, c.isVisitOverdue) !== 'deleted'
                 ).length;
                 const inactiveSuffix = r.status === 'inactive' ? ' (موقوف مؤقتاً)' : '';
+                const countLabel =
+                  count === 1
+                    ? 'حالة واحدة'
+                    : count === 2
+                    ? 'حالتان'
+                    : `${count} ${getArabicCasesNoun(count)}`;
                 return {
                   value: r.id,
-                  label: `${r.name}${inactiveSuffix} — ${count} ${count === 1 ? 'حالة' : 'حالات'}`,
+                  label: `${r.name}${inactiveSuffix} — ${countLabel}`,
                 };
               })}
               ariaLabel="اختار الباحث"
@@ -598,27 +598,18 @@ export function ResearcherProfileView() {
           </div>
         )}
 
-        <div className="flex items-center gap-2.5 shrink-0">
-          {!isResearcherRole && (
+        {!isResearcherRole && (
+          <div className="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
               onClick={handleOpenAddModal}
-              className="inline-flex items-center justify-center gap-1.5 h-10 px-3.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/80 text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#005756] focus-visible:ring-offset-2"
+              className="inline-flex items-center justify-center gap-1.5 h-10 px-4 bg-[#005756] hover:bg-[#004746] text-white text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#005756] focus-visible:ring-offset-2"
             >
-              <UserPlus size={15} className="text-slate-500 shrink-0" />
+              <UserPlus size={15} className="text-white shrink-0" />
               <span>+ إضافة باحث</span>
             </button>
-          )}
-
-          <button
-            type="button"
-            onClick={() => openFieldSurvey()}
-            className="inline-flex items-center justify-center gap-2 h-10 px-4 bg-[#005756] hover:bg-[#004746] text-white text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#005756] focus-visible:ring-offset-2"
-          >
-            <MapPin size={15} className="shrink-0" />
-            <span>ابدأ بحث حالة</span>
-          </button>
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Unified Calm Researcher Profile Card + Integrated Flat KPI Strip (Zero Cards-Within-Cards) */}
@@ -672,7 +663,7 @@ export function ResearcherProfileView() {
                 </span>
                 <span className="inline-flex items-center gap-1.5 tabular-nums">
                   <Calendar size={13} className="text-slate-400 shrink-0" />
-                  <span>انضم في {currentResearcher.joinedDate}</span>
+                  <span>تاريخ الانضمام: {currentResearcher.joinedDate}</span>
                 </span>
               </div>
             </div>
@@ -745,7 +736,7 @@ export function ResearcherProfileView() {
               {totalVisitsCount.toLocaleString('en-US')}
             </span>
             <span className="text-[11px] text-slate-500 tabular-nums block">
-              منهم {researcherVisits.length} في السجل الحي
+              منها {researcherVisits.length} في السجل الحالي
             </span>
           </div>
 
@@ -758,36 +749,46 @@ export function ResearcherProfileView() {
             </span>
             <span
               className={`text-[11px] block ${
-                needsRevisionCases.length > 0 ? 'text-rose-600 font-medium' : 'text-slate-500'
+                needsRevisionCases.length > 0 ? 'text-amber-700 font-medium' : 'text-slate-500'
               }`}
             >
               {needsRevisionCases.length > 0
-                ? `${needsRevisionCases.length} محتاجة استكمال نواقص`
+                ? formatArabicCaseCount(
+                    needsRevisionCases.length,
+                    'تحتاج استكمال بيانات',
+                    'تحتاجان استكمال بيانات',
+                    'تحتاج استكمال بيانات'
+                  )
                 : firstVisitPendingCases.length > 0
-                ? `${firstVisitPendingCases.length} بانتظار الزيارة الأولى`
+                ? formatArabicCaseCount(
+                    firstVisitPendingCases.length,
+                    'بانتظار الزيارة الأولى',
+                    'بانتظار الزيارة الأولى',
+                    'بانتظار الزيارة الأولى'
+                  )
                 : 'كل الملفات مستقرة'}
             </span>
           </div>
 
           <div className="bg-white p-4 sm:p-5 space-y-1">
             <span className="text-xs font-medium text-slate-500 block">
-              متأخرة عن الزيارة
+              تحتاج تحديث بيانات
             </span>
             <span
               className={`text-2xl font-bold tabular-nums block ${
-                overdueCases.length > 0 ? 'text-rose-600' : 'text-slate-900'
+                overdueCases.length > 0 ? 'text-amber-700' : 'text-slate-900'
               }`}
             >
               {overdueCases.length.toLocaleString('en-US')}
             </span>
             <span
               className={`text-[11px] block ${
-                overdueCases.length > 0 ? 'text-rose-600 font-medium' : 'text-slate-500'
+                overdueCases.length > 0 ? 'text-amber-700 font-medium' : 'text-slate-500'
               }`}
             >
               {overdueCases.length > 0
-                ? `عدى أكتر من ${scoringConfig.overdueVisitMonths} شهور`
-                : `ملتزمة بمهلة ${scoringConfig.overdueVisitMonths} شهور`}
+                ? `تجاوزت ${updateIntervalDays} يوم`
+                : `ملتزمة بمهلة ${updateIntervalDays} يوم`}
             </span>
           </div>
 
@@ -800,7 +801,11 @@ export function ResearcherProfileView() {
             </span>
             <span className="text-[11px] text-slate-500 tabular-nums block">
               {activeAssignedCases.length > 0
-                ? `${onTimeCasesCount} من ${activeAssignedCases.length} حالة محدثة`
+                ? `${onTimeCasesCount} من ${activeAssignedCases.length} ${
+                    activeAssignedCases.length >= 3 && activeAssignedCases.length <= 10
+                      ? 'حالات محدّثة'
+                      : 'حالة محدّثة'
+                  }`
                 : 'بناءً على سجل الأداء السابق'}
             </span>
           </div>
@@ -912,9 +917,9 @@ export function ResearcherProfileView() {
                 >
                   {[
                     { id: 'all' as const, label: 'الكل', count: assignedCases.length },
-                    { id: 'overdue' as const, label: 'متأخرة', count: overdueCases.length },
-                    { id: 'revision' as const, label: 'محتاجة استكمال', count: needsRevisionCases.length },
-                    { id: 'first_visit' as const, label: 'زيارة أولى', count: firstVisitPendingCases.length },
+                    { id: 'overdue' as const, label: 'تحديث البيانات', count: overdueCases.length },
+                    { id: 'revision' as const, label: 'استكمال البيانات', count: needsRevisionCases.length },
+                    { id: 'first_visit' as const, label: 'مسودات', count: firstVisitPendingCases.length },
                   ].map((f) => {
                     const isSelected = caseFilter === f.id;
                     return (
@@ -935,7 +940,7 @@ export function ResearcherProfileView() {
                 </div>
 
                 <span className="text-xs text-slate-500 tabular-nums">
-                  معروض {filteredCases.length} من {assignedCases.length} حالة
+                  عرض {filteredCases.length} من {assignedCases.length} {getArabicCasesNoun(assignedCases.length)}
                 </span>
               </div>
             )}
@@ -950,7 +955,7 @@ export function ResearcherProfileView() {
                 </p>
                 <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
                   {assignedCases.length === 0
-                    ? 'تقدر تبدأ بحث حالة جديدة أو تسند حالات من سجل المستحقين وهتظهر هنا تلقائياً.'
+                    ? 'تقدر تبدأ بحث حالة جديدة أو تسند حالات من سجل الحالات وهتظهر هنا تلقائياً.'
                     : 'جرّب تمسح نص البحث أو ترجع لعرض كل الحالات.'}
                 </p>
                 {assignedCases.length > 0 ? (
@@ -985,21 +990,24 @@ export function ResearcherProfileView() {
                       <tr className="bg-slate-50/70 border-b border-slate-200/80 text-slate-600 font-semibold">
                         <th className="py-3 px-5 whitespace-nowrap">الحالة</th>
                         <th className="py-3 px-4 whitespace-nowrap">المنطقة</th>
-                        <th className="py-3 px-4 whitespace-nowrap">وضع الملف</th>
+                        <th className="py-3 px-4 whitespace-nowrap">حالة الملف</th>
                         <th className="py-3 px-4 whitespace-nowrap">آخر زيارة</th>
-                        <th className="py-3 px-4 whitespace-nowrap">الفجوة الشهرية</th>
+                        <th className="py-3 px-4 whitespace-nowrap">العجز الشهري</th>
                         <th className="py-3 px-5 text-left whitespace-nowrap">إجراءات</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {filteredCases.map((c) => {
                         const overdue = isCaseOverdueLive(c);
-                        const statusInfo = getCaseStatusText(c.status, overdue);
+                        const canonicalStatus = normalizeCaseStatus(
+                          c.status,
+                          overdue || c.isVisitOverdue
+                        );
+                        const statusMeta = CASE_STATUS_META[canonicalStatus];
                         const needsFieldAction =
-                          overdue ||
-                          c.status === 'needs_revision' ||
-                          c.status === 'pending_field_research' ||
-                          !c.lastVisitDate;
+                          canonicalStatus === 'needs_update' ||
+                          canonicalStatus === 'needs_revision' ||
+                          canonicalStatus === 'draft';
 
                         return (
                           <tr
@@ -1033,20 +1041,13 @@ export function ResearcherProfileView() {
                             </td>
 
                             <td className="py-3.5 px-4 whitespace-nowrap">
-                              <span
-                                className={`inline-flex items-center gap-1.5 font-medium ${
-                                  statusInfo.isUrgent ? 'text-rose-700 font-semibold' : 'text-slate-700'
-                                }`}
-                              >
-                                {statusInfo.isUrgent && (
-                                  <AlertTriangle size={13} className="text-rose-600 shrink-0" />
-                                )}
-                                <span>{statusInfo.label}</span>
+                              <span className={statusMeta.badgeClassName}>
+                                {statusMeta.label}
                               </span>
                             </td>
 
                             <td className="py-3.5 px-4 whitespace-nowrap tabular-nums">
-                              <span className={overdue ? 'text-rose-600 font-semibold' : 'text-slate-600'}>
+                              <span className={overdue ? 'text-amber-700 font-semibold' : 'text-slate-600'}>
                                 {c.lastVisitDate || 'لم تتم بعد'}
                               </span>
                             </td>
@@ -1061,9 +1062,9 @@ export function ResearcherProfileView() {
                                   <button
                                     type="button"
                                     onClick={() => openFieldSurvey(c.id)}
-                                    className="inline-flex items-center gap-1.5 h-8 px-3 bg-[#005756] hover:bg-[#004746] text-white rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                                    className="inline-flex items-center gap-1.5 h-8 px-3 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                                   >
-                                    <ClipboardList size={13} className="shrink-0" />
+                                    <ClipboardList size={13} className="text-slate-400 shrink-0" />
                                     <span>{c.lastVisitDate ? 'تحديث الزيارة' : 'ابدأ البحث'}</span>
                                   </button>
                                 )}
@@ -1088,12 +1089,15 @@ export function ResearcherProfileView() {
                 <div className="md:hidden divide-y divide-slate-100">
                   {filteredCases.map((c) => {
                     const overdue = isCaseOverdueLive(c);
-                    const statusInfo = getCaseStatusText(c.status, overdue);
+                    const canonicalStatus = normalizeCaseStatus(
+                      c.status,
+                      overdue || c.isVisitOverdue
+                    );
+                    const statusMeta = CASE_STATUS_META[canonicalStatus];
                     const needsFieldAction =
-                      overdue ||
-                      c.status === 'needs_revision' ||
-                      c.status === 'pending_field_research' ||
-                      !c.lastVisitDate;
+                      canonicalStatus === 'needs_update' ||
+                      canonicalStatus === 'needs_revision' ||
+                      canonicalStatus === 'draft';
 
                     return (
                       <div key={c.id} className="p-4 space-y-2.5">
@@ -1117,23 +1121,16 @@ export function ResearcherProfileView() {
                             <span className="text-xs font-bold text-slate-900 block">
                               {c.financials.netFinancialGap.toLocaleString('en-US')} ج.م
                             </span>
-                            <span className="text-[11px] text-slate-400">فجوة شهرية</span>
+                            <span className="text-[11px] text-slate-400">عجز شهري</span>
                           </div>
                         </div>
 
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-                          <span
-                            className={`inline-flex items-center gap-1 font-medium ${
-                              statusInfo.isUrgent ? 'text-rose-700 font-semibold' : 'text-slate-600'
-                            }`}
-                          >
-                            {statusInfo.isUrgent && (
-                              <AlertTriangle size={12} className="text-rose-600 shrink-0" />
-                            )}
-                            <span>{statusInfo.label}</span>
+                          <span className={statusMeta.badgeClassName}>
+                            {statusMeta.label}
                           </span>
                           <span className="text-slate-300" aria-hidden="true">·</span>
-                          <span className={`tabular-nums ${overdue ? 'text-rose-600 font-semibold' : 'text-slate-500'}`}>
+                          <span className={`tabular-nums ${overdue ? 'text-amber-700 font-semibold' : 'text-slate-500'}`}>
                             آخر زيارة: {c.lastVisitDate || 'لم تتم بعد'}
                           </span>
                         </div>
@@ -1151,9 +1148,9 @@ export function ResearcherProfileView() {
                             <button
                               type="button"
                               onClick={() => openFieldSurvey(c.id)}
-                              className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 bg-[#005756] hover:bg-[#004746] text-white rounded-lg text-xs font-semibold transition-colors cursor-pointer"
+                              className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
                             >
-                              <ClipboardList size={14} className="shrink-0" />
+                              <ClipboardList size={14} className="text-slate-400 shrink-0" />
                               <span>{c.lastVisitDate ? 'تحديث الزيارة' : 'ابدأ البحث'}</span>
                             </button>
                           )}
@@ -1229,7 +1226,7 @@ export function ResearcherProfileView() {
                         <span className="text-slate-300" aria-hidden="true">·</span>
                         <span
                           className={`text-xs font-medium ${
-                            entry.isUrgentStatus ? 'text-rose-700 font-semibold' : 'text-slate-500'
+                            entry.isUrgentStatus ? 'text-amber-700 font-semibold' : 'text-slate-500'
                           }`}
                         >
                           {entry.typeLabel}

@@ -5,6 +5,7 @@ import { motion, LayoutGroup, useReducedMotion } from 'motion/react';
 import { useApp } from '@/context/app-context';
 import { useAuth } from '@/context/auth-context';
 import { useScopedData } from '@/hooks/use-scoped-data';
+import { normalizeCaseStatus } from '@/lib/case-status';
 import {
   LayoutGrid,
   ClipboardList,
@@ -34,7 +35,9 @@ export function MobileBottomNav() {
   if (isDonorPortal) return null;
 
   const pendingReviewCount =
-    cases?.filter((c) => c.status === 'pending_review').length ?? 0;
+    cases?.filter(
+      (c) => normalizeCaseStatus(c.status, c.isVisitOverdue) === 'pending_review'
+    ).length ?? 0;
 
   const adminNavItems: MobileNavItem[] = [
     {

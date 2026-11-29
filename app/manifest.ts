@@ -3,7 +3,7 @@ import type { MetadataRoute } from 'next';
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/',
-    name: 'منظومة إحسان | إدارة المستحقين وتخصيص المساعدات',
+    name: 'منظومة إحسان | إدارة الحالات وتخصيص المساعدات',
     short_name: 'إحسان',
     description: 'منصة شاملة لإدارة حالات المستحقين والبحث الميداني وإدارة التبرعات وتخصيص الميزانية.',
     start_url: '/',

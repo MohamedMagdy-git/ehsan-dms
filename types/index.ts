@@ -1,13 +1,10 @@
 export type CaseStatus =
-  | 'pending_field_research'  // قيد الانتظار · بانتظار الزيارة الميدانية
-  | 'pending_review'          // بانتظار المراجعة والاعتماد
-  | 'needs_revision'          // إعادة للباحث لاستيفاء الملاحظات
-  | 'under_review'            // تحت البحث والمراجعة
-  | 'active_eligible'         // نشطة ومستحقة
-  | 'pending_exception'       // بانتظار اعتماد استثناء (أوراق غير مكتملة مع ثقة الباحث)
-  | 'temporarily_suspended'   // موقوفة مؤقتاً
-  | 'excluded_current_month'  // مستبعدة من تخصيص هذا الشهر
-  | 'closed';                 // مغلقة / زال الاستحقاق / مرفوضة
+  | 'draft'          // مسودة
+  | 'pending_review' // قيد المراجعة
+  | 'needs_revision' // استكمال البيانات
+  | 'approved'       // معتمدة
+  | 'needs_update'   // تحديث البيانات (مرور 180 يوم)
+  | 'deleted';       // محذوفة
 
 export type PriorityLevel = 'critical' | 'high' | 'medium' | 'low';
 
@@ -344,14 +341,15 @@ export interface AssessmentFactorBreakdown {
 }
 
 export interface ScoringRulesConfig {
-  financialGapWeight: number;     // 35%
-  medicalUrgencyWeight: number;   // 25%
-  orphanDependentsWeight: number; // 20%
-  housingConditionWeight: number; // 10%
-  workCapacityWeight: number;     // 10%
-  overdueVisitMonths: number;     // 6 أشهر
-  maxAssistanceCap: number;       // سقف المساعدة الواحدة مثلا 5000 ج.م
-  minAssistanceFloor: number;     // الحد الأدنى للمساعدة مثلا 500 ج.م
+  financialGapWeight: number;       // 35%
+  medicalUrgencyWeight: number;     // 25%
+  orphanDependentsWeight: number;   // 20%
+  housingConditionWeight: number;   // 10%
+  workCapacityWeight: number;       // 10%
+  overdueVisitMonths: number;       // 6 أشهر (للتوافق المؤقت)
+  dataUpdateIntervalDays?: number;  // 180 يوماً (مدة تحديث البيانات الدورية)
+  maxAssistanceCap: number;         // سقف المساعدة الواحدة مثلا 5000 ج.م
+  minAssistanceFloor: number;       // الحد الأدنى للمساعدة مثلا 500 ج.م
 }
 
 export interface AuditLog {

@@ -40,6 +40,10 @@ import {
   DeliveryProofPreviewModal,
   DeliveryProofPreviewTarget,
 } from '@/components/custody/delivery-proof-modal';
+import {
+  getDataUpdateIntervalDays,
+  normalizeCaseStatus,
+} from '@/lib/case-status';
 
 function formatBeneficiaryDisplayName(caseObj?: BeneficiaryCase, fallbackName?: string): string {
   if (!caseObj) return fallbackName || 'غير محدد';
@@ -60,7 +64,9 @@ export function ReportsView() {
     fastTrackOrders,
     getDeliveryProof,
     deliveredCustodyIds,
+    scoringConfig,
   } = useApp();
+  const updateIntervalDays = getDataUpdateIntervalDays(scoringConfig);
 
   // عزل اختيار الدورة محلياً داخل شاشة التقارير (Local State) دون التأثير على الصفحة الرئيسية
   const [selectedPeriod, setSelectedPeriod] = useState<string>(() => {
@@ -132,11 +138,19 @@ export function ReportsView() {
   );
 
   // الحالات الأخرى للتقارير الثانوية
-  const overdueCases = useMemo(() => cases.filter((c) => c.isVisitOverdue), [cases]);
+  const overdueCases = useMemo(
+    () =>
+      cases.filter(
+        (c) => normalizeCaseStatus(c.status, c.isVisitOverdue) === 'needs_update'
+      ),
+    [cases]
+  );
   const exceptionCases = useMemo(
     () =>
       cases.filter(
-        (c) => c.vulnerability.incompleteDocuments || c.status === 'pending_exception'
+        (c) =>
+          c.vulnerability.incompleteDocuments ||
+          Boolean(c.vulnerability.exceptionApproved)
       ),
     [cases]
   );
@@ -563,7 +577,7 @@ export function ReportsView() {
               </div>
               <h4 className="text-sm font-bold text-slate-900">متأخرات الأبحاث الميدانية</h4>
               <p className="text-[11px] text-slate-500 leading-relaxed">
-                حصر الحالات التي تجاوزت 6 أشهر دون زيارة ميدانية لتجديد ملف الاستحقاق.
+                حصر الحالات التي تجاوزت {updateIntervalDays} يوم دون زيارة ميدانية لتجديد ملف الاستحقاق.
               </p>
             </div>
             <button

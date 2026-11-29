@@ -719,7 +719,7 @@ const FIELD_SURVEY_QUESTION_SPECS: QuestionSpec[] = [
       ).trim();
       const confirmed =
         c.surveyAnswers?.finalConfirmationChecked === true ||
-        (visitDate.length > 0 && c.status !== 'pending_field_research');
+        (visitDate.length > 0 && c.status !== 'draft');
       return {
         hasValue: confirmed,
         answerText: confirmed
@@ -791,7 +791,7 @@ export function calculateFieldSurveyCompleteness(c: BeneficiaryCase): SurveyComp
     };
   } else if (percentage >= 80) {
     statusBadge = {
-      label: 'قربت تكتمل',
+      label: 'شبه مكتملة',
       variant: 'almost',
       badgeClass: 'text-slate-600 font-medium',
       barClass: 'bg-slate-500',

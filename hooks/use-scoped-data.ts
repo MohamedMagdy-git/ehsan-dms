@@ -12,6 +12,7 @@ import {
   canUserReadCaseNote,
   resolveResearcherId,
 } from '@/lib/researcher-relations';
+import { normalizeCaseStatus } from '@/lib/case-status';
 
 export interface ResearcherScopedMetrics {
   totalAssignedCases: number;
@@ -218,32 +219,30 @@ export function useScopedData() {
 
   const researcherMetrics = useMemo<ResearcherScopedMetrics>(() => {
     const needsRevisionCount = scopedCases.filter(
-      (c) => c.status === 'needs_revision'
+      (c) =>
+        normalizeCaseStatus(c.status, c.isVisitOverdue) === 'needs_revision'
     ).length;
 
     const overdueVisitsCount = scopedCases.filter(
-      (c) =>
-        c.isVisitOverdue &&
-        Boolean(c.lastVisitDate) &&
-        c.status !== 'pending_field_research' &&
-        c.status !== 'closed'
+      (c) => normalizeCaseStatus(c.status, c.isVisitOverdue) === 'needs_update'
     ).length;
 
-    const awaitingVisitCount = scopedCases.filter(
-      (c) =>
-        c.status === 'pending_field_research' ||
-        c.status === 'needs_revision' ||
-        (c.isVisitOverdue &&
-          Boolean(c.lastVisitDate) &&
-          c.status !== 'closed')
-    ).length;
+    const awaitingVisitCount = scopedCases.filter((c) => {
+      const canonical = normalizeCaseStatus(c.status, c.isVisitOverdue);
+      return (
+        canonical === 'draft' ||
+        canonical === 'needs_revision' ||
+        canonical === 'needs_update'
+      );
+    }).length;
 
     const pendingApprovalCount = scopedCases.filter(
-      (c) => c.status === 'pending_review'
+      (c) =>
+        normalizeCaseStatus(c.status, c.isVisitOverdue) === 'pending_review'
     ).length;
 
     const approvedCasesCount = scopedCases.filter(
-      (c) => c.status === 'active_eligible'
+      (c) => normalizeCaseStatus(c.status, c.isVisitOverdue) === 'approved'
     ).length;
 
     const pendingCustodyItems = scopedCustodyItems.filter(

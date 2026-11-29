@@ -63,6 +63,7 @@ export function NewCaseModal({ isOpen, onClose }: NewCaseModalProps) {
   const [estimatedInitialAmount, setEstimatedInitialAmount] = useState<number>(2000);
   const [payoutMethod, setPayoutMethod] = useState<PayoutMethod>('cash_researcher');
   const [walletNumber, setWalletNumber] = useState('');
+  const [initialCaseStatus, setInitialCaseStatus] = useState<'draft' | 'approved'>('draft');
   const [intakeNotes, setIntakeNotes] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -110,6 +111,7 @@ export function NewCaseModal({ isOpen, onClose }: NewCaseModalProps) {
     setEstimatedInitialAmount(2000);
     setPayoutMethod('cash_researcher');
     setWalletNumber('');
+    setInitialCaseStatus('draft');
     setIntakeNotes('');
     setErrorMessage('');
   };
@@ -157,6 +159,7 @@ export function NewCaseModal({ isOpen, onClose }: NewCaseModalProps) {
         : NEED_CATEGORIES.find((n) => n.id === initialNeedType)?.label || 'مساعدة عامة';
 
     const effectiveAssignedResearcher = isResearcherPOV ? user.name : assignedResearcher;
+    const effectiveStatus = isResearcherPOV ? 'draft' : initialCaseStatus;
 
     const result = addCase({
       primaryName: primaryName.trim(),
@@ -172,10 +175,10 @@ export function NewCaseModal({ isOpen, onClose }: NewCaseModalProps) {
       assignedResearcher: effectiveAssignedResearcher,
       researcherId: isResearcherPOV ? user.researcherId || undefined : undefined,
       registrationDate: today,
-      status: 'pending_field_research',
+      status: effectiveStatus,
       priority: 'high',
       lastAssessmentDate: today,
-      lastVisitDate: '',
+      lastVisitDate: effectiveStatus === 'approved' ? today : '',
       nextVisitDueDate: today,
       householdMembers: [
         {
@@ -207,8 +210,8 @@ export function NewCaseModal({ isOpen, onClose }: NewCaseModalProps) {
         housingCondition: initialNeedType === 'housing' ? 'dilapidated_urgent' : 'rent_unstable',
         foodInsecurityLevel: 'moderate',
         workCapacity: 'partial',
-        confidenceScore: 80,
-        incompleteDocuments: true,
+        confidenceScore: effectiveStatus === 'approved' ? 95 : 80,
+        incompleteDocuments: effectiveStatus !== 'approved',
         exceptionApproved: false,
       },
       notes: `[طلب جديد - الاحتياج: ${initialNeedLabel}]\n${intakeNotes.trim()}`,
@@ -224,7 +227,11 @@ export function NewCaseModal({ isOpen, onClose }: NewCaseModalProps) {
     if (result.caseId) {
       setSelectedCaseId(result.caseId);
     }
-    toast.success('تم تسجيل الحالة بنجاح وإضافتها لقائمة الانتظار');
+    toast.success(
+      effectiveStatus === 'approved'
+        ? 'تم تسجيل الحالة واعتمادها مباشرة بنجاح'
+        : 'تم تسجيل الحالة كمسودة وإضافتها لقائمة البحث الميداني'
+    );
     resetForm();
     onClose();
   };
@@ -462,14 +469,30 @@ export function NewCaseModal({ isOpen, onClose }: NewCaseModalProps) {
                 </div>
               </div>
             ) : (
-              <ResearcherSelect
-                value={assignedResearcher}
-                onChange={setAssignedResearcher}
-                label="الباحث المسؤول عن الزيارة"
-                labelClassName="text-slate-700"
-                selectClassName="border-slate-200 text-xs shadow-none"
-                required
-              />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <ResearcherSelect
+                  value={assignedResearcher}
+                  onChange={setAssignedResearcher}
+                  label="الباحث المسؤول عن الزيارة"
+                  labelClassName="text-slate-700"
+                  selectClassName="border-slate-200 text-xs shadow-none"
+                  required
+                />
+
+                <div className="space-y-1.5">
+                  <label className="font-semibold text-slate-700 block">حالة الملف عند التسجيل</label>
+                  <CustomSelect
+                    value={initialCaseStatus}
+                    onChange={(next) => setInitialCaseStatus(next as 'draft' | 'approved')}
+                    options={[
+                      { value: 'draft', label: 'مسودة (بانتظار البحث الميداني)' },
+                      { value: 'approved', label: 'معتمدة (اعتماد مباشر من الإدارة)' },
+                    ]}
+                    triggerClassName="h-10 text-xs font-medium"
+                    ariaLabel="حالة الملف عند التسجيل"
+                  />
+                </div>
+              </div>
             )}
 
             {/* Optional Payout Method */}

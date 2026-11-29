@@ -32,6 +32,7 @@ import {
   HeartHandshake,
 } from 'lucide-react';
 import { BeneficiaryCase, FastTrackDisbursementOrder, ShariaDonationCategory } from '@/types';
+import { CASE_STATUS_META, normalizeCaseStatus } from '@/lib/case-status';
 import { INITIAL_RESEARCHERS } from '@/data/initial-mock-data';
 import { ResearcherSelect } from '@/components/cases/researcher-select';
 import { UrgentVoucherPrintModal } from '@/components/reports/urgent-voucher-print-modal';
@@ -149,15 +150,17 @@ function matchCaseToFund(c: BeneficiaryCase, categoryId: string, categoryName: s
     }
   }
 
+  const canonical = normalizeCaseStatus(c.status, c.isVisitOverdue);
+
   // 6. Zakat & General charity (زكاة مال / صدقة جارية)
   if (categoryId === 'sharia-01' || categoryId === 'sharia-04' || normName.includes('زكاة') || normName.includes('صدقة')) {
-    if (c.status === 'active_eligible' || c.status === 'pending_exception') {
+    if (canonical === 'approved' || canonical === 'needs_update') {
       return { matches: true, reason: `حالة مستحقة مسجلة ومعتمدة (أولوية: ${c.priority === 'critical' ? 'حرجة' : c.priority === 'high' ? 'عالية' : 'متوسطة'})` };
     }
   }
 
   // General fallback: if net financial gap > 0 and eligible
-  if (c.status === 'active_eligible' && (c.financials?.netFinancialGap ?? 0) > 0) {
+  if ((canonical === 'approved' || canonical === 'needs_update') && (c.financials?.netFinancialGap ?? 0) > 0) {
     return { matches: true, reason: `استحقاق عام لسد الفجوة (${c.financials?.netFinancialGap.toLocaleString('ar-EG')} ج.م)` };
   }
 
@@ -311,7 +314,7 @@ export function FastTrackView() {
     if (!activeFund) return [];
 
     return cases
-      .filter((c) => c.status !== 'closed' && c.status !== 'excluded_current_month')
+      .filter((c) => normalizeCaseStatus(c.status, c.isVisitOverdue) !== 'deleted')
       .map((c) => {
         const matchInfo = matchCaseToFund(c, activeFund.id, activeFund.name);
         return {
@@ -751,19 +754,32 @@ export function FastTrackView() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {matchedCases.map(({ caseItem, matchReason }) => (
+                    {matchedCases.map(({ caseItem, matchReason }) => {
+                      const statusMeta =
+                        CASE_STATUS_META[
+                          normalizeCaseStatus(
+                            caseItem.status,
+                            caseItem.isVisitOverdue
+                          )
+                        ];
+                      return (
                       <tr key={caseItem.id} className="hover:bg-teal-50/30 transition-colors">
                         <td className="py-3 px-4 font-mono font-bold text-teal-800">
                           {caseItem.code}
                         </td>
                         <td className="py-3 px-4">
-                          <div className="font-bold text-slate-900">
-                            {caseItem.primaryName || caseItem.fullName}
-                            {caseItem.secondaryName && (
-                              <span className="text-teal-700 font-medium mr-1.5 text-[11px]">
-                                ({caseItem.secondaryName})
-                              </span>
-                            )}
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-bold text-slate-900">
+                              {caseItem.primaryName || caseItem.fullName}
+                              {caseItem.secondaryName && (
+                                <span className="text-teal-700 font-medium mr-1.5 text-[11px]">
+                                  ({caseItem.secondaryName})
+                                </span>
+                              )}
+                            </span>
+                            <span className={statusMeta.badgeClassName}>
+                              {statusMeta.label}
+                            </span>
                           </div>
                           <div className="text-[10px] text-slate-500 mt-0.5">
                             الرقم القومي: {caseItem.nationalId}
@@ -802,7 +818,8 @@ export function FastTrackView() {
                           </button>
                         </td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               )}

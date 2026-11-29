@@ -3,7 +3,6 @@
 import React, { useState, useMemo } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { useApp } from '@/context/app-context';
-import { useToast } from '@/context/toast-context';
 import {
   CheckCircle2,
   RotateCcw,
@@ -27,6 +26,7 @@ import {
 } from '@/lib/survey-completeness';
 import { ResearcherVoicePlayer } from '@/components/common/researcher-voice-player';
 import { CustomSelect } from '@/components/ui/custom-select';
+import { CASE_STATUS_META, normalizeCaseStatus } from '@/lib/case-status';
 
 /* Circular Progress Gauge for Survey Completeness */
 function CircularProgressGauge({
@@ -79,8 +79,7 @@ function CircularProgressGauge({
 }
 
 export function CaseReviewApprovalView() {
-  const { cases, approveCaseReview, setActiveSection } = useApp();
-  const { toast } = useToast();
+  const { cases, setActiveSection } = useApp();
   const prefersReducedMotion = useReducedMotion();
   const sectionTransition = prefersReducedMotion
     ? { duration: 0 }
@@ -93,27 +92,17 @@ export function CaseReviewApprovalView() {
   const [auditCase, setAuditCase] = useState<BeneficiaryCase | null>(null);
   const [auditInitialAction, setAuditInitialAction] = useState<'none' | 'return' | 'approve'>('none');
 
-  const handleDirectApprove = (caseId: string) => {
-    approveCaseReview(caseId);
-    toast.success('تم اعتماد الحالة وإدراجها في كشوف الصرف بنجاح', {
-      duration: 6000,
-      action: {
-        label: 'عرض في الميزانية',
-        onClick: () => setActiveSection('allocation'),
-      },
-    });
-  };
-
   const handleReturnSuccess = () => {
     setAuditCase(null);
     setAuditInitialAction('none');
   };
 
-  // Filter cases with status 'pending_review' or 'needs_revision'
+  // Filter cases with canonical status 'pending_review' or 'needs_revision'
   const pendingCases = useMemo(() => {
-    return cases.filter(
-      (c) => c.status === 'pending_review' || c.status === 'needs_revision'
-    );
+    return cases.filter((c) => {
+      const canonical = normalizeCaseStatus(c.status, c.isVisitOverdue);
+      return canonical === 'pending_review' || canonical === 'needs_revision';
+    });
   }, [cases]);
 
   // Distinct researchers from pending cases
@@ -142,16 +131,20 @@ export function CaseReviewApprovalView() {
 
   // Arabic grammar helper for cases count
   const formatArabicCases = (count: number): string => {
-    if (count === 0) return 'مفيش حالات';
+    if (count === 0) return 'لا توجد حالات';
     if (count === 1) return 'حالة واحدة';
-    if (count === 2) return 'حالتين';
+    if (count === 2) return 'حالتان';
     if (count >= 3 && count <= 10) return `${count} حالات`;
     return `${count} حالة`;
   };
 
   // Metrics
-  const pendingCount = pendingCases.filter((c) => c.status === 'pending_review').length;
-  const needsRevisionCount = pendingCases.filter((c) => c.status === 'needs_revision').length;
+  const pendingCount = pendingCases.filter(
+    (c) => normalizeCaseStatus(c.status, c.isVisitOverdue) === 'pending_review'
+  ).length;
+  const needsRevisionCount = pendingCases.filter(
+    (c) => normalizeCaseStatus(c.status, c.isVisitOverdue) === 'needs_revision'
+  ).length;
   const totalPendingGap = pendingCases.reduce(
     (sum, c) => sum + (c.financials?.netFinancialGap || 0),
     0
@@ -221,10 +214,10 @@ export function CaseReviewApprovalView() {
         <div className="flex items-center flex-wrap gap-2 text-xs text-slate-500 tabular-nums">
           <span className="font-semibold text-slate-800">ملخص المراجعة</span>
           <span className="text-slate-300" aria-hidden="true">·</span>
-          <span>{formatArabicCases(pendingCount)} بانتظار القرار</span>
+          <span>{formatArabicCases(pendingCount)} قيد المراجعة</span>
           <span className="text-slate-300" aria-hidden="true">·</span>
           <span className={needsRevisionCount > 0 ? 'font-semibold text-amber-700' : ''}>
-            راجعة للباحث: {needsRevisionCount}
+            استكمال البيانات: {needsRevisionCount}
           </span>
         </div>
 
@@ -234,7 +227,7 @@ export function CaseReviewApprovalView() {
           className="px-3.5 py-2 min-h-[40px] bg-white border border-slate-200/80 hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
         >
           <ArrowRight size={14} className="text-slate-400" />
-          <span>رجوع لسجل الأسر</span>
+          <span>رجوع لسجل الحالات</span>
         </button>
       </div>
 
@@ -245,7 +238,7 @@ export function CaseReviewApprovalView() {
             {pendingCount}
           </span>
           <span className="block text-xs text-slate-500 font-medium mt-2">
-            أبحاث بانتظار القرار
+            قيد المراجعة
           </span>
         </div>
 
@@ -262,7 +255,7 @@ export function CaseReviewApprovalView() {
               needsRevisionCount > 0 ? 'text-amber-700' : 'text-slate-500'
             }`}
           >
-            راجعة للباحث
+            استكمال البيانات
           </span>
         </div>
 
@@ -299,7 +292,7 @@ export function CaseReviewApprovalView() {
               {overallSurveyCompleteness.percentage === 100
                 ? 'مكتملة'
                 : overallSurveyCompleteness.percentage >= 80
-                ? 'قربت تكتمل'
+                ? 'شبه مكتملة'
                 : 'ناقصة بيانات'}
             </span>
           </div>
@@ -333,7 +326,7 @@ export function CaseReviewApprovalView() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="دوّر بالاسم، الكود، أو الباحث..."
+              placeholder="ابحث بالاسم، الكود، أو الباحث..."
               className="w-full h-10 pr-9 pl-3 py-2 text-xs font-medium bg-slate-50/70 border border-slate-200 rounded-lg text-slate-800 placeholder:text-slate-400 focus:border-[#005756] focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#005756] transition"
             />
           </div>
@@ -414,11 +407,13 @@ export function CaseReviewApprovalView() {
           <div className={`space-y-4 ${viewMode === 'table' ? 'lg:hidden' : 'block'}`}>
             {filteredCases.map((c) => {
               const pMeta = getPriorityMeta(c.priority);
+              const canonicalStatus = normalizeCaseStatus(c.status, c.isVisitOverdue);
+              const isNeedsRevision = canonicalStatus === 'needs_revision';
               const docStats = getCoreDocumentsStats(c);
               const attCount = docStats.completed;
               const isAttComplete = docStats.isComplete;
               const surveyComp = calculateFieldSurveyCompleteness(c);
-              const isFullyReady = surveyComp.isComplete && isAttComplete;
+              const isFullyReady = surveyComp.isComplete && isAttComplete && !isNeedsRevision;
 
               return (
                 <div
@@ -430,7 +425,7 @@ export function CaseReviewApprovalView() {
                     <div className="flex-1 flex flex-col md:flex-row md:items-center md:justify-between gap-4 sm:gap-5">
                       {/* 1. Identity & Beneficiary Meta */}
                       <div className="w-full md:w-auto md:max-w-xs lg:max-w-sm xl:max-w-none xl:flex-1 space-y-1.5">
-                        {/* Code + Priority + Review Status (Unboxed text, semantic color only for critical/returned) */}
+                        {/* Code + Priority + Canonical Status Badge */}
                         <div className="flex items-center gap-2 flex-wrap text-xs">
                           <span className="font-mono font-semibold text-slate-500 tabular-nums">
                             {c.code}
@@ -438,14 +433,8 @@ export function CaseReviewApprovalView() {
                           <span className="text-slate-300" aria-hidden="true">·</span>
                           <span className={pMeta.textCls}>{pMeta.label}</span>
                           <span className="text-slate-300" aria-hidden="true">·</span>
-                          <span
-                            className={
-                              c.status === 'needs_revision'
-                                ? 'text-amber-700 font-semibold'
-                                : 'text-slate-500 font-medium'
-                            }
-                          >
-                            {c.status === 'needs_revision' ? 'راجعة للباحث' : 'بانتظار المراجعة'}
+                          <span className={CASE_STATUS_META[normalizeCaseStatus(c.status, c.isVisitOverdue)].badgeClassName}>
+                            {CASE_STATUS_META[normalizeCaseStatus(c.status, c.isVisitOverdue)].label}
                           </span>
                           {isFullyReady && (
                             <>
@@ -587,11 +576,14 @@ export function CaseReviewApprovalView() {
                         <>
                           <button
                             type="button"
-                            onClick={() => handleDirectApprove(c.id)}
+                            onClick={() => {
+                              setAuditCase(c);
+                              setAuditInitialAction('approve');
+                            }}
                             className="flex-1 xl:flex-initial min-h-[42px] py-2.5 px-4 bg-[#005756] hover:bg-[#004241] text-white rounded-lg font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                           >
                             <CheckCircle2 size={15} />
-                            <span>اعتماد للصرف</span>
+                            <span>اعتماد الحالة</span>
                           </button>
 
                           <button
@@ -621,18 +613,33 @@ export function CaseReviewApprovalView() {
                             <span>فحص واعتماد</span>
                           </button>
 
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setAuditCase(c);
-                              setAuditInitialAction('return');
-                            }}
-                            className="flex-1 xl:flex-initial min-h-[42px] py-2.5 px-3.5 bg-white hover:bg-slate-50 border border-slate-200/80 text-slate-700 rounded-lg font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-                            title="إرجاع الحالة للباحث للاستكمال"
-                          >
-                            <RotateCcw size={14} className="text-slate-400 shrink-0" />
-                            <span>إرجاع للباحث</span>
-                          </button>
+                          {isNeedsRevision ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setAuditCase(c);
+                                setAuditInitialAction('none');
+                              }}
+                              className="flex-1 xl:flex-initial min-h-[42px] py-2.5 px-3.5 bg-white hover:bg-slate-50 border border-slate-200/80 text-slate-700 rounded-lg font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                              title="عرض التقرير والملاحظات"
+                            >
+                              <Eye size={14} className="text-slate-400 shrink-0" />
+                              <span>عرض التقرير</span>
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setAuditCase(c);
+                                setAuditInitialAction('return');
+                              }}
+                              className="flex-1 xl:flex-initial min-h-[42px] py-2.5 px-3.5 bg-white hover:bg-slate-50 border border-slate-200/80 text-slate-700 rounded-lg font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                              title="إعادة الحالة للباحث لاستكمال البيانات"
+                            >
+                              <RotateCcw size={14} className="text-slate-400 shrink-0" />
+                              <span>إعادة لاستكمال البيانات</span>
+                            </button>
+                          )}
                         </>
                       )}
                     </div>
@@ -687,6 +694,8 @@ export function CaseReviewApprovalView() {
                   <tbody className="divide-y divide-slate-100 font-medium text-slate-800">
                     {filteredCases.map((c) => {
                       const pMeta = getPriorityMeta(c.priority);
+                      const canonicalStatus = normalizeCaseStatus(c.status, c.isVisitOverdue);
+                      const isNeedsRevision = canonicalStatus === 'needs_revision';
                       const docStats = getCoreDocumentsStats(c);
                       const attCount = docStats.completed;
                       const isAttComplete = docStats.isComplete;
@@ -709,14 +718,9 @@ export function CaseReviewApprovalView() {
                                     ({c.secondaryName})
                                   </span>
                                 )}
-                                {c.status === 'needs_revision' && (
-                                  <>
-                                    <span className="text-slate-300" aria-hidden="true">·</span>
-                                    <span className="text-[11px] text-amber-700 font-semibold">
-                                      راجعة للباحث
-                                    </span>
-                                  </>
-                                )}
+                                <span className={CASE_STATUS_META[canonicalStatus].badgeClassName}>
+                                  {CASE_STATUS_META[canonicalStatus].label}
+                                </span>
                               </div>
                               <span className="text-[11px] text-slate-400 block">
                                 {c.governorate} · {c.district}
@@ -769,16 +773,19 @@ export function CaseReviewApprovalView() {
 
                           <td className="py-3 px-3 text-center">
                             <div className="flex items-center justify-center gap-1.5">
-                              {surveyComp.isComplete && isAttComplete ? (
+                              {surveyComp.isComplete && isAttComplete && !isNeedsRevision ? (
                                 <>
                                   <button
                                     type="button"
-                                    onClick={() => handleDirectApprove(c.id)}
+                                    onClick={() => {
+                                      setAuditCase(c);
+                                      setAuditInitialAction('approve');
+                                    }}
                                     className="px-3 py-1.5 bg-[#005756] hover:bg-[#004241] text-white rounded-lg font-semibold text-xs flex items-center gap-1 transition-colors cursor-pointer"
-                                    title="اعتماد للصرف فوراً"
+                                    title="اعتماد الحالة"
                                   >
                                     <CheckCircle2 size={13} />
-                                    <span>اعتماد للصرف</span>
+                                    <span>اعتماد الحالة</span>
                                   </button>
                                   <button
                                     type="button"
@@ -807,18 +814,33 @@ export function CaseReviewApprovalView() {
                                     <Eye size={12} />
                                     <span>فحص واعتماد</span>
                                   </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setAuditCase(c);
-                                      setAuditInitialAction('return');
-                                    }}
-                                    className="px-2.5 py-1.5 bg-white border border-slate-200/80 hover:bg-slate-50 text-slate-700 rounded-lg font-semibold text-xs flex items-center gap-1 transition-colors cursor-pointer"
-                                    title="إرجاع للباحث"
-                                  >
-                                    <RotateCcw size={12} className="text-slate-400" />
-                                    <span>إرجاع للباحث</span>
-                                  </button>
+                                  {isNeedsRevision ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setAuditCase(c);
+                                        setAuditInitialAction('none');
+                                      }}
+                                      className="px-2.5 py-1.5 bg-white border border-slate-200/80 hover:bg-slate-50 text-slate-700 rounded-lg font-semibold text-xs flex items-center gap-1 transition-colors cursor-pointer"
+                                      title="عرض التقرير والملاحظات"
+                                    >
+                                      <Eye size={12} className="text-slate-400" />
+                                      <span>عرض التقرير</span>
+                                    </button>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setAuditCase(c);
+                                        setAuditInitialAction('return');
+                                      }}
+                                      className="px-2.5 py-1.5 bg-white border border-slate-200/80 hover:bg-slate-50 text-slate-700 rounded-lg font-semibold text-xs flex items-center gap-1 transition-colors cursor-pointer"
+                                      title="إعادة لاستكمال البيانات"
+                                    >
+                                      <RotateCcw size={12} className="text-slate-400" />
+                                      <span>إعادة لاستكمال البيانات</span>
+                                    </button>
+                                  )}
                                 </>
                               )}
                             </div>

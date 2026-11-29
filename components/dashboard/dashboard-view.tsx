@@ -19,6 +19,7 @@ import {
 import { InfoTooltip } from '@/components/common/info-tooltip';
 import { RoleInspirationalCard } from '@/components/common/role-inspirational-card';
 import { MoneyDisplay } from '@/components/common/money-display';
+import { CASE_STATUS_META, normalizeCaseStatus } from '@/lib/case-status';
 
 function describeDonutSector(
   cx: number,
@@ -57,23 +58,6 @@ function formatFamiliesCount(count: number): string {
   if (count === 2) return 'أسرتان';
   if (count >= 3 && count <= 10) return `${count} أسر`;
   return `${count} أسرة`;
-}
-
-function getNonEligibleStatusLabel(status: string): string {
-  switch (status) {
-    case 'excluded_current_month':
-    case 'temporarily_suspended':
-      return 'استبعاد مؤقت';
-    case 'closed':
-      return 'ملف مغلق';
-    case 'pending_field_research':
-    case 'pending_review':
-    case 'needs_revision':
-    case 'under_review':
-    case 'pending_exception':
-    default:
-      return 'قيد البحث';
-  }
 }
 
 export function DashboardView() {
@@ -140,11 +124,10 @@ export function DashboardView() {
 
   // Cases comparison: Monthly Deficit vs Approved Support (strictly bound to dashboardCycle)
   const caseComparisonData = cases
-    .filter(
-      (c) =>
-        c.status === 'active_eligible' ||
-        (c.status === 'pending_exception' && c.vulnerability?.exceptionApproved)
-    )
+    .filter((c) => {
+      const canonical = normalizeCaseStatus(c.status, c.isVisitOverdue);
+      return canonical === 'approved' || canonical === 'needs_update';
+    })
     .slice(0, 6)
     .map((c) => {
       const allocItem = dashboardCycle?.items.find((i) => i.caseId === c.id);
@@ -231,18 +214,27 @@ export function DashboardView() {
       featuredExceptionCase?.financials.netFinancialGap ??
       0;
 
-  // Card 3: Dynamic overdue field visits
-  const overdueVisitCases = cases.filter((c) => c.isVisitOverdue);
+  // Card 3: Dynamic overdue field visits (needs_update)
+  const overdueVisitCases = cases.filter(
+    (c) => normalizeCaseStatus(c.status, c.isVisitOverdue) === 'needs_update'
+  );
   const featuredOverdueCase = overdueVisitCases[0];
 
-  // Modal 2: Dynamic non-eligible cases for current cycle
-  const nonEligibleCases = cases.filter(
-    (c) =>
-      !(
-        c.status === 'active_eligible' ||
-        (c.status === 'pending_exception' && Boolean(c.vulnerability?.exceptionApproved))
-      )
-  );
+  // Modal 2: Dynamic eligible and non-eligible cases for current cycle
+  const eligibleCasesList = cases.filter((c) => {
+    const canonical = normalizeCaseStatus(c.status, c.isVisitOverdue);
+    return canonical === 'approved' || canonical === 'needs_update';
+  });
+
+  const nonEligibleCases = cases.filter((c) => {
+    const canonical = normalizeCaseStatus(c.status, c.isVisitOverdue);
+    return canonical !== 'approved' && canonical !== 'needs_update';
+  });
+
+  const approvedCasesCount = cases.filter(
+    (c) => normalizeCaseStatus(c.status, c.isVisitOverdue) === 'approved'
+  ).length;
+  const needsUpdateCasesCount = overdueVisitCases.length;
 
   // Handle cycle approval from dashboard after in-app confirmation
   const handleQuickApproveCycle = () => {
@@ -315,8 +307,8 @@ export function DashboardView() {
   };
 
   const safeTotalCases = metrics.totalCases || 1;
-  const eligiblePercent = Math.round((metrics.eligibleCases / safeTotalCases) * 100);
-  const excludedTempPercent = (metrics.temporarilyExcludedCases / safeTotalCases) * 100;
+  const approvedPercent = Math.round((approvedCasesCount / safeTotalCases) * 100);
+  const needsUpdatePercent = (needsUpdateCasesCount / safeTotalCases) * 100;
   const underReviewPercent = (metrics.underInvestigationCases / safeTotalCases) * 100;
   const closedPercent = (metrics.closedCases / safeTotalCases) * 100;
 
@@ -550,10 +542,10 @@ export function DashboardView() {
                         ملخص حالة الأسر المسجلة ({metrics.totalCases} أسرة) بعد المراجعة الميدانية:
                       </p>
                       <div className="pt-1 border-t border-slate-800 space-y-1 text-[11px]">
-                        <div>• <strong>{metrics.eligibleCases} أسر جاهزة للصرف:</strong> {metrics.activeEligibleStandardCases} أساسي + {metrics.approvedExceptionCases} استثناء معتمد.</div>
-                        <div>• <strong>{metrics.temporarilyExcludedCases} استبعاد مؤقت:</strong> مؤجلة مؤقتاً لظروف الدعم الخارجي أو المراجعة.</div>
-                        <div>• <strong>{metrics.underInvestigationCases} قيد البحث:</strong> بانتظار استكمال الأوراق وتقرير الباحث.</div>
-                        <div>• <strong>{metrics.closedCases} ملف مغلق:</strong> تحسن دخل الأسرة أو زوال الاستحقاق.</div>
+                        <div>• <strong>{approvedCasesCount} معتمدة:</strong> مستوفية للبحث وجاهزة للصرف.</div>
+                        <div>• <strong>{needsUpdateCasesCount} تحديث البيانات:</strong> معتمدة وتحتاج زيارة تحديث دوري.</div>
+                        <div>• <strong>{metrics.underInvestigationCases} قيد البحث والمراجعة:</strong> مسودة أو قيد المراجعة أو استكمال البيانات.</div>
+                        <div>• <strong>{metrics.closedCases} محذوفة:</strong> ملفات محذوفة محفوظة للأرشفة والتدقيق.</div>
                       </div>
                     </div>
                   }
@@ -659,24 +651,24 @@ export function DashboardView() {
         <div>
           <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden flex">
             <div
-              style={{ width: `${(metrics.eligibleCases / safeTotalCases) * 100}%` }}
+              style={{ width: `${(approvedCasesCount / safeTotalCases) * 100}%` }}
               className="bg-[#005756] h-full transition-all"
-              title={`${metrics.eligibleCases} أسر مستحقة (${eligiblePercent}%)`}
+              title={`${approvedCasesCount} معتمدة (${approvedPercent}%)`}
             />
             <div
-              style={{ width: `${excludedTempPercent}%` }}
+              style={{ width: `${needsUpdatePercent}%` }}
               className="bg-slate-500 h-full transition-all"
-              title={`${metrics.temporarilyExcludedCases} استبعاد مؤقت`}
+              title={`${needsUpdateCasesCount} تحديث البيانات`}
             />
             <div
               style={{ width: `${underReviewPercent}%` }}
               className="bg-slate-400 h-full transition-all"
-              title={`${metrics.underInvestigationCases} قيد البحث وتجهيز الأوراق`}
+              title={`${metrics.underInvestigationCases} قيد البحث والمراجعة`}
             />
             <div
               style={{ width: `${closedPercent}%` }}
               className="bg-slate-300 h-full transition-all"
-              title={`${metrics.closedCases} ملف مغلق`}
+              title={`${metrics.closedCases} محذوفة`}
             />
           </div>
 
@@ -689,10 +681,10 @@ export function DashboardView() {
             >
               <div className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-xs bg-[#005756] shrink-0" />
-                <span className="font-semibold text-slate-800 text-[11px]">مستفيدة حالياً</span>
+                <span className="font-semibold text-slate-800 text-[11px]">معتمدة</span>
               </div>
               <span className="font-bold text-slate-900 text-xs tabular-nums">
-                <span className="font-mono" dir="ltr">{metrics.eligibleCases}</span> أسر ({eligiblePercent}%)
+                <span className="font-mono" dir="ltr">{approvedCasesCount}</span> أسر ({approvedPercent}%)
               </span>
             </button>
 
@@ -703,10 +695,10 @@ export function DashboardView() {
             >
               <div className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-xs bg-slate-500 shrink-0" />
-                <span className="font-semibold text-slate-700 text-[11px]">استبعاد مؤقت</span>
+                <span className="font-semibold text-slate-700 text-[11px]">تحديث البيانات</span>
               </div>
               <span className="font-bold text-slate-800 text-xs tabular-nums">
-                <span className="font-mono" dir="ltr">{metrics.temporarilyExcludedCases}</span> أسرة
+                <span className="font-mono" dir="ltr">{needsUpdateCasesCount}</span> أسرة
               </span>
             </button>
 
@@ -717,7 +709,7 @@ export function DashboardView() {
             >
               <div className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-xs bg-slate-400 shrink-0" />
-                <span className="font-semibold text-slate-700 text-[11px]">قيد البحث</span>
+                <span className="font-semibold text-slate-700 text-[11px]">قيد البحث والمراجعة</span>
               </div>
               <span className="font-bold text-slate-800 text-xs tabular-nums">
                 <span className="font-mono" dir="ltr">{metrics.underInvestigationCases}</span> أسرة
@@ -731,7 +723,7 @@ export function DashboardView() {
             >
               <div className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-xs bg-slate-300 shrink-0" />
-                <span className="font-semibold text-slate-700 text-[11px]">ملف مغلق</span>
+                <span className="font-semibold text-slate-700 text-[11px]">محذوفة</span>
               </div>
               <span className="font-bold text-slate-800 text-xs tabular-nums">
                 <span className="font-mono" dir="ltr">{metrics.closedCases}</span> أسرة
@@ -1603,41 +1595,35 @@ export function DashboardView() {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-                  {cases
-                    .filter(
-                      (c) =>
-                        c.status === 'active_eligible' ||
-                        (c.status === 'pending_exception' && c.vulnerability.exceptionApproved)
-                    )
-                    .map((c) => (
+                  {eligibleCasesList.map((c) => {
+                    const canonicalStatus = normalizeCaseStatus(c.status, c.isVisitOverdue);
+                    const statusMeta = CASE_STATUS_META[canonicalStatus];
+                    return (
                       <div
                         key={c.id}
                         onClick={() => {
                           setShowFamiliesStatusModal(false);
                           setSelectedCaseId(c.id);
                         }}
-                        className="p-2.5 bg-white hover:bg-slate-50 rounded-xl border border-slate-200 hover:border-[#005756]/40 transition-colors cursor-pointer space-y-1"
+                        className="p-2.5 bg-white hover:bg-slate-50 rounded-xl border border-slate-200 hover:border-[#005756]/40 transition-colors cursor-pointer space-y-1.5"
                       >
-                        <div className="flex items-center justify-between">
+                        <div className="flex items-center justify-between gap-1">
                           <span className="font-bold text-slate-800 text-[11px] truncate">
                             {c.fullName}
                           </span>
-                          <span className="text-[10px] font-mono text-slate-500">{c.code}</span>
+                          <span className="text-[10px] font-mono text-slate-500 shrink-0">{c.code}</span>
                         </div>
-                        <div className="flex items-center justify-between text-[10px] text-slate-500">
-                          <span>{c.district}</span>
-                          {c.vulnerability.exceptionApproved ? (
-                            <span className="text-[#005756] font-semibold">استثناء معتمد</span>
-                          ) : (
-                            <span className="text-slate-600 font-medium">جاهزة للصرف</span>
-                          )}
+                        <div className="flex items-center justify-between gap-1 text-[10px] text-slate-500">
+                          <span className="truncate">{c.district}</span>
+                          <span className={statusMeta.badgeClassName}>{statusMeta.label}</span>
                         </div>
                       </div>
-                    ))}
+                    );
+                  })}
                 </div>
               </div>
 
-              {/* Category 2: Excluded / Under Review / Closed */}
+              {/* Category 2: Non-Eligible (Draft / Pending Review / Needs Revision / Deleted) */}
               <div className="space-y-3 pt-3 border-t border-slate-100">
                 <div className="flex items-center justify-between">
                   <h4 className="font-bold text-slate-700 text-xs flex items-center gap-2">
@@ -1652,40 +1638,44 @@ export function DashboardView() {
 
                 {nonEligibleCases.length > 0 ? (
                   <div className="space-y-2 text-xs">
-                    {nonEligibleCases.map((c) => (
-                      <div
-                        key={c.id}
-                        onClick={() => {
-                          setShowFamiliesStatusModal(false);
-                          setSelectedCaseId(c.id);
-                        }}
-                        className="p-3 bg-slate-50 hover:bg-slate-100/80 rounded-xl border border-slate-200 hover:border-[#005756]/40 transition-colors cursor-pointer space-y-1.5"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-bold text-slate-800">
-                              {c.fullName}{' '}
-                              <span className="font-mono text-xs font-normal text-slate-500">
-                                ({c.code})
+                    {nonEligibleCases.map((c) => {
+                      const canonicalStatus = normalizeCaseStatus(c.status, c.isVisitOverdue);
+                      const statusMeta = CASE_STATUS_META[canonicalStatus];
+                      return (
+                        <div
+                          key={c.id}
+                          onClick={() => {
+                            setShowFamiliesStatusModal(false);
+                            setSelectedCaseId(c.id);
+                          }}
+                          className="p-3 bg-slate-50 hover:bg-slate-100/80 rounded-xl border border-slate-200 hover:border-[#005756]/40 transition-colors cursor-pointer space-y-1.5"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="font-bold text-slate-800">
+                                {c.fullName}{' '}
+                                <span className="font-mono text-xs font-normal text-slate-500">
+                                  ({c.code})
+                                </span>
                               </span>
-                            </span>
-                            <span className="text-[11px] text-slate-500 font-medium">
-                              · {getNonEligibleStatusLabel(c.status)}
+                              <span className={statusMeta.badgeClassName}>
+                                {statusMeta.label}
+                              </span>
+                            </div>
+                            <span className="text-[11px] text-slate-500 font-medium shrink-0">
+                              {c.district}
                             </span>
                           </div>
-                          <span className="text-[11px] text-slate-500 font-medium shrink-0">
-                            {c.district}
-                          </span>
+                          <p className="text-slate-600 text-[11.5px] leading-relaxed">
+                            <strong>السبب:</strong>{' '}
+                            {c.notes?.trim() ||
+                              c.adminRevisionNote?.trim() ||
+                              c.researcherJustification?.trim() ||
+                              'قيد المراجعة الإدارية واستكمال البيانات الميدانية.'}
+                          </p>
                         </div>
-                        <p className="text-slate-600 text-[11.5px] leading-relaxed">
-                          <strong>السبب:</strong>{' '}
-                          {c.notes?.trim() ||
-                            c.adminRevisionNote?.trim() ||
-                            c.researcherJustification?.trim() ||
-                            'قيد المراجعة الإدارية واستكمال البيانات الميدانية.'}
-                        </p>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 ) : (
                   <div className="p-4 bg-slate-50 rounded-xl border border-slate-200/80 text-center text-xs text-slate-500">

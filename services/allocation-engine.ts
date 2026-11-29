@@ -13,7 +13,9 @@ import {
   derivePriorityLevel,
   getPriorityLabel,
   checkVisitOverdueStatus,
+  getDataUpdateIntervalDays,
 } from './scoring-engine';
+import { normalizeCaseStatus } from '@/lib/case-status';
 
 const ARABIC_MONTH_NAMES: Record<string, string> = {
   '01': 'يناير',
@@ -79,21 +81,22 @@ export interface AllocationEngineInput {
 }
 
 export function isCaseEligibleForAllocation(c: BeneficiaryCase): boolean {
-  // الحماية الرقابية: عزل الحالات غير المعتمدة تماماً (بانتظار المراجعة، إعادة للاستيفاء، أو بانتظار الزيارة)
   if (
-    c.status === 'pending_review' ||
-    c.status === 'needs_revision' ||
-    c.status === 'pending_field_research' ||
-    c.status === 'under_review' ||
-    c.status === 'closed' ||
-    c.status === 'temporarily_suspended'
+    String(c.status) === 'pending_exception' &&
+    c.vulnerability?.exceptionApproved
+  ) {
+    return true;
+  }
+  const canonical = normalizeCaseStatus(c.status, c.isVisitOverdue);
+  if (
+    canonical === 'draft' ||
+    canonical === 'pending_review' ||
+    canonical === 'needs_revision' ||
+    canonical === 'deleted'
   ) {
     return false;
   }
-  // الحالات المعتمدة رسمياً للصرف فقط
-  if (c.status === 'active_eligible' || c.status === ('active' as unknown as BeneficiaryCase['status'])) return true;
-  if (c.status === 'pending_exception' && c.vulnerability.exceptionApproved) return true;
-  return false;
+  return canonical === 'approved' || canonical === 'needs_update';
 }
 
 export function getCaseMonthlyNeedBaseline(c: BeneficiaryCase): {
@@ -213,9 +216,16 @@ export function generateMonthlyAllocationProposal({
   const items: AllocationItem[] = [];
   let remainingBudget = totalBudget;
 
+  const intervalDays = getDataUpdateIntervalDays(config);
+  const intervalMonthsApprox = Math.max(1, Math.round(intervalDays / 30));
+
   // 4. احتساب الأوزان النسبية للميزانية غير المقيدة (للدورة الدورية النسبية) وعدد الأسر النشطة (للدورة الاستثنائية)
+  const isCaseNeedsUpdate = (c: BeneficiaryCase) =>
+    normalizeCaseStatus(c.status, c.isVisitOverdue) === 'needs_update' ||
+    checkVisitOverdueStatus(c.lastVisitDate, intervalDays).isOverdue;
+
   const activeNonOverdueCount = scoredCases.filter(
-    (item) => !checkVisitOverdueStatus(item.caseItem.lastVisitDate, config.overdueVisitMonths).isOverdue
+    (item) => !isCaseNeedsUpdate(item.caseItem)
   ).length;
 
   const exceptionalSplitPerFamily =
@@ -230,8 +240,7 @@ export function generateMonthlyAllocationProposal({
       : 0;
 
   const totalWeightedNeed = scoredCases.reduce((sum, item) => {
-    const vCheck = checkVisitOverdueStatus(item.caseItem.lastVisitDate, config.overdueVisitMonths);
-    if (vCheck.isOverdue) return sum;
+    if (isCaseNeedsUpdate(item.caseItem)) return sum;
     const weight = (item.score / 100) * Math.min(item.gap, effectiveMaxCap);
     return sum + weight;
   }, 0);
@@ -243,9 +252,9 @@ export function generateMonthlyAllocationProposal({
     let fundSourceName = 'الخزينة الموحدة';
     const reasons: string[] = [];
 
-    // التحقق الحسابي من تأخر الزيارة الميدانية للأسرة
-    const visitStatus = checkVisitOverdueStatus(caseItem.lastVisitDate, config.overdueVisitMonths);
-    const isVisitOverdue = visitStatus.isOverdue;
+    // التحقق الحسابي من تأخر الزيارة الميدانية / موعد تحديث البيانات الدوري للأسرة
+    const visitStatus = checkVisitOverdueStatus(caseItem.lastVisitDate, intervalDays);
+    const isVisitOverdue = isCaseNeedsUpdate(caseItem);
 
     if (remainingBudget <= 0) {
       reasons.push('لا توجد ميزانية متبقية للصرف بعد تغطية الحالات الأعلى أولوية');
@@ -272,9 +281,9 @@ export function generateMonthlyAllocationProposal({
 
     if (isVisitOverdue) {
       reasons.push(
-        `إيقاف مقترح الصرف رقابياً: تجاوزت مدة الزيارة الميدانية (${visitStatus.monthsElapsed} أشهر مقابل الحد الأقصى المعتمد ${config.overdueVisitMonths} أشهر) - بانتظار تحديث البحث الميداني`
+        `إيقاف مقترح الصرف رقابياً: تجاوزت مدة تحديث البيانات (${visitStatus.monthsElapsed} أشهر مقابل الحد الأقصى المعتمد ${intervalDays} يوماً / ${intervalMonthsApprox} أشهر) - بانتظار تحديث البحث الميداني`
       );
-      fundSourceName = 'موقوفة (زيارة متأخرة)';
+      fundSourceName = 'موقوفة (تحديث البيانات)';
     } else if (effectiveCycleType === 'exceptional') {
       if (effectiveExceptionalMode === 'flat_per_case') {
         const targetFlat = effectiveFlatAmount > 0 ? effectiveFlatAmount : 1000;
@@ -397,30 +406,6 @@ export function generateMonthlyAllocationProposal({
     });
   }
 
-  // الحالات المستبعدة مسبقاً من الشهر
-  cases
-    .filter((c) => c.status === 'excluded_current_month')
-    .forEach((c) => {
-      const assessment = calculateCaseAssessment(c, config);
-      items.push({
-        id: `alloc-item-excluded-${c.id}-${period}`,
-        caseId: c.id,
-        caseCode: c.code,
-        caseName: c.fullName,
-        priority: derivePriorityLevel(assessment.totalScore),
-        score: assessment.totalScore,
-        financialGap: c.financials.netFinancialGap * coverageMultiplier,
-        proposedAmount: 0,
-        approvedAmount: 0,
-        fundSource: 'unrestricted_pool',
-        fundSourceName: 'غير مخصص',
-        reasoning: 'حالة مستبعدة مؤقتاً من توزيع هذا الشهر بقرار مسبق',
-        isExcluded: true,
-        exclusionReason: 'استبعاد مؤقت من دورة الصرف الحالية',
-        isManuallyAdjusted: false,
-      });
-    });
-
   const summary = calculateAllocationSummary(items, totalBudget);
 
   return {
@@ -524,9 +509,11 @@ export function doesDraftAllocationNeedSync(
   const expectedCaseIds = new Set<string>();
   const caseById = new Map<string, BeneficiaryCase>();
 
+  const intervalDays = getDataUpdateIntervalDays(config);
+
   cases.forEach((c) => {
     caseById.set(c.id, c);
-    if (isCaseEligibleForAllocation(c) || c.status === 'excluded_current_month') {
+    if (isCaseEligibleForAllocation(c)) {
       expectedCaseIds.add(c.id);
     }
   });
@@ -554,14 +541,9 @@ export function doesDraftAllocationNeedSync(
     const liveCase = caseById.get(item.caseId);
     if (!liveCase) return true;
 
-    if (liveCase.status === 'excluded_current_month') {
-      continue;
-    }
-
-    const liveOverdue = checkVisitOverdueStatus(
-      liveCase.lastVisitDate,
-      config.overdueVisitMonths
-    ).isOverdue;
+    const liveOverdue =
+      normalizeCaseStatus(liveCase.status, liveCase.isVisitOverdue) === 'needs_update' ||
+      checkVisitOverdueStatus(liveCase.lastVisitDate, intervalDays).isOverdue;
     if (Boolean(item.isVisitOverdue) !== liveOverdue) return true;
 
     const { monthlyNeed } = getCaseMonthlyNeedBaseline(liveCase);
