@@ -102,7 +102,7 @@ export function CustodyPrintModal({
 
   const sessionMinutesNum = allocation.sessionMinutesNumber || '14/2026';
   const sessionMinutesDate = allocation.sessionMinutesDate || allocation.approvedDate || '2026-10-18';
-  const printDateStr = new Date().toLocaleDateString('ar-EG', {
+  const printDateStr = new Date().toLocaleDateString('ar-EG-u-nu-latn', {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
@@ -305,7 +305,7 @@ export function CustodyPrintModal({
                 </div>
               </div>
 
-              <div className="text-left space-y-0.5 text-[9px] font-mono text-slate-600">
+              <div className="text-left space-y-0.5 text-[9px] tabular-nums text-slate-600">
                 <div className="font-bold text-slate-900">REF-{allocation.period}-{selectedResearcher !== 'all' ? 'RES' : 'ALL'}</div>
                 <div>تاريخ الطباعة: {printDateStr}</div>
                 <div className="inline-block px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 font-bold border border-emerald-300 text-[8px]">
@@ -324,14 +324,14 @@ export function CustodyPrintModal({
               </div>
               <div>
                 <span className="text-slate-500 ml-1">الحالات المعتمدة:</span>
-                <span className="font-bold text-slate-900 font-mono">
+                <span className="font-bold text-slate-900 tabular-nums">
                   {activeFundedItems.length} حالة مستحقة
                 </span>
               </div>
               <div>
                 <span className="text-slate-500 ml-1">إجمالي عهدة الصرف:</span>
-                <span className="font-black text-teal-900 font-mono">
-                  {totalCustodyAmount.toLocaleString('ar-EG')} ج.م
+                <span className="font-black text-teal-900 tabular-nums">
+                  {totalCustodyAmount.toLocaleString('en-US')} ج.م
                 </span>
               </div>
               <div className="truncate">
@@ -368,21 +368,21 @@ export function CustodyPrintModal({
                         }`}
                         style={{ pageBreakInside: 'avoid', breakInside: 'avoid' }}
                       >
-                        <td className="border border-slate-300 px-2 py-1.5 text-center font-mono font-bold text-slate-600">
+                        <td className="border border-slate-300 px-2 py-1.5 text-center tabular-nums font-bold text-slate-600">
                           {index + 1}
                         </td>
                         <td className="border border-slate-300 px-3 py-1.5 font-bold text-slate-900">
                           <div>{displayName}</div>
-                          <div className="text-[9px] font-mono font-normal text-slate-400">{item.caseCode}</div>
+                          <div className="text-[9px] tabular-nums font-normal text-slate-400">{item.caseCode}</div>
                         </td>
-                        <td className="border border-slate-300 px-2 py-1.5 text-center font-mono font-bold text-slate-800">
+                        <td className="border border-slate-300 px-2 py-1.5 text-center tabular-nums font-bold text-slate-800">
                           {nationalId}
                         </td>
-                        <td className="border border-slate-300 px-2 py-1.5 text-center font-mono font-black text-slate-900">
+                        <td className="border border-slate-300 px-2 py-1.5 text-center tabular-nums font-black text-slate-900">
                           {item.isExcluded ? (
                             <span className="text-rose-600 text-[10px]">مستبعد</span>
                           ) : (
-                            `${item.approvedAmount.toLocaleString('ar-EG')} ج.م`
+                            `${item.approvedAmount.toLocaleString('en-US')} ج.م`
                           )}
                         </td>
                         <td className="border border-slate-300 px-2 py-1 text-center h-11 bg-slate-50/40">
@@ -399,8 +399,8 @@ export function CustodyPrintModal({
                     <td colSpan={3} className="border border-slate-400 px-3 py-2 text-left font-black">
                       الإجمالي العام لعهدة الصرف:
                     </td>
-                    <td className="border border-slate-400 px-2 py-2 text-center font-mono font-black text-teal-900 text-xs">
-                      {totalCustodyAmount.toLocaleString('ar-EG')} ج.م
+                    <td className="border border-slate-400 px-2 py-2 text-center tabular-nums font-black text-teal-900 text-xs">
+                      {totalCustodyAmount.toLocaleString('en-US')} ج.م
                     </td>
                     <td className="border border-slate-400 px-3 py-2 text-[10px] text-slate-600 font-normal">
                       {tafqeetNumberToArabicWords(totalCustodyAmount)}
@@ -526,7 +526,7 @@ export function CustodyPrintModal({
                               </div>
                             </div>
 
-                            <div className="text-left font-mono text-[9.5px]">
+                            <div className="text-left tabular-nums text-[9.5px]">
                               <span className="font-extrabold text-slate-900 bg-teal-50 text-teal-900 px-1.5 py-0.5 rounded border border-teal-200">
                                 {item.caseCode}
                               </span>
@@ -548,7 +548,7 @@ export function CustodyPrintModal({
                               <div className="col-span-5 min-w-0">
                                 <span className="text-[8px] text-slate-500 block leading-none">الرقم القومي (14 رقم):</span>
                                 <span
-                                  className="font-mono font-bold text-slate-900 text-[11px] tracking-wider block mt-0.5"
+                                  className="tabular-nums font-bold text-slate-900 text-[11px] tracking-wider block mt-0.5"
                                   dir="ltr"
                                 >
                                   {nationalId}
@@ -568,7 +568,7 @@ export function CustodyPrintModal({
                               <div className="col-span-5 min-w-0">
                                 <span className="text-[8px] text-slate-500 block leading-none">هاتف التواصل:</span>
                                 <span
-                                  className="font-mono font-bold text-slate-900 text-[11px] tracking-wider block mt-0.5"
+                                  className="tabular-nums font-bold text-slate-900 text-[11px] tracking-wider block mt-0.5"
                                   dir="ltr"
                                 >
                                   {phone || 'لا يوجد هاتف'}
@@ -581,8 +581,8 @@ export function CustodyPrintModal({
                           <div className="flex items-center justify-between bg-teal-50/70 border border-teal-700 rounded px-2 py-1 text-xs">
                             <div className="flex items-baseline gap-1.5">
                               <span className="text-[10px] font-bold text-teal-900">المبلغ المستلم:</span>
-                              <span className="font-mono font-black text-sm text-teal-950">
-                                {item.approvedAmount.toLocaleString('ar-EG')} ج.م
+                              <span className="tabular-nums font-black text-sm text-teal-950">
+                                {item.approvedAmount.toLocaleString('en-US')} ج.م
                               </span>
                             </div>
                             <div className="text-[10px] font-bold text-slate-800">
@@ -641,7 +641,7 @@ export function CustodyPrintModal({
                             className="relative my-1.5 border-b border-dashed border-slate-400 text-center select-none"
                             style={{ pageBreakInside: 'avoid', breakInside: 'avoid' }}
                           >
-                            <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-white px-2 text-xs text-slate-500 font-mono">
+                            <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-white px-2 text-xs text-slate-500">
                               ✂️
                             </span>
                           </div>

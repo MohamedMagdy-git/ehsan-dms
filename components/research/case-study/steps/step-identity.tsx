@@ -194,7 +194,7 @@ export function StepIdentity({
             onChange={(e) => setContactPhone(e.target.value)}
             placeholder="01xxxxxxxxx"
             dir="ltr"
-            className="w-full p-4 text-center text-lg sm:text-xl font-mono font-bold bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-teal-700 focus:bg-white focus:outline-hidden text-slate-900 shadow-xs tracking-wider"
+            className="w-full p-4 text-center text-lg sm:text-xl tabular-nums font-bold bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-teal-700 focus:bg-white focus:outline-hidden text-slate-900 shadow-xs tracking-wider"
           />
         </div>
       )}
@@ -222,7 +222,7 @@ export function StepIdentity({
             onChange={(e) => setSecondaryPhone(e.target.value)}
             placeholder="01xxxxxxxxx (اختياري)"
             dir="ltr"
-            className="w-full p-4 text-center text-base sm:text-lg font-mono font-medium bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-teal-700 focus:bg-white focus:outline-hidden text-slate-900 shadow-xs tracking-wider"
+            className="w-full p-4 text-center text-base sm:text-lg tabular-nums font-medium bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-teal-700 focus:bg-white focus:outline-hidden text-slate-900 shadow-xs tracking-wider"
           />
         </div>
       )}

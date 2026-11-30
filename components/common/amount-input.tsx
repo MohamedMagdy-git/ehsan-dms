@@ -124,7 +124,7 @@ export function AmountInput({
         id={id}
         name={name}
         aria-label={ariaLabel}
-        className={`w-full font-mono tabular-nums text-slate-900 bg-transparent focus:outline-hidden text-right ${sizeClasses[size]} ${inputClassName}`}
+        className={`w-full tabular-nums text-slate-900 bg-transparent focus:outline-hidden text-right ${sizeClasses[size]} ${inputClassName}`}
       />
       {currency && (
         <span className="text-[11px] font-sans font-medium text-slate-500 pl-3 pr-1 shrink-0 select-none pointer-events-none">

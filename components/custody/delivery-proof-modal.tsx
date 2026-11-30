@@ -187,7 +187,7 @@ export function DeliveryProofCaptureModal({
                 {item.caseName}
               </span>
               <span className="text-sm sm:text-base font-bold text-[#005756] tabular-nums whitespace-nowrap">
-                {item.amount.toLocaleString('ar-EG')} ج.م
+                {item.amount.toLocaleString('en-US')} ج.م
               </span>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/70 text-slate-600">
@@ -202,7 +202,7 @@ export function DeliveryProofCaptureModal({
               {isEWallet && item.walletNumber && (
                 <span
                   dir="ltr"
-                  className="font-mono tabular-nums font-semibold text-slate-900"
+                  className="tabular-nums font-semibold text-slate-900"
                 >
                   {item.walletNumber}
                 </span>
@@ -220,7 +220,7 @@ export function DeliveryProofCaptureModal({
                 </span>
               </label>
               {compressedSizeKb !== null && (
-                <span className="text-[11px] font-mono tabular-nums text-[#005756]">
+                <span className="text-[11px] tabular-nums text-[#005756]">
                   مضغوطة تلقائياً ({compressedSizeKb} KB)
                 </span>
               )}
@@ -504,7 +504,7 @@ export function DeliveryProofPreviewModal({
             <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200/70">
               <span className="text-slate-500">المبلغ المُسلّم:</span>
               <strong className="text-sm font-bold text-[#005756] tabular-nums">
-                {target.amount.toLocaleString('ar-EG')} ج.م
+                {target.amount.toLocaleString('en-US')} ج.م
               </strong>
             </div>
 
@@ -524,7 +524,7 @@ export function DeliveryProofPreviewModal({
                 <span className="font-semibold text-slate-800">
                   {getPayoutMethodLabel(target.payoutMethod)}
                   {isEWallet && target.walletNumber ? (
-                    <span dir="ltr" className="font-mono tabular-nums mr-1.5">
+                    <span dir="ltr" className="tabular-nums mr-1.5">
                       ({target.walletNumber})
                     </span>
                   ) : null}
@@ -552,7 +552,7 @@ export function DeliveryProofPreviewModal({
 
             {mapsUrl && proof.location && (
               <div className="pt-1 flex items-center justify-between gap-2">
-                <span className="text-slate-500 font-mono tabular-nums text-[11px]">
+                <span className="text-slate-500 tabular-nums text-[11px]">
                   GPS: {proof.location.lat.toFixed(5)}, {proof.location.lng.toFixed(5)}
                 </span>
                 <a

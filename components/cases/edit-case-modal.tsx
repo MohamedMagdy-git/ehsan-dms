@@ -240,7 +240,7 @@ export function EditCaseModal({ caseItem, isOpen, onClose }: EditCaseModalProps)
                 تعديل بيانات الحالة: {caseItem.primaryName || caseItem.fullName}
                 {caseItem.secondaryName ? ` (${caseItem.secondaryName})` : ''}
               </h2>
-              <span className="font-mono text-[11px] font-semibold text-slate-600 bg-white border border-slate-200 px-2 py-0.5 rounded-md">
+              <span className="tabular-nums text-[11px] font-semibold text-slate-600 bg-white border border-slate-200 px-2 py-0.5 rounded-md">
                 {caseItem.code}
               </span>
             </div>
@@ -305,7 +305,7 @@ export function EditCaseModal({ caseItem, isOpen, onClose }: EditCaseModalProps)
                   maxLength={14}
                   value={nationalId}
                   onChange={(e) => setNationalId(e.target.value)}
-                  className="w-full p-2 border border-slate-200 rounded-lg font-mono text-xs"
+                  className="w-full p-2 border border-slate-200 rounded-lg tabular-nums text-xs"
                 />
               </div>
 
@@ -315,7 +315,7 @@ export function EditCaseModal({ caseItem, isOpen, onClose }: EditCaseModalProps)
                   type="text"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="w-full p-2 border border-slate-200 rounded-lg font-mono text-xs"
+                  className="w-full p-2 border border-slate-200 rounded-lg tabular-nums text-xs"
                 />
               </div>
 
@@ -422,7 +422,7 @@ export function EditCaseModal({ caseItem, isOpen, onClose }: EditCaseModalProps)
                     placeholder="01012345678"
                     value={walletNumber}
                     onChange={(e) => setWalletNumber(normalizeWalletDigits(e.target.value))}
-                    className="w-full p-2 bg-white border border-slate-200 rounded-lg font-mono tabular-nums text-xs text-right focus:border-[#005756] focus:ring-2 focus:ring-[#005756]/15 focus:outline-hidden"
+                    className="w-full p-2 bg-white border border-slate-200 rounded-lg tabular-nums text-xs text-right focus:border-[#005756] focus:ring-2 focus:ring-[#005756]/15 focus:outline-hidden"
                   />
                 </div>
               )}
@@ -436,8 +436,8 @@ export function EditCaseModal({ caseItem, isOpen, onClose }: EditCaseModalProps)
                 <DollarSign size={15} className="text-slate-400" />
                 <span>الدخل والمصاريف الشهرية (بالجنيه)</span>
               </h3>
-              <div className="text-teal-800 font-mono font-bold bg-teal-50 px-2.5 py-0.5 rounded-md border border-teal-200">
-                العجز الشهري: {calculatedGap.toLocaleString('ar-EG')} ج.م
+              <div className="text-teal-800 tabular-nums font-bold bg-teal-50 px-2.5 py-0.5 rounded-md border border-teal-200">
+                العجز الشهري: {calculatedGap.toLocaleString('en-US')} ج.م
               </div>
             </div>
 
@@ -536,7 +536,7 @@ export function EditCaseModal({ caseItem, isOpen, onClose }: EditCaseModalProps)
                       min="1"
                       value={orphanCount}
                       onChange={(e) => setOrphanCount(Number(e.target.value))}
-                      className="w-20 p-1 border border-slate-200 rounded-md text-xs font-mono bg-white"
+                      className="w-20 p-1 border border-slate-200 rounded-md text-xs tabular-nums bg-white"
                     />
                   </div>
                 )}
@@ -562,7 +562,7 @@ export function EditCaseModal({ caseItem, isOpen, onClose }: EditCaseModalProps)
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="text-slate-700 font-semibold">
-                    تقييم الباحث للوضع: <strong className="font-mono text-teal-800">{confidenceScore}%</strong>
+                    تقييم الباحث للوضع: <strong className="tabular-nums text-teal-800">{confidenceScore}%</strong>
                   </label>
                 </div>
                 <input
@@ -624,7 +624,7 @@ export function EditCaseModal({ caseItem, isOpen, onClose }: EditCaseModalProps)
                     placeholder="السن"
                     value={m.age}
                     onChange={(e) => handleMemberChange(index, 'age', Number(e.target.value))}
-                    className="col-span-2 p-1.5 border border-slate-200 rounded-md bg-white font-mono text-xs"
+                    className="col-span-2 p-1.5 border border-slate-200 rounded-md bg-white tabular-nums text-xs"
                   />
                   <input
                     type="text"

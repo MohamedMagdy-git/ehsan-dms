@@ -108,7 +108,7 @@ export function ResearcherCustodyView() {
   ) => {
     confirmCustodyItemDelivered(item, proof);
     toast.success(
-      `تم تأكيد تسليم ${item.amount.toLocaleString('ar-EG')} ج.م لـ ${item.caseName} بنجاح`
+      `تم تأكيد تسليم ${item.amount.toLocaleString('en-US')} ج.م لـ ${item.caseName} بنجاح`
     );
   };
 
@@ -150,7 +150,7 @@ export function ResearcherCustodyView() {
               </span>
               <div className="mt-1 flex items-baseline gap-1">
                 <span className="text-lg sm:text-xl font-bold text-slate-900 tabular-nums">
-                  {researcherMetrics.totalCustodyAmount.toLocaleString('ar-EG')}
+                  {researcherMetrics.totalCustodyAmount.toLocaleString('en-US')}
                 </span>
                 <span className="text-xs text-slate-500">ج.م</span>
               </div>
@@ -322,7 +322,7 @@ export function ResearcherCustodyView() {
                                 <span>{getPayoutMethodLabel(item.payoutMethod)}:</span>
                                 <span
                                   dir="ltr"
-                                  className="font-mono tabular-nums font-semibold text-slate-900"
+                                  className="tabular-nums font-semibold text-slate-900"
                                 >
                                   {item.walletNumber}
                                 </span>
@@ -381,7 +381,7 @@ export function ResearcherCustodyView() {
                       <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 pt-1 sm:pt-0 shrink-0">
                         <div className="flex items-center gap-2">
                           <span className="text-sm sm:text-base font-bold text-[#005756] tabular-nums whitespace-nowrap">
-                            {item.amount.toLocaleString('ar-EG')}{' '}
+                            {item.amount.toLocaleString('en-US')}{' '}
                             <span className="text-[11px] font-medium text-slate-500">
                               ج.م
                             </span>

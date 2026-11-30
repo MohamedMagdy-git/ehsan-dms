@@ -66,7 +66,7 @@ export function QuickFieldDeliveryModal({
   const batchTitle = allocation.batchTitle || allocation.periodLabel;
   const executionDate =
     allocation.executionDate ||
-    new Date().toLocaleDateString('ar-EG', {
+    new Date().toLocaleDateString('ar-EG-u-nu-latn', {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
@@ -115,7 +115,7 @@ export function QuickFieldDeliveryModal({
                 {/* الاسم والملاحظة في خانة مدمجة واحدة */}
                 <td className="py-1.5 px-2.5 border border-slate-300 align-top">
                   <div className="font-bold text-slate-950 text-xs flex items-baseline gap-1">
-                    <span className="font-mono text-slate-500 font-normal text-[11px] shrink-0">#{globalIndex}.</span>
+                    <span className="tabular-nums text-slate-500 font-normal text-[11px] shrink-0">#{globalIndex}.</span>
                     <span>{displayName}</span>
                   </div>
                   {noteText && noteText.trim() && (
@@ -126,8 +126,8 @@ export function QuickFieldDeliveryModal({
                 </td>
 
                 {/* المبلغ المقرر صرفه كبير وواضح */}
-                <td className="py-1.5 px-2 border border-slate-300 text-center font-mono font-black text-sm text-slate-950 whitespace-nowrap bg-slate-50/30 print:bg-transparent align-middle">
-                  {item.approvedAmount.toLocaleString('ar-EG')}
+                <td className="py-1.5 px-2 border border-slate-300 text-center tabular-nums font-black text-sm text-slate-950 whitespace-nowrap bg-slate-50/30 print:bg-transparent align-middle">
+                  {item.approvedAmount.toLocaleString('en-US')}
                   <span className="text-[10px] font-bold text-slate-500 mr-1 print:text-black">ج.م</span>
                 </td>
               </tr>
@@ -248,8 +248,8 @@ export function QuickFieldDeliveryModal({
         <div className="print-sheet w-full max-w-4xl mx-auto bg-white rounded-2xl shadow-xl border border-slate-200 p-4 sm:p-6 space-y-3 text-slate-900">
           {/* 1. الترويسة العلوية العريضة والمباشرة */}
           <div className="border-b-2 border-slate-900 pb-2 text-center">
-            <h1 className="text-lg sm:text-xl font-black text-slate-950 tracking-tight">
-              {batchTitle} - {scopeLabel} - إجمالي: {totalCustody.toLocaleString('ar-EG')} ج.م
+            <h1 className="text-lg sm:text-xl font-black text-slate-950 tracking-tight tabular-nums">
+              {batchTitle} - {scopeLabel} - إجمالي: {totalCustody.toLocaleString('en-US')} ج.م
             </h1>
             <div className="text-xs font-bold text-slate-700 mt-1 flex items-center justify-center gap-2 flex-wrap">
               <span>الباحث المسؤول: {researcherName === 'all' ? 'كافة الباحثين' : researcherName}</span>
@@ -288,10 +288,10 @@ export function QuickFieldDeliveryModal({
           {/* 3. شريط ملخص سفلي نظيف بدون إقرارات أو خانات بصمة */}
           <div className="border-t-2 border-slate-900 pt-2 flex items-center justify-between text-xs font-black text-slate-950 mt-2">
             <div>
-              إجمالي الحالات: <span className="font-mono">{items.length}</span> حالة
+              إجمالي الحالات: <span className="tabular-nums">{items.length}</span> حالة
             </div>
-            <div className="text-left font-mono">
-              إجمالي المبلغ: {totalCustody.toLocaleString('ar-EG')} ج.م ({tafqeetNumberToArabicWords(totalCustody)})
+            <div className="text-left tabular-nums">
+              إجمالي المبلغ: {totalCustody.toLocaleString('en-US')} ج.م ({tafqeetNumberToArabicWords(totalCustody)})
             </div>
           </div>
         </div>

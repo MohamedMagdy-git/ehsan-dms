@@ -334,7 +334,7 @@ export function NewAllocationCycleModal({
                     type="date"
                     value={periodDate}
                     onChange={(e) => handleDateChange(e.target.value)}
-                    className="w-full h-10 px-3 bg-slate-50/60 focus:bg-white border border-slate-200/80 rounded-xl text-sm font-mono tabular-nums font-medium text-slate-900 focus:outline-hidden focus:border-[#005756] focus:ring-2 focus:ring-[#005756]/15 transition-colors cursor-pointer"
+                    className="w-full h-10 px-3 bg-slate-50/60 focus:bg-white border border-slate-200/80 rounded-xl text-sm tabular-nums font-medium text-slate-900 focus:outline-hidden focus:border-[#005756] focus:ring-2 focus:ring-[#005756]/15 transition-colors cursor-pointer"
                   />
                 </div>
               </div>
@@ -476,7 +476,7 @@ export function NewAllocationCycleModal({
                             key={amount}
                             type="button"
                             onClick={() => setFlatAmountPerCase(amount)}
-                            className={`text-[11px] px-2.5 py-1 rounded-lg border font-mono tabular-nums transition-colors cursor-pointer ${
+                            className={`text-[11px] px-2.5 py-1 rounded-lg border tabular-nums transition-colors cursor-pointer ${
                               flatAmountPerCase === amount
                                 ? 'bg-[#005756] text-white border-[#005756]'
                                 : 'bg-white hover:bg-slate-50 text-slate-600 border-slate-200/80'
@@ -502,8 +502,8 @@ export function NewAllocationCycleModal({
                       />
                       <p className="text-[11px] text-slate-500 tabular-nums">
                         النصيب التقديري لكل أسرة:{' '}
-                        <strong className="text-slate-800 font-mono">
-                          {estimatedPerFamilySplit.toLocaleString('ar-EG')} ج.م
+                        <strong className="text-slate-800 tabular-nums">
+                          {estimatedPerFamilySplit.toLocaleString('en-US')} ج.م
                         </strong>{' '}
                         (مقرّب لأقرب 50 ج.م على {activeEligibleCount} أسرة نشطة)
                       </p>
@@ -527,14 +527,14 @@ export function NewAllocationCycleModal({
                       ? 'إجمالي ميزانية الدورة المحسوبة:'
                       : 'ميزانية الدورة المحددة:'}
                   </span>
-                  <div className="font-mono tabular-nums">
+                  <div className="tabular-nums">
                     <MoneyDisplay amount={estimatedCycleBudget} size="md" variant="neutral" />
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
                   <span>المتاح حالياً بالخزينة الموحدة:</span>
-                  <span className="font-mono tabular-nums font-medium text-slate-700">
-                    {unrestrictedBalance.toLocaleString('ar-EG')} ج.م
+                  <span className="tabular-nums font-medium text-slate-700">
+                    {unrestrictedBalance.toLocaleString('en-US')} ج.م
                   </span>
                 </div>
                 {exceedsGeneralPool && (

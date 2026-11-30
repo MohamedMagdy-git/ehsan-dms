@@ -320,7 +320,7 @@ export function NewCaseModal({ isOpen, onClose }: NewCaseModalProps) {
                   placeholder="2950101..."
                   value={nationalId}
                   onChange={(e) => setNationalId(e.target.value.replace(/\D/g, ''))}
-                  className={`${UNIFIED_INPUT_CLASS} font-mono tabular-nums text-right`}
+                  className={`${UNIFIED_INPUT_CLASS} tabular-nums text-right`}
                 />
               </div>
 
@@ -339,7 +339,7 @@ export function NewCaseModal({ isOpen, onClose }: NewCaseModalProps) {
                     placeholder="01012345678"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="w-full h-full px-3 bg-transparent font-mono tabular-nums text-xs text-slate-900 text-right placeholder:text-slate-400 focus:outline-hidden"
+                    className="w-full h-full px-3 bg-transparent tabular-nums text-xs text-slate-900 text-right placeholder:text-slate-400 focus:outline-hidden"
                   />
                 </div>
               </div>
@@ -559,7 +559,7 @@ export function NewCaseModal({ isOpen, onClose }: NewCaseModalProps) {
                       placeholder="01012345678"
                       value={walletNumber}
                       onChange={(e) => setWalletNumber(normalizeWalletDigits(e.target.value))}
-                      className="w-full h-full px-3 bg-transparent font-mono tabular-nums text-xs text-slate-900 text-right placeholder:text-slate-400 focus:outline-hidden"
+                      className="w-full h-full px-3 bg-transparent tabular-nums text-xs text-slate-900 text-right placeholder:text-slate-400 focus:outline-hidden"
                     />
                   </div>
                 </div>

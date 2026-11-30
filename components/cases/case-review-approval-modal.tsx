@@ -221,7 +221,7 @@ export function CaseReviewApprovalModal({
                 </h3>
                 <p className="text-xs text-slate-500 mt-1 flex items-center gap-1.5 flex-wrap">
                   <span className="font-semibold text-slate-700">{caseItem.primaryName || caseItem.fullName}</span>
-                  <span className="font-mono tabular-nums">({caseItem.code})</span>
+                  <span className="tabular-nums">({caseItem.code})</span>
                   <span>·</span>
                   <span>
                     الباحث: <strong className="text-slate-700">{caseItem.assignedResearcher || 'غير محدد'}</strong>
@@ -324,7 +324,7 @@ export function CaseReviewApprovalModal({
                 <span className="text-xs text-slate-500 font-normal">({caseItem.secondaryName})</span>
               )}
               <span className="text-slate-300" aria-hidden="true">·</span>
-              <span className="font-mono text-xs font-semibold text-slate-500 tabular-nums">
+              <span className="text-xs font-semibold text-slate-500 tabular-nums">
                 {caseItem.code}
               </span>
               <span className={CASE_STATUS_META[normalizeCaseStatus(caseItem.status, caseItem.isVisitOverdue)].badgeClassName}>
@@ -334,7 +334,7 @@ export function CaseReviewApprovalModal({
             <p className="text-xs text-slate-500 flex items-center gap-x-2 gap-y-1 mt-1 flex-wrap">
               <span>الباحث: {caseItem.assignedResearcher || 'غير محدد'}</span>
               <span aria-hidden="true">·</span>
-              <span className="font-mono tabular-nums">
+              <span className="tabular-nums">
                 تاريخ النزول: {caseItem.lastVisitDate || caseItem.registrationDate}
               </span>
               <span aria-hidden="true">·</span>
@@ -446,21 +446,21 @@ export function CaseReviewApprovalModal({
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
                 <div className="p-3 bg-slate-50/80 rounded-xl border border-slate-200/70">
                   <span className="block text-[11px] text-slate-500 font-medium">العجز الشهري</span>
-                  <span className="block text-sm sm:text-base font-bold text-slate-900 font-mono tabular-nums mt-0.5">
-                    {calculatedGap.toLocaleString('ar-EG')} ج.م
+                  <span className="block text-sm sm:text-base font-bold text-slate-900 tabular-nums mt-0.5">
+                    {calculatedGap.toLocaleString('en-US')} ج.م
                   </span>
                 </div>
 
                 <div className="p-3 bg-slate-50/80 rounded-xl border border-slate-200/70">
                   <span className="block text-[11px] text-slate-500 font-medium">أفراد الأسرة</span>
-                  <span className="block text-sm sm:text-base font-bold text-slate-900 font-mono tabular-nums mt-0.5">
+                  <span className="block text-sm sm:text-base font-bold text-slate-900 tabular-nums mt-0.5">
                     {caseItem.householdMembers?.length || 1} أفراد
                   </span>
                 </div>
 
                 <div className="p-3 bg-slate-50/80 rounded-xl border border-slate-200/70">
                   <span className="block text-[11px] text-slate-500 font-medium">الأوراق المرفوعة</span>
-                  <span className="block text-xs sm:text-sm font-bold text-slate-900 font-mono tabular-nums mt-1">
+                  <span className="block text-xs sm:text-sm font-bold text-slate-900 tabular-nums mt-1">
                     {totalAttachments}/4 ({coreDocs.percentage}%)
                   </span>
                 </div>
@@ -479,10 +479,10 @@ export function CaseReviewApprovalModal({
                     </span>
                   </div>
                   <div className="flex items-baseline justify-between mt-0.5">
-                    <span className="text-sm sm:text-base font-bold font-mono tabular-nums text-slate-900">
+                    <span className="text-sm sm:text-base font-bold tabular-nums text-slate-900">
                       {surveyComp.percentage}%
                     </span>
-                    <span className="text-[10px] text-slate-400 font-mono tabular-nums">
+                    <span className="text-[10px] text-slate-400 tabular-nums">
                       {surveyComp.completedFields}/{surveyComp.totalFields} سؤال
                     </span>
                   </div>
@@ -556,13 +556,13 @@ export function CaseReviewApprovalModal({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   <div className="space-y-1">
                     <span className="text-slate-500 block">الرقم القومي:</span>
-                    <span className="font-mono font-bold text-slate-800 tabular-nums">
+                    <span className="font-bold text-slate-800 tabular-nums">
                       {caseItem.nationalId || 'مش متسجل'}
                     </span>
                   </div>
                   <div className="space-y-1">
                     <span className="text-slate-500 block">رقم الموبايل:</span>
-                    <span className="font-mono font-bold text-slate-800 tabular-nums">
+                    <span className="font-bold text-slate-800 tabular-nums">
                       {caseItem.phone || 'مش متسجل'}
                     </span>
                   </div>
@@ -583,7 +583,7 @@ export function CaseReviewApprovalModal({
                   <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs gap-2 flex-wrap">
                     <div className="flex items-center gap-2 text-slate-700 font-medium">
                       <MapPin size={15} className="text-[#005756] shrink-0" />
-                      <span className="font-mono tabular-nums">
+                      <span className="tabular-nums">
                         موقع البيت على الخريطة ({caseItem.gpsLocation.latitude}, {caseItem.gpsLocation.longitude})
                       </span>
                     </div>
@@ -636,7 +636,7 @@ export function CaseReviewApprovalModal({
                           <tr key={member.id || idx} className="hover:bg-slate-50/70">
                             <td className="py-2 px-2.5 font-bold text-slate-900">{member.name || `فرد ${idx + 1}`}</td>
                             <td className="py-2 px-2">{member.relation}</td>
-                            <td className="py-2 px-2 font-mono tabular-nums">{member.age} سنة</td>
+                            <td className="py-2 px-2 tabular-nums">{member.age} سنة</td>
                             <td className="py-2 px-2">{member.educationLevel || '-'}</td>
                             <td className="py-2 px-2">{member.workCapacity || '-'}</td>
                             <td className="py-2 px-2">{member.workStatus || '-'}</td>
@@ -661,8 +661,8 @@ export function CaseReviewApprovalModal({
                     <Wallet size={15} className="text-slate-400" />
                     <span>الدخل والمصاريف الشهرية</span>
                   </span>
-                  <span className="text-xs font-semibold text-slate-700 font-mono tabular-nums">
-                    العجز الشهري: {calculatedGap.toLocaleString('ar-EG')} ج.م
+                  <span className="text-xs font-semibold text-slate-700 tabular-nums">
+                    العجز الشهري: {calculatedGap.toLocaleString('en-US')} ج.م
                   </span>
                 </h3>
 
@@ -672,19 +672,19 @@ export function CaseReviewApprovalModal({
                     <span className="font-bold text-slate-800 block text-[11px]">الدخل الشهري:</span>
                     <div className="flex justify-between text-slate-600">
                       <span>دخل ثابت / معاش تكافل:</span>
-                      <span className="font-bold font-mono tabular-nums text-slate-800">
-                        {(caseItem.financials?.directIncome || 0).toLocaleString('ar-EG')} ج.م
+                      <span className="font-bold tabular-nums text-slate-800">
+                        {(caseItem.financials?.directIncome || 0).toLocaleString('en-US')} ج.م
                       </span>
                     </div>
                     <div className="flex justify-between text-slate-600">
                       <span>شغل يومية غير منتظم:</span>
-                      <span className="font-bold font-mono tabular-nums text-slate-800">
-                        {(caseItem.financials?.indirectIncome || 0).toLocaleString('ar-EG')} ج.م
+                      <span className="font-bold tabular-nums text-slate-800">
+                        {(caseItem.financials?.indirectIncome || 0).toLocaleString('en-US')} ج.م
                       </span>
                     </div>
                     <div className="flex justify-between border-t border-slate-200/80 pt-1.5 font-bold text-slate-900">
                       <span>إجمالي الدخل:</span>
-                      <span className="font-mono tabular-nums">{totalIncome.toLocaleString('ar-EG')} ج.م</span>
+                      <span className="tabular-nums">{totalIncome.toLocaleString('en-US')} ج.م</span>
                     </div>
                   </div>
 
@@ -693,19 +693,19 @@ export function CaseReviewApprovalModal({
                     <span className="font-bold text-slate-800 block text-[11px]">المصروفات الشهرية:</span>
                     <div className="flex justify-between text-slate-600">
                       <span>معيشة وإيجار:</span>
-                      <span className="font-bold font-mono tabular-nums text-slate-800">
-                        {(caseItem.financials?.basicExpenses || 0).toLocaleString('ar-EG')} ج.م
+                      <span className="font-bold tabular-nums text-slate-800">
+                        {(caseItem.financials?.basicExpenses || 0).toLocaleString('en-US')} ج.م
                       </span>
                     </div>
                     <div className="flex justify-between text-slate-600">
                       <span>علاج وأدوية:</span>
-                      <span className="font-bold font-mono tabular-nums text-slate-800">
-                        {(caseItem.financials?.medicalExpenses || 0).toLocaleString('ar-EG')} ج.م
+                      <span className="font-bold tabular-nums text-slate-800">
+                        {(caseItem.financials?.medicalExpenses || 0).toLocaleString('en-US')} ج.م
                       </span>
                     </div>
                     <div className="flex justify-between border-t border-slate-200/80 pt-1.5 font-bold text-slate-900">
                       <span>إجمالي المصاريف:</span>
-                      <span className="font-mono tabular-nums">{totalExpenses.toLocaleString('ar-EG')} ج.م</span>
+                      <span className="tabular-nums">{totalExpenses.toLocaleString('en-US')} ج.م</span>
                     </div>
                   </div>
                 </div>

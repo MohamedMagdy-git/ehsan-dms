@@ -278,7 +278,7 @@ export function DonationsView({ onOpenNewDonation }: DonationsViewProps) {
                     <div className="font-semibold text-slate-900 text-sm truncate">
                       {d.donorName}
                     </div>
-                    <div className="flex items-center gap-1.5 flex-wrap text-[11px] font-mono tabular-nums text-slate-500 mt-0.5">
+                    <div className="flex items-center gap-1.5 flex-wrap text-[11px] tabular-nums text-slate-500 mt-0.5">
                       <span>{d.donorReference}</span>
                       {d.manualReceiptNo && (
                         <>
@@ -300,7 +300,7 @@ export function DonationsView({ onOpenNewDonation }: DonationsViewProps) {
                     <span aria-hidden="true" className="text-slate-300">
                       ·
                     </span>
-                    <span className="font-mono tabular-nums text-slate-500 shrink-0">
+                    <span className="tabular-nums text-slate-500 shrink-0">
                       {d.receivedDate}
                     </span>
                   </div>
@@ -380,7 +380,7 @@ export function DonationsView({ onOpenNewDonation }: DonationsViewProps) {
                     {/* Donor & Receipt Metadata */}
                     <td className="py-3.5 px-4">
                       <div className="font-semibold text-slate-900">{d.donorName}</div>
-                      <div className="flex items-center gap-1.5 flex-wrap text-[11px] font-mono tabular-nums text-slate-500 mt-0.5">
+                      <div className="flex items-center gap-1.5 flex-wrap text-[11px] tabular-nums text-slate-500 mt-0.5">
                         <span>{d.donorReference}</span>
                         {d.manualReceiptNo && (
                           <>
@@ -404,7 +404,7 @@ export function DonationsView({ onOpenNewDonation }: DonationsViewProps) {
                     </td>
 
                     {/* Date */}
-                    <td className="py-3.5 px-3 font-mono tabular-nums text-slate-600">
+                    <td className="py-3.5 px-3 tabular-nums text-slate-600">
                       {d.receivedDate}
                     </td>
 

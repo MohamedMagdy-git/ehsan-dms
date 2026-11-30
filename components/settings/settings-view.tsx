@@ -591,7 +591,7 @@ export function SettingsView() {
                       — هتستمر التبرعات المخصصة بالاسم لحد تحديث الزيارة الميدانية.
                     </>
                   ) : (
-                    `تُطبّق حدود الصرف (${minFloor.toLocaleString('ar-EG')} – ${maxCap.toLocaleString('ar-EG')} ج.م) على الصندوق العام فقط دون التأثير على التبرعات المقيدة.`
+                    `تُطبّق حدود الصرف (${minFloor.toLocaleString('en-US')} – ${maxCap.toLocaleString('en-US')} ج.م) على الصندوق العام فقط دون التأثير على التبرعات المقيدة.`
                   )}
                 </p>
               </div>
@@ -823,7 +823,7 @@ export function SettingsView() {
               <div>
                 <span className="text-xs text-slate-500 font-medium">متوسط التكلفة التقديرية</span>
                 <div className="text-xl font-bold tabular-nums text-slate-900 mt-1">
-                  {avgDiseaseCost.toLocaleString('ar-EG')} ج.م
+                  {avgDiseaseCost.toLocaleString('en-US')} ج.م
                 </div>
                 <p className="text-[11px] text-slate-400 mt-0.5">تُملأ تلقائياً مع قابلية التعديل</p>
               </div>
@@ -857,8 +857,8 @@ export function SettingsView() {
                       <td className="py-3.5 px-5 font-semibold text-slate-900 whitespace-nowrap">
                         {d.name}
                       </td>
-                      <td className="py-3.5 px-4 font-bold font-mono tabular-nums text-[#005756] whitespace-nowrap">
-                        {d.defaultMonthlyCost.toLocaleString('ar-EG')} ج.م / شهر
+                      <td className="py-3.5 px-4 font-bold tabular-nums text-[#005756] whitespace-nowrap">
+                        {d.defaultMonthlyCost.toLocaleString('en-US')} ج.م / شهر
                       </td>
                       <td className="py-3.5 px-4 whitespace-nowrap">
                         <button

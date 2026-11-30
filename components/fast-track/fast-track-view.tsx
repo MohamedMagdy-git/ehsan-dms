@@ -114,7 +114,7 @@ function matchCaseToFund(c: BeneficiaryCase, categoryId: string, categoryName: s
   if (categoryId === 'sharia-03' || normName.includes('صحية') || normName.includes('دواء') || normName.includes('مرض')) {
     if (c.vulnerability?.hasChronicIllness || (c.financials?.medicalExpenses ?? 0) >= 300) {
       const illness = c.vulnerability?.chronicIllnessDetails || 'مرض مزمن يحتاج رعاية وعلاج';
-      const cost = c.financials?.medicalExpenses ? `تكلفة أدوية: ${c.financials.medicalExpenses.toLocaleString('ar-EG')} ج.م` : '';
+      const cost = c.financials?.medicalExpenses ? `تكلفة أدوية: ${c.financials.medicalExpenses.toLocaleString('en-US')} ج.م` : '';
       return { matches: true, reason: `${illness} ${cost ? `(${cost})` : ''}` };
     }
   }
@@ -130,7 +130,7 @@ function matchCaseToFund(c: BeneficiaryCase, categoryId: string, categoryName: s
   // 3. Debt relief / Ghaaremeen (سداد ديون / غارمين)
   if (categoryId === 'sharia-05' || normName.includes('ديون') || normName.includes('غارمين')) {
     if ((c.financials?.netFinancialGap ?? 0) >= 1500 || c.notes?.includes('دين') || c.notes?.includes('إيجار')) {
-      return { matches: true, reason: `فجوة تمويلية مرتفعة (${c.financials?.netFinancialGap.toLocaleString('ar-EG')} ج.م) والتزامات متراكمة` };
+      return { matches: true, reason: `فجوة تمويلية مرتفعة (${c.financials?.netFinancialGap.toLocaleString('en-US')} ج.م) والتزامات متراكمة` };
     }
   }
 
@@ -161,7 +161,7 @@ function matchCaseToFund(c: BeneficiaryCase, categoryId: string, categoryName: s
 
   // General fallback: if net financial gap > 0 and eligible
   if ((canonical === 'approved' || canonical === 'needs_update') && (c.financials?.netFinancialGap ?? 0) > 0) {
-    return { matches: true, reason: `استحقاق عام لسد الفجوة (${c.financials?.netFinancialGap.toLocaleString('ar-EG')} ج.م)` };
+    return { matches: true, reason: `استحقاق عام لسد الفجوة (${c.financials?.netFinancialGap.toLocaleString('en-US')} ج.م)` };
   }
 
   return { matches: false, reason: '' };
@@ -388,7 +388,7 @@ export function FastTrackView() {
 
     if (orderAmount > activeFundBalance) {
       setOrderFormError(
-        `المبلغ المطلوب (${orderAmount.toLocaleString('ar-EG')} ج.م) يتجاوز الرصيد المتاح حالياً في الصندوق (${activeFundBalance.toLocaleString('ar-EG')} ج.م)`
+        `المبلغ المطلوب (${orderAmount.toLocaleString('en-US')} ج.م) يتجاوز الرصيد المتاح حالياً في الصندوق (${activeFundBalance.toLocaleString('en-US')} ج.م)`
       );
       return;
     }
@@ -539,11 +539,11 @@ export function FastTrackView() {
             <HeartHandshake className="w-4 h-4 text-indigo-600" />
           </div>
           <div className="text-xl lg:text-2xl font-black text-slate-900">
-            {summaryStats.purposeInbound.toLocaleString('ar-EG')}{' '}
+            {summaryStats.purposeInbound.toLocaleString('en-US')}{' '}
             <span className="text-xs font-medium text-slate-500">ج.م</span>
           </div>
           <div className="text-[11px] text-indigo-700 font-medium mt-1">
-            المتبقي للترشيح: {summaryStats.purposeAvailable.toLocaleString('ar-EG')} ج.م
+            المتبقي للترشيح: {summaryStats.purposeAvailable.toLocaleString('en-US')} ج.م
           </div>
         </div>
 
@@ -554,7 +554,7 @@ export function FastTrackView() {
             <Lock className="w-4 h-4 text-amber-600" />
           </div>
           <div className="text-xl lg:text-2xl font-black text-slate-900">
-            {summaryStats.caseInbound.toLocaleString('ar-EG')}{' '}
+            {summaryStats.caseInbound.toLocaleString('en-US')}{' '}
             <span className="text-xs font-medium text-slate-500">ج.م</span>
           </div>
           <div className="text-[11px] text-amber-800 font-medium mt-1">
@@ -569,11 +569,11 @@ export function FastTrackView() {
             <DollarSign className="w-4 h-4 text-teal-600" />
           </div>
           <div className="text-xl lg:text-2xl font-black text-emerald-700">
-            {summaryStats.totalInbound.toLocaleString('ar-EG')}{' '}
+            {summaryStats.totalInbound.toLocaleString('en-US')}{' '}
             <span className="text-xs font-medium text-emerald-600">ج.م</span>
           </div>
           <div className="text-[11px] text-emerald-800 font-medium mt-1">
-            مطابق 100% للتبرعات (منصرف: {summaryStats.totalDisbursed.toLocaleString('ar-EG')} ج.م)
+            مطابق 100% للتبرعات (منصرف: {summaryStats.totalDisbursed.toLocaleString('en-US')} ج.م)
           </div>
         </div>
 
@@ -656,16 +656,16 @@ export function FastTrackView() {
                       <div className="pt-3 border-t border-slate-100 w-full space-y-1.5 text-xs">
                         <div className="flex justify-between items-center text-slate-500">
                           <span>إجمالي الوارد:</span>
-                          <span className="font-semibold text-slate-700">{bal.inbound.toLocaleString('ar-EG')} ج.م</span>
+                          <span className="font-semibold text-slate-700">{bal.inbound.toLocaleString('en-US')} ج.م</span>
                         </div>
                         <div className="flex justify-between items-center text-slate-500">
                           <span>المنصرف فورياً:</span>
-                          <span className="font-semibold text-rose-600">{bal.disbursed.toLocaleString('ar-EG')} ج.م</span>
+                          <span className="font-semibold text-rose-600">{bal.disbursed.toLocaleString('en-US')} ج.م</span>
                         </div>
                         <div className="flex justify-between items-center font-bold pt-1 border-t border-slate-100">
                           <span className="text-slate-800">الرصيد المتاح:</span>
                           <span className="text-emerald-700 font-extrabold text-sm">
-                            {bal.available.toLocaleString('ar-EG')} ج.م
+                            {bal.available.toLocaleString('en-US')} ج.م
                           </span>
                         </div>
 
@@ -725,7 +725,7 @@ export function FastTrackView() {
                 </div>
 
                 <div className="px-3 py-2 bg-emerald-50 border border-emerald-200 rounded-lg text-xs font-bold text-emerald-800 shrink-0">
-                  المتاح للصرف: {activeFundBalance.toLocaleString('ar-EG')} ج.م
+                  المتاح للصرف: {activeFundBalance.toLocaleString('en-US')} ج.م
                 </div>
               </div>
             </div>
@@ -764,7 +764,7 @@ export function FastTrackView() {
                         ];
                       return (
                       <tr key={caseItem.id} className="hover:bg-teal-50/30 transition-colors">
-                        <td className="py-3 px-4 font-mono font-bold text-teal-800">
+                        <td className="py-3 px-4 tabular-nums font-bold text-teal-800">
                           {caseItem.code}
                         </td>
                         <td className="py-3 px-4">
@@ -798,10 +798,10 @@ export function FastTrackView() {
                           </span>
                         </td>
                         <td className="py-3 px-4 font-bold text-rose-700">
-                          {caseItem.financials?.netFinancialGap.toLocaleString('ar-EG')} ج.م
+                          {caseItem.financials?.netFinancialGap.toLocaleString('en-US')} ج.م
                         </td>
                         <td className="py-3 px-4 text-slate-600 font-medium">
-                          {(caseItem.historicalAssistanceTotal ?? 0).toLocaleString('ar-EG')} ج.م
+                          {(caseItem.historicalAssistanceTotal ?? 0).toLocaleString('en-US')} ج.م
                         </td>
                         <td className="py-3 px-4 text-center">
                           <button
@@ -872,12 +872,12 @@ export function FastTrackView() {
                     {/* Header Row: Voucher Code & Amount */}
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <div className="font-mono font-bold text-teal-800 text-sm">{order.voucherCode}</div>
+                        <div className="tabular-nums font-bold text-teal-800 text-sm">{order.voucherCode}</div>
                         <div className="text-xs font-semibold text-slate-900 mt-0.5">{order.beneficiaryPrimaryName}</div>
                       </div>
-                      <div className="text-left font-mono">
+                      <div className="text-left tabular-nums">
                         <span className="font-black text-slate-900 text-sm">
-                          {order.amount.toLocaleString('ar-EG')} ج.م
+                          {order.amount.toLocaleString('en-US')} ج.م
                         </span>
                         <span className="block text-[10px] text-teal-800 font-sans font-medium">{order.shariaCategoryName}</span>
                       </div>
@@ -986,7 +986,7 @@ export function FastTrackView() {
                     return (
                       <tr key={order.id} className={`transition-colors ${isOverdue ? 'bg-rose-50/40 hover:bg-rose-50/70' : 'hover:bg-slate-50/70'}`}>
                         <td className="py-3 px-4">
-                          <div className="font-mono font-bold text-teal-800">{order.voucherCode}</div>
+                          <div className="tabular-nums font-bold text-teal-800">{order.voucherCode}</div>
                           {order.isRestrictedCaseOrder && (
                             <div className="flex items-center gap-1 mt-1 flex-wrap">
                               <span className="inline-flex items-center gap-1 text-[10px] bg-amber-50 text-amber-900 border border-amber-200 px-1.5 py-0.5 rounded font-bold">
@@ -994,7 +994,7 @@ export function FastTrackView() {
                                 تبرع مقيد لحالة
                               </span>
                               {order.manualReceiptNo && (
-                                <span className="text-[10px] text-teal-800 bg-teal-50 px-1 py-0.2 rounded font-mono font-bold border border-teal-200">
+                                <span className="text-[10px] text-teal-800 bg-teal-50 px-1 py-0.2 rounded tabular-nums font-bold border border-teal-200">
                                   سند: {order.manualReceiptNo}
                                 </span>
                               )}
@@ -1045,7 +1045,7 @@ export function FastTrackView() {
                           {order.shariaCategoryName}
                         </td>
                         <td className="py-3 px-4 font-black text-slate-900 text-sm">
-                          {order.amount.toLocaleString('ar-EG')}{' '}
+                          {order.amount.toLocaleString('en-US')}{' '}
                           <span className="text-xs font-normal text-slate-500">ج.م</span>
                         </td>
                         <td className="py-3 px-4 text-slate-700 font-medium">
@@ -1060,7 +1060,7 @@ export function FastTrackView() {
                               </span>
                               <div className="flex items-center gap-1 flex-wrap text-[10px]">
                                 {order.deliveryReceiptNo && (
-                                  <span className="font-mono bg-emerald-50 text-emerald-900 border border-emerald-200 px-1.5 py-0.2 rounded font-bold">
+                                  <span className="tabular-nums bg-emerald-50 text-emerald-900 border border-emerald-200 px-1.5 py-0.2 rounded font-bold">
                                     سند: {order.deliveryReceiptNo}
                                   </span>
                                 )}
@@ -1159,7 +1159,7 @@ export function FastTrackView() {
               <div>
                 <h3 className="text-lg font-bold text-slate-800">إصدار أمر صرف فوري عاجل</h3>
                 <p className="text-xs text-slate-500 mt-1">
-                  خصم فوري من {activeFund.name} (الرصيد المتاح: {activeFundBalance.toLocaleString('ar-EG')} ج.م)
+                  خصم فوري من {activeFund.name} (الرصيد المتاح: {activeFundBalance.toLocaleString('en-US')} ج.م)
                 </p>
               </div>
               <button
@@ -1185,7 +1185,7 @@ export function FastTrackView() {
                       </span>
                     )}
                   </span>
-                  <span className="font-mono text-xs font-bold text-slate-700 bg-white border border-slate-200 px-2 py-0.5 rounded-md">
+                  <span className="tabular-nums text-xs font-bold text-slate-700 bg-white border border-slate-200 px-2 py-0.5 rounded-md">
                     {orderModalCase.code}
                   </span>
                 </div>
@@ -1196,7 +1196,7 @@ export function FastTrackView() {
                     العنوان: {orderModalCase.governorate} - {orderModalCase.district}
                   </div>
                   <div className="font-bold text-rose-700">
-                    عجز الحالة الشهري: {orderModalCase.financials?.netFinancialGap.toLocaleString('ar-EG')} ج.م
+                    عجز الحالة الشهري: {orderModalCase.financials?.netFinancialGap.toLocaleString('en-US')} ج.م
                   </div>
                 </div>
               </div>
@@ -1206,7 +1206,7 @@ export function FastTrackView() {
                 <div className="flex justify-between items-center">
                   <label className="font-bold text-slate-700">مبلغ الإعانة الفورية المطلوب (ج.م):</label>
                   <span className="text-[11px] text-slate-500 font-medium">
-                    الحد الأقصى المتاح: {activeFundBalance.toLocaleString('ar-EG')} ج.م
+                    الحد الأقصى المتاح: {activeFundBalance.toLocaleString('en-US')} ج.م
                   </span>
                 </div>
                 <div className="relative">
@@ -1386,15 +1386,15 @@ export function FastTrackView() {
                       </span>
                     )}
                   </span>
-                  <span className="font-mono text-xs font-bold text-slate-700 bg-white border border-slate-200 px-2 py-0.5 rounded-md">
+                  <span className="tabular-nums text-xs font-bold text-slate-700 bg-white border border-slate-200 px-2 py-0.5 rounded-md">
                     {fulfillmentOrder.voucherCode}
                   </span>
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-slate-600 text-[11px] pt-1 border-t border-slate-200">
-                  <div>المبلغ المعتمد: <strong className="text-slate-900 font-mono text-xs">{fulfillmentOrder.amount.toLocaleString('ar-EG')} ج.م</strong></div>
+                  <div>المبلغ المعتمد: <strong className="text-slate-900 tabular-nums text-xs">{fulfillmentOrder.amount.toLocaleString('en-US')} ج.م</strong></div>
                   <div>المصرف: <strong className="text-slate-900">{fulfillmentOrder.shariaCategoryName}</strong></div>
                   <div>الباحث المكلف: <strong className="text-slate-900">{fulfillmentOrder.assignedResearcher}</strong></div>
-                  <div>تاريخ الإصدار: <span className="font-mono text-slate-900">{fulfillmentOrder.issuedDate}</span></div>
+                  <div>تاريخ الإصدار: <span className="tabular-nums text-slate-900">{fulfillmentOrder.issuedDate}</span></div>
                 </div>
               </div>
 
@@ -1415,7 +1415,7 @@ export function FastTrackView() {
                   value={deliveryReceiptNo}
                   onChange={(e) => setDeliveryReceiptNo(e.target.value)}
                   placeholder="مثال: إيصال استلام ص-304 / سند تسليم يدوي رقم 892"
-                  className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-mono focus:ring-2 focus:ring-[#005756]/15 focus:border-[#005756] focus:outline-hidden text-slate-900 transition-colors"
+                  className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs tabular-nums focus:ring-2 focus:ring-[#005756]/15 focus:border-[#005756] focus:outline-hidden text-slate-900 transition-colors"
                 />
                 <p className="text-[11px] text-slate-500">
                   رقم إيصال الاستلام الموقّع والمبصوم من المستحق في الميدان لتسهيل المطابقة أثناء المراجعة.

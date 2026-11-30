@@ -298,7 +298,7 @@ export function ReportsView() {
             </div>
             <div className="mt-1 flex items-baseline gap-1.5">
               <div className="text-xl font-black text-slate-900 tabular-nums">
-                {totalCustodyAmount.toLocaleString('ar-EG')}
+                {totalCustodyAmount.toLocaleString('en-US')}
               </div>
               <span className="text-xs font-bold text-slate-500">ج.م</span>
             </div>
@@ -358,7 +358,7 @@ export function ReportsView() {
                     return (
                       <tr key={item.id} className="hover:bg-slate-50/60 transition-colors">
                         {/* 1. مسلسل */}
-                        <td className="py-3 px-3 text-center text-slate-400 font-mono font-bold">
+                        <td className="py-3 px-3 text-center text-slate-400 tabular-nums font-bold">
                           {idx + 1}
                         </td>
 
@@ -366,7 +366,7 @@ export function ReportsView() {
                         <td className="py-3 px-4 whitespace-nowrap">
                           <div className="font-bold text-slate-900">{displayName}</div>
                           <div className="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5">
-                            <span className="font-mono font-semibold text-slate-700">{item.caseCode}</span>
+                            <span className="tabular-nums font-semibold text-slate-700">{item.caseCode}</span>
                             <span>·</span>
                             <span>الباحث: {caseObj?.assignedResearcher || 'غير محدد'}</span>
                           </div>
@@ -375,8 +375,8 @@ export function ReportsView() {
                         {/* 3. المبلغ المقرر صرفه */}
                         <td className="py-3 px-4 whitespace-nowrap">
                           <div className="flex flex-col items-start gap-1.5">
-                            <div className="font-mono font-bold text-sm text-[#005756]">
-                              {item.approvedAmount.toLocaleString('ar-EG')} ج.م
+                            <div className="tabular-nums font-bold text-sm text-[#005756]">
+                              {item.approvedAmount.toLocaleString('en-US')} ج.م
                             </div>
                             {proof ? (
                               <button
@@ -472,16 +472,16 @@ export function ReportsView() {
                       <div className="min-w-0">
                         <div className="font-bold text-sm text-slate-900">{displayName}</div>
                         <div className="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5 flex-wrap">
-                          <span className="font-mono text-slate-400 font-semibold">#{idx + 1}</span>
+                          <span className="tabular-nums text-slate-400 font-semibold">#{idx + 1}</span>
                           <span>·</span>
-                          <span className="font-mono font-semibold text-teal-800">{item.caseCode}</span>
+                          <span className="tabular-nums font-semibold text-teal-800">{item.caseCode}</span>
                           <span>·</span>
                           <span>الباحث: {caseObj?.assignedResearcher || 'غير محدد'}</span>
                         </div>
                       </div>
                       <div className="flex flex-col items-end gap-1.5 shrink-0">
                         <div className="font-bold text-sm text-[#005756]">
-                          <span className="font-mono tabular-nums font-black">{item.approvedAmount.toLocaleString('ar-EG')}</span>
+                          <span className="tabular-nums font-black">{item.approvedAmount.toLocaleString('en-US')}</span>
                           <span className="text-xs mr-0.5"> ج.م</span>
                         </div>
                         {proof ? (

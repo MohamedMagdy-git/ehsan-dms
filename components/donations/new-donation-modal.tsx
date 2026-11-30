@@ -161,7 +161,7 @@ export function NewDonationModal({ isOpen, onClose }: NewDonationModalProps) {
                 required
                 value={receivedDate}
                 onChange={(e) => setReceivedDate(e.target.value)}
-                className={`${inputClass} font-mono tabular-nums`}
+                className={`${inputClass} tabular-nums`}
               />
             </div>
 
@@ -194,7 +194,7 @@ export function NewDonationModal({ isOpen, onClose }: NewDonationModalProps) {
                 value={manualReceiptNo}
                 onChange={(e) => setManualReceiptNo(e.target.value)}
                 placeholder="مثال: دفتر تضامن ج/22 - إيصال رقم 10459"
-                className={`${inputClass} font-mono tabular-nums`}
+                className={`${inputClass} tabular-nums`}
               />
             </div>
 

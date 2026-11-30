@@ -200,7 +200,7 @@ function FieldResearchTaskCard({
                   {primaryCategoryTag}
                 </span>
               )}
-              <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200/80 font-mono text-[11px] font-medium tabular-nums shrink-0">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200/80 text-[11px] font-medium tabular-nums shrink-0">
                 {c.code}
               </span>
             </div>
@@ -212,8 +212,8 @@ function FieldResearchTaskCard({
           <div className="flex items-center gap-2 min-w-0">
             <Wallet size={14} className="text-slate-400 shrink-0" />
             <span className="text-slate-500">الاحتياج التقديري:</span>
-            <strong className="text-sm font-bold text-slate-900 font-mono tabular-nums">
-              {estimatedNeed.toLocaleString('ar-EG')} ج.م
+            <strong className="text-sm font-bold text-slate-900 tabular-nums">
+              {estimatedNeed.toLocaleString('en-US')} ج.م
             </strong>
           </div>
 
@@ -282,7 +282,7 @@ function FieldResearchTaskCard({
             ·
           </span>
 
-          <span className="inline-flex items-center gap-1.5 font-mono tabular-nums">
+          <span className="inline-flex items-center gap-1.5 tabular-nums">
             <Calendar size={13} className="text-slate-400 shrink-0" />
             {variant === 'overdue' && c.lastVisitDate ? (
               <span>آخر نزول: {c.lastVisitDate}</span>
@@ -801,7 +801,7 @@ export function ResearchView() {
                     <div className="flex items-center flex-wrap gap-1.5">
                       <span className="font-bold text-slate-900 text-sm">{v.caseName}</span>
                       <span className="text-slate-300" aria-hidden="true">·</span>
-                      <span className="font-mono text-xs text-slate-500 tabular-nums">
+                      <span className="text-xs text-slate-500 tabular-nums">
                         {v.caseCode}
                       </span>
                       <span className="text-slate-300" aria-hidden="true">·</span>
@@ -822,7 +822,7 @@ export function ResearchView() {
                       )}
                     </div>
 
-                    <div className="flex items-center flex-wrap gap-2 text-xs font-mono tabular-nums text-slate-500 shrink-0">
+                    <div className="flex items-center flex-wrap gap-2 text-xs tabular-nums text-slate-500 shrink-0">
                       <span>تاريخ النزول: {v.visitDate}</span>
                       <span className="text-slate-300" aria-hidden="true">·</span>
                       <span>النزول الجاي: {v.scheduledNextDate}</span>
@@ -928,7 +928,7 @@ export function ResearchView() {
                     required
                     value={visitDate}
                     onChange={(e) => setVisitDate(e.target.value)}
-                    className="w-full p-2.5 border border-slate-200 rounded-lg font-mono tabular-nums text-xs text-slate-800 focus:outline-hidden focus:border-[#005756] focus:ring-2 focus:ring-[#005756]/15"
+                    className="w-full p-2.5 border border-slate-200 rounded-lg tabular-nums text-xs text-slate-800 focus:outline-hidden focus:border-[#005756] focus:ring-2 focus:ring-[#005756]/15"
                   />
                 </div>
 

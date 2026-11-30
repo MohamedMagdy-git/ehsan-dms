@@ -682,7 +682,7 @@ export function CaseStudyModal() {
     }
     setLastSavedTime(
       d.savedAt
-        ? new Date(d.savedAt).toLocaleTimeString('ar-EG', {
+        ? new Date(d.savedAt).toLocaleTimeString('ar-EG-u-nu-latn', {
             hour: '2-digit',
             minute: '2-digit',
           })
@@ -785,7 +785,7 @@ export function CaseStudyModal() {
       const key = getDraftStorageKey(surveyTargetCaseId);
       localStorage.setItem(key, JSON.stringify(buildDraftPayload()));
       setLastSavedTime(
-        new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })
+        new Date().toLocaleTimeString('ar-EG-u-nu-latn', { hour: '2-digit', minute: '2-digit' })
       );
     } catch {
       // ignore storage quota errors
@@ -1289,7 +1289,7 @@ export function CaseStudyModal() {
               <span className="text-slate-700">
                 سؤال {currentQuestion} من {totalQuestions}
               </span>
-              <span className="text-[#005756] font-mono bg-slate-50 px-2 py-0.5 rounded-md border border-slate-200">
+              <span className="text-[#005756] tabular-nums bg-slate-50 px-2 py-0.5 rounded-md border border-slate-200">
                 {completionPercentage}%
               </span>
             </div>

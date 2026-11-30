@@ -65,7 +65,7 @@ function formatDraftTimeAgo(timestamp: number | string): string {
   if (diffHours < 24) {
     return `منذ ${diffHours} ساعة`;
   }
-  return new Date(timeNum).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' });
+  return new Date(timeNum).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'short' });
 }
 
 // SpeechRecognition type polyfill for Web Speech API
@@ -352,7 +352,7 @@ export function MobileFieldSurveyModal() {
     if (detectedDraft.currentStep !== undefined) setCurrentStep(detectedDraft.currentStep as any);
 
     setLastSavedTimestamp(
-      new Date(detectedDraft.lastSaved).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })
+      new Date(detectedDraft.lastSaved).toLocaleTimeString('ar-EG-u-nu-latn', { hour: '2-digit', minute: '2-digit' })
     );
     setDetectedDraft(null);
   };
@@ -742,7 +742,7 @@ export function MobileFieldSurveyModal() {
       try {
         await saveSurveyDraft(draftPayload);
         setLastSavedTimestamp(
-          new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })
+          new Date().toLocaleTimeString('ar-EG-u-nu-latn', { hour: '2-digit', minute: '2-digit' })
         );
       } catch (err) {
         console.warn('Failed to auto-save draft to IndexedDB:', err);
@@ -1359,20 +1359,20 @@ export function MobileFieldSurveyModal() {
               </div>
               <div className="flex items-center justify-between border-b border-slate-200/80 pb-2">
                 <span className="text-slate-500 font-semibold">كود الملف:</span>
-                <span className="font-mono font-bold text-teal-800 bg-teal-50 border border-teal-200/60 px-2.5 py-0.5 rounded-lg">
+                <span className="tabular-nums font-bold text-teal-800 bg-teal-50 border border-teal-200/60 px-2.5 py-0.5 rounded-lg">
                   {submittedCaseSummary.code}
                 </span>
               </div>
               <div className="flex items-center justify-between border-b border-slate-200/80 pb-2">
                 <span className="text-slate-500 font-semibold">تاريخ الزيارة الميدانية:</span>
-                <span className="font-mono font-bold text-slate-800">{visitDate}</span>
+                <span className="tabular-nums font-bold text-slate-800">{visitDate}</span>
               </div>
               <div className="flex items-center justify-between bg-emerald-50/70 p-2.5 rounded-xl border border-emerald-200/80">
                 <span className="text-emerald-900 font-bold flex items-center gap-1.5">
                   <ShieldCheck size={15} className="text-emerald-700" />
                   <span>تمديد الصلاحية الرقابية:</span>
                 </span>
-                <span className="font-mono font-bold text-emerald-800">
+                <span className="tabular-nums font-bold text-emerald-800">
                   تاريخ المراجعة (+6 أشهر): {submittedCaseSummary.nextDueDate}
                 </span>
               </div>
@@ -1386,7 +1386,7 @@ export function MobileFieldSurveyModal() {
                 <span className="w-2.5 h-2.5 rounded-full bg-teal-600 animate-pulse shrink-0" />
                 <span>تم توثيق الزيارة بنجاح وتحديث الصلاحية لـ 6 أشهر.. سيتم التحويل تلقائياً إلى إدارة الحالات خلال {countdown} ثانية</span>
               </span>
-              <span className="font-mono font-bold text-teal-800 shrink-0 mr-2 bg-teal-100 px-2 py-0.5 rounded-md">{countdown}s</span>
+              <span className="tabular-nums font-bold text-teal-800 shrink-0 mr-2 bg-teal-100 px-2 py-0.5 rounded-md">{countdown}s</span>
             </div>
             <div className="w-full bg-slate-200/80 h-2.5 rounded-full overflow-hidden">
               <div
@@ -1451,7 +1451,7 @@ export function MobileFieldSurveyModal() {
         <div className="flex items-center gap-2.5 shrink-0">
           <div className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1">
             <span className="text-[10px] text-slate-500 font-medium">خطوة</span>
-            <span className="font-mono text-xs text-[#005756]">{currentStep}/4</span>
+            <span className="tabular-nums text-xs text-[#005756]">{currentStep}/4</span>
           </div>
 
           <button
@@ -1751,7 +1751,7 @@ export function MobileFieldSurveyModal() {
                     placeholder="2901020010..."
                     value={nationalId}
                     onChange={(e) => setNationalId(e.target.value)}
-                    className="w-full p-2.5 bg-white border border-slate-200 rounded-lg shadow-sm font-mono text-xs text-slate-800 placeholder:text-slate-400 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 focus:outline-none transition-colors"
+                    className="w-full p-2.5 bg-white border border-slate-200 rounded-lg shadow-sm tabular-nums text-xs text-slate-800 placeholder:text-slate-400 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 focus:outline-none transition-colors"
                   />
                 </div>
 
@@ -1763,7 +1763,7 @@ export function MobileFieldSurveyModal() {
                       placeholder="01012345678"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      className="w-full p-2.5 pl-8 bg-white border border-slate-200 rounded-lg shadow-sm font-mono text-xs text-slate-800 placeholder:text-slate-400 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 focus:outline-none transition-colors"
+                      className="w-full p-2.5 pl-8 bg-white border border-slate-200 rounded-lg shadow-sm tabular-nums text-xs text-slate-800 placeholder:text-slate-400 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 focus:outline-none transition-colors"
                     />
                     <Phone size={14} className="absolute left-2.5 top-3 text-slate-400" />
                   </div>
@@ -1870,7 +1870,7 @@ export function MobileFieldSurveyModal() {
                 {gpsData ? (
                   <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px]">
                     <div>
-                      <strong className="block text-emerald-900 font-mono">
+                      <strong className="block text-emerald-900 tabular-nums">
                         {gpsData.latitude}, {gpsData.longitude}
                       </strong>
                       <span className="text-emerald-700">
@@ -2301,7 +2301,7 @@ export function MobileFieldSurveyModal() {
                         min="0"
                         value={medicalExpenses}
                         onChange={(e) => setMedicalExpenses(Number(e.target.value) || 0)}
-                        className="w-full p-2 bg-white border border-slate-200 rounded-lg shadow-sm font-mono text-xs text-slate-800 placeholder:text-slate-400 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 focus:outline-none transition-colors"
+                        className="w-full p-2 bg-white border border-slate-200 rounded-lg shadow-sm tabular-nums text-xs text-slate-800 placeholder:text-slate-400 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 focus:outline-none transition-colors"
                       />
                     </div>
                   </div>
@@ -2371,7 +2371,7 @@ export function MobileFieldSurveyModal() {
                       min="0"
                       value={directIncome}
                       onChange={(e) => setDirectIncome(Number(e.target.value) || 0)}
-                      className="w-full p-2 bg-white border border-slate-200 rounded-lg shadow-sm font-mono text-xs text-slate-800 placeholder:text-slate-400 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 focus:outline-none transition-colors"
+                      className="w-full p-2 bg-white border border-slate-200 rounded-lg shadow-sm tabular-nums text-xs text-slate-800 placeholder:text-slate-400 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 focus:outline-none transition-colors"
                     />
                   </div>
 
@@ -2384,7 +2384,7 @@ export function MobileFieldSurveyModal() {
                       min="0"
                       value={indirectIncome}
                       onChange={(e) => setIndirectIncome(Number(e.target.value) || 0)}
-                      className="w-full p-2 bg-white border border-slate-200 rounded-lg shadow-sm font-mono text-xs text-slate-800 placeholder:text-slate-400 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 focus:outline-none transition-colors"
+                      className="w-full p-2 bg-white border border-slate-200 rounded-lg shadow-sm tabular-nums text-xs text-slate-800 placeholder:text-slate-400 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 focus:outline-none transition-colors"
                     />
                   </div>
 
@@ -2397,7 +2397,7 @@ export function MobileFieldSurveyModal() {
                       min="0"
                       value={basicExpenses}
                       onChange={(e) => setBasicExpenses(Number(e.target.value) || 0)}
-                      className="w-full p-2 bg-white border border-slate-200 rounded-lg shadow-sm font-mono text-xs text-slate-800 placeholder:text-slate-400 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 focus:outline-none transition-colors"
+                      className="w-full p-2 bg-white border border-slate-200 rounded-lg shadow-sm tabular-nums text-xs text-slate-800 placeholder:text-slate-400 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 focus:outline-none transition-colors"
                     />
                   </div>
                 </div>
@@ -2429,7 +2429,7 @@ export function MobileFieldSurveyModal() {
                 <div className="p-3.5 bg-white border border-slate-200 text-slate-800 rounded-xl flex items-center justify-between">
                   <div>
                     <span className="text-[11px] text-slate-500 block">العجز الشهري الصافي المحتسب:</span>
-                    <strong className="text-base font-mono text-[#005756]" suppressHydrationWarning>
+                    <strong className="text-base tabular-nums text-[#005756]" suppressHydrationWarning>
                       {netFinancialGap.toLocaleString('en-US')} ج.م / شهرياً
                     </strong>
                   </div>
@@ -2532,7 +2532,7 @@ export function MobileFieldSurveyModal() {
                             placeholder="السن"
                             value={m.age}
                             onChange={(e) => handleUpdateMember(m.id, 'age', Number(e.target.value))}
-                            className="w-full p-2 bg-white border border-slate-200 rounded-lg shadow-sm text-xs text-center font-mono text-slate-800 placeholder:text-slate-400 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 focus:outline-none transition-colors"
+                            className="w-full p-2 bg-white border border-slate-200 rounded-lg shadow-sm text-xs text-center tabular-nums text-slate-800 placeholder:text-slate-400 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 focus:outline-none transition-colors"
                           />
                         </div>
                       </div>
@@ -2623,7 +2623,7 @@ export function MobileFieldSurveyModal() {
                   <label className="font-bold text-slate-900 text-xs">
                     تصنيف درجة أولوية الحالة وفق تقدير الباحث:
                   </label>
-                  <span className="font-mono font-bold text-xs text-teal-800 bg-teal-50 px-2 py-0.5 rounded">
+                  <span className="tabular-nums font-bold text-xs text-teal-800 bg-teal-50 px-2 py-0.5 rounded">
                     {priorityScoreLevel} من 5
                   </span>
                 </div>

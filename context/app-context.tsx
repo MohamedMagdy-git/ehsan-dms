@@ -1550,7 +1550,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       : '';
     addAuditLog(
       'تسجيل تبرع جديد',
-      `تسجيل تبرع بقيمة ${newDonation.amount.toLocaleString('ar-EG')} ج.م من ${newDonation.donorName} (${
+      `تسجيل تبرع بقيمة ${newDonation.amount.toLocaleString('en-US')} ج.م من ${newDonation.donorName} (${
         isReceived ? 'مستلم بالخزينة الموحدة' : 'تعهد قيد التحصيل'
       })${manualReceiptSuffix}`
     );
@@ -1763,7 +1763,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setAllocations((prev) => ({ ...prev, [period]: enrichedProposal }));
     addAuditLog(
       'توليد مقترح تخصيص للصرف',
-      `تم إعادة توليد مقترح الميزانية لدورة "${enrichedProposal.batchTitle || periodLabel}" بميزانية ${enrichedProposal.totalBudget.toLocaleString('ar-EG')} ج.م`
+      `تم إعادة توليد مقترح الميزانية لدورة "${enrichedProposal.batchTitle || periodLabel}" بميزانية ${enrichedProposal.totalBudget.toLocaleString('en-US')} ج.م`
     );
     return enrichedProposal;
   };
@@ -1824,7 +1824,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     addAuditLog(
       'فتح دورة صرف جديدة',
-      `تم فتح دورة صرف ${data.cycleType === 'exceptional' ? 'استثنائية/موسمية' : 'شهرية دورية'} بعنوان "${cleanTitle}" بتاريخ ${safeDate} وبميزانية ${newCycle.totalBudget.toLocaleString('ar-EG')} ج.م`
+      `تم فتح دورة صرف ${data.cycleType === 'exceptional' ? 'استثنائية/موسمية' : 'شهرية دورية'} بعنوان "${cleanTitle}" بتاريخ ${safeDate} وبميزانية ${newCycle.totalBudget.toLocaleString('en-US')} ج.م`
     );
 
     return newCycle;
@@ -2195,7 +2195,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const item = nonExcludedItems.find((i) => i.caseId === c.id);
         if (item && item.approvedAmount > 0) {
           const adjNote = item.isManuallyAdjusted && item.adjustmentReason ? ` [ملاحظة تعديل: ${item.adjustmentReason}]` : '';
-          const timelineEntry = `[${execDate}] تم اعتماد وصرف دورة: ${batchTitle}${covText} بمبلغ ${item.approvedAmount.toLocaleString('ar-EG')} ج.م (الخزينة الموحدة)${adjNote}`;
+          const timelineEntry = `[${execDate}] تم اعتماد وصرف دورة: ${batchTitle}${covText} بمبلغ ${item.approvedAmount.toLocaleString('en-US')} ج.م (الخزينة الموحدة)${adjNote}`;
           const updatedNotes = c.notes ? `${timelineEntry}\n${c.notes}` : timelineEntry;
           return {
             ...c,
@@ -2209,12 +2209,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     // 5. توثيق حركة الاعتماد والخصم في سجل الرقابة والتدقيق
     const surplusAuditNote = isExceptionalCycle
-      ? `وبقي رصيد ${liveRemainingTreasury.toLocaleString('ar-EG')} ج.م في الخزينة الموحدة`
-      : `وتم ترحيل الرصيد المتبقي (${liveRemainingTreasury.toLocaleString('ar-EG')} ج.م) لدورة ${nextPeriodLabel || 'الشهر التالي'}`;
+      ? `وبقي رصيد ${liveRemainingTreasury.toLocaleString('en-US')} ج.م في الخزينة الموحدة`
+      : `وتم ترحيل الرصيد المتبقي (${liveRemainingTreasury.toLocaleString('en-US')} ج.م) لدورة ${nextPeriodLabel || 'الشهر التالي'}`;
 
     addAuditLog(
       'اعتماد ميزانية دورة الصرف',
-      `تم الاعتماد النهائي لدورة "${batchTitle}" [تاريخ الصرف المقرر: ${execDate}${covText}] بمبلغ إجمالي ${totalDeducted.toLocaleString('ar-EG')} ج.م من الخزينة الموحدة بواسطة ${approvedBy}، ${surplusAuditNote}`
+      `تم الاعتماد النهائي لدورة "${batchTitle}" [تاريخ الصرف المقرر: ${execDate}${covText}] بمبلغ إجمالي ${totalDeducted.toLocaleString('en-US')} ج.م من الخزينة الموحدة بواسطة ${approvedBy}، ${surplusAuditNote}`
     );
   };
 
@@ -2361,7 +2361,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     addAuditLog(
       'تحديث أوزان وقواعد التقييم',
-      `تم تحديث الضوابط (سقف المساعدة: ${mergedConfig.maxAssistanceCap.toLocaleString('ar-EG')} ج.م، مدة التحديث الدوري: ${intervalDays} يوم، الحد الأدنى: ${mergedConfig.minAssistanceFloor.toLocaleString('ar-EG')} ج.م) وتحديث حالات التحديث الدوري والمقترح آلياً`
+      `تم تحديث الضوابط (سقف المساعدة: ${mergedConfig.maxAssistanceCap.toLocaleString('en-US')} ج.م، مدة التحديث الدوري: ${intervalDays} يوم، الحد الأدنى: ${mergedConfig.minAssistanceFloor.toLocaleString('en-US')} ج.م) وتحديث حالات التحديث الدوري والمقترح آلياً`
     );
   };
 
@@ -2420,7 +2420,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (data.amount > fundBalance) {
       return {
         success: false,
-        error: `الرصيد المتاح في ${category?.name || 'الصندوق'} (${fundBalance.toLocaleString('ar-EG')} ج.م) لا يكفي لتغطية مبلغ الصرف المطلوب (${data.amount.toLocaleString('ar-EG')} ج.م)`,
+        error: `الرصيد المتاح في ${category?.name || 'الصندوق'} (${fundBalance.toLocaleString('en-US')} ج.م) لا يكفي لتغطية مبلغ الصرف المطلوب (${data.amount.toLocaleString('en-US')} ج.م)`,
       };
     }
 
@@ -2491,7 +2491,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     addAuditLog(
       'إصدار إذن صرف فوري مقيد',
-      `تم إصدار إذن صرف فوري رقم (${voucherCode}) بمبلغ ${data.amount.toLocaleString('ar-EG')} ج.م للحالة: ${newOrder.beneficiaryPrimaryName}${newOrder.beneficiarySecondaryName ? ` (${newOrder.beneficiarySecondaryName})` : ''} من حساب ${newOrder.shariaCategoryName} ومكلف بالصرف الباحث: ${data.assignedResearcher} بمهلة أقصاها ${data.dueDeadlineDate}`
+      `تم إصدار إذن صرف فوري رقم (${voucherCode}) بمبلغ ${data.amount.toLocaleString('en-US')} ج.م للحالة: ${newOrder.beneficiaryPrimaryName}${newOrder.beneficiarySecondaryName ? ` (${newOrder.beneficiarySecondaryName})` : ''} من حساب ${newOrder.shariaCategoryName} ومكلف بالصرف الباحث: ${data.assignedResearcher} بمهلة أقصاها ${data.dueDeadlineDate}`
     );
 
     return { success: true, order: newOrder };
@@ -2540,7 +2540,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const notesRef = orderObj.deliveryNotes ? ` [ملاحظات: ${orderObj.deliveryNotes}]` : '';
 
       // إثبات الصرف في السجل التاريخي للحالة (Case History / Timeline Entry)
-      const timelineEntry = `[${today}] تم تسليم مساعدة مالية فورية بقيمة ${orderObj.amount.toLocaleString('ar-EG')} ج.م (إذن صرف رقم ${orderObj.voucherCode}) والمقيدة من حساب ${orderObj.shariaCategoryName} - طريقة الاستلام: ${methodLabel}${receiptRef}${notesRef}`;
+      const timelineEntry = `[${today}] تم تسليم مساعدة مالية فورية بقيمة ${orderObj.amount.toLocaleString('en-US')} ج.م (إذن صرف رقم ${orderObj.voucherCode}) والمقيدة من حساب ${orderObj.shariaCategoryName} - طريقة الاستلام: ${methodLabel}${receiptRef}${notesRef}`;
 
       setCases((prevCases) =>
         prevCases.map((c) => {
@@ -2556,7 +2556,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
       addAuditLog(
         'تأكيد تسليم مساعدة فورية',
-        `تم تأكيد تسليم إذن الصرف (${orderObj.voucherCode}) بمبلغ ${orderObj.amount.toLocaleString('ar-EG')} ج.م للحالة ${orderObj.beneficiaryPrimaryName} بواسطة الباحث ${orderObj.assignedResearcher} - طريقة الاستلام: ${methodLabel}${receiptRef}${notesRef}`
+        `تم تأكيد تسليم إذن الصرف (${orderObj.voucherCode}) بمبلغ ${orderObj.amount.toLocaleString('en-US')} ج.م للحالة ${orderObj.beneficiaryPrimaryName} بواسطة الباحث ${orderObj.assignedResearcher} - طريقة الاستلام: ${methodLabel}${receiptRef}${notesRef}`
       );
     }
   };
@@ -2616,7 +2616,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     addAuditLog(
       'إلغاء إذن صرف فوري',
-      `تم إلغاء إذن الصرف رقم (${order.voucherCode}) بمبلغ ${order.amount.toLocaleString('ar-EG')} ج.م للحالة ${order.beneficiaryPrimaryName}. السبب: ${reason || 'إلغاء إداري واسترداد الرصيد للصندوق'}`
+      `تم إلغاء إذن الصرف رقم (${order.voucherCode}) بمبلغ ${order.amount.toLocaleString('en-US')} ج.م للحالة ${order.beneficiaryPrimaryName}. السبب: ${reason || 'إلغاء إداري واسترداد الرصيد للصندوق'}`
     );
   };
 
@@ -2630,7 +2630,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       authorRole?: string;
     }) => {
       const now = new Date();
-      const dateFormatted = new Intl.DateTimeFormat('ar-EG', {
+      const dateFormatted = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
         day: 'numeric',
         month: 'long',
         year: 'numeric',
@@ -2936,7 +2936,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
       if (typeof report.recommendedMonthlyAmount === 'number') {
         recMetaParts.push(
-          `المبلغ المقترح: ${report.recommendedMonthlyAmount.toLocaleString('ar-EG')} ج.م/شهرياً`
+          `المبلغ المقترح: ${report.recommendedMonthlyAmount.toLocaleString('en-US')} ج.م/شهرياً`
         );
       }
       const recMetaHeader = recMetaParts.join(' · ');
@@ -3560,7 +3560,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     addAuditLog(
       'تأكيد تسليم عهدة ميدانية',
-      `أكد الباحث (${authUser.name}) تسليم مبلغ ${item.amount.toLocaleString('ar-EG')} ج.م للمستحق ${item.caseName} (${item.caseCode}) ضمن ${item.sourceLabel}${proofAuditSuffix}`
+      `أكد الباحث (${authUser.name}) تسليم مبلغ ${item.amount.toLocaleString('en-US')} ج.م للمستحق ${item.caseName} (${item.caseCode}) ضمن ${item.sourceLabel}${proofAuditSuffix}`
     );
   };
 

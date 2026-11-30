@@ -358,7 +358,7 @@ export function DonorPortalView() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="p-4 bg-white rounded-xl border border-slate-200 shadow-xs">
           <span className="text-xs font-medium text-slate-500">إجمالي مساهماتك المسجلة</span>
-          <div className="mt-1 flex items-baseline gap-1 font-mono">
+          <div className="mt-1 flex items-baseline gap-1 tabular-nums">
             <span className="text-2xl font-bold text-slate-900" suppressHydrationWarning>
               {totalDonated.toLocaleString('en-US')}
             </span>
@@ -462,7 +462,7 @@ export function DonorPortalView() {
                 {/* Amount */}
                 <div className="flex items-baseline justify-between pt-1 border-t border-slate-200/60">
                   <span className="text-[11px] text-slate-500">قيمة المساهمة:</span>
-                  <div className="flex items-baseline gap-1 font-mono">
+                  <div className="flex items-baseline gap-1 tabular-nums">
                     <span className="text-base font-bold text-emerald-700" suppressHydrationWarning>
                       +{item.amount.toLocaleString('en-US')}
                     </span>
@@ -497,10 +497,10 @@ export function DonorPortalView() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-base text-slate-900 font-mono" suppressHydrationWarning>
+                    <span className="font-bold text-base text-slate-900 tabular-nums" suppressHydrationWarning>
                       {d.amount.toLocaleString('en-US')} ج.م
                     </span>
-                    <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-700 font-mono">
+                    <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-700 tabular-nums">
                       كود: {d.donorReference}
                     </span>
                   </div>

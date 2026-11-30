@@ -473,7 +473,7 @@ const FIELD_SURVEY_QUESTION_SPECS: QuestionSpec[] = [
       const hasVal = typeof amount === 'number' && !Number.isNaN(amount);
       return {
         hasValue: hasVal,
-        answerText: hasVal ? `${amount.toLocaleString('ar-EG')} ج.م / شهرياً` : '',
+        answerText: hasVal ? `${amount.toLocaleString('en-US')} ج.م / شهرياً` : '',
         answerDetail: sources ? `المصدر: ${sources}` : undefined,
       };
     },
@@ -495,7 +495,7 @@ const FIELD_SURVEY_QUESTION_SPECS: QuestionSpec[] = [
         answerText: hasVal
           ? amount === 0
             ? '0 ج.م (لا يوجد دخل إضافي)'
-            : `${amount.toLocaleString('ar-EG')} ج.م / شهرياً`
+            : `${amount.toLocaleString('en-US')} ج.م / شهرياً`
           : '',
         answerDetail: sources ? `المصدر: ${sources}` : undefined,
       };
@@ -527,7 +527,7 @@ const FIELD_SURVEY_QUESTION_SPECS: QuestionSpec[] = [
       const hasVal = typeof amount === 'number' && !Number.isNaN(amount) && amount > 0;
       return {
         hasValue: hasVal,
-        answerText: hasVal ? `${amount.toLocaleString('ar-EG')} ج.م / شهرياً` : '',
+        answerText: hasVal ? `${amount.toLocaleString('en-US')} ج.م / شهرياً` : '',
         answerDetail: hasVal ? 'تشمل المعيشة والغذاء والإيجار والفواتير الأساسية' : undefined,
       };
     },
@@ -547,7 +547,7 @@ const FIELD_SURVEY_QUESTION_SPECS: QuestionSpec[] = [
         answerText: hasAmount
           ? amount === 0
             ? '0 ج.م (لا توجد أقساط شهرية)'
-            : `${amount.toLocaleString('ar-EG')} ج.م / شهرياً`
+            : `${amount.toLocaleString('en-US')} ج.م / شهرياً`
           : details,
         answerDetail: hasAmount && details ? details : undefined,
       };
@@ -567,7 +567,7 @@ const FIELD_SURVEY_QUESTION_SPECS: QuestionSpec[] = [
       const hasVal = typeof gap === 'number' && !Number.isNaN(gap);
       return {
         hasValue: hasVal,
-        answerText: hasVal ? `${gap.toLocaleString('ar-EG')} ج.م / شهرياً` : '',
+        answerText: hasVal ? `${gap.toLocaleString('en-US')} ج.م / شهرياً` : '',
         answerDetail: doc || undefined,
       };
     },
@@ -641,7 +641,7 @@ const FIELD_SURVEY_QUESTION_SPECS: QuestionSpec[] = [
         answerText: hasVal
           ? cost === 0
             ? '0 ج.م (لا توجد تكاليف علاجية دورية)'
-            : `${cost.toLocaleString('ar-EG')} ج.م / شهرياً`
+            : `${cost.toLocaleString('en-US')} ج.م / شهرياً`
           : '',
       };
     },
@@ -694,7 +694,7 @@ const FIELD_SURVEY_QUESTION_SPECS: QuestionSpec[] = [
       const headerParts: string[] = [];
       if (assistType) headerParts.push(`نوع الدعم: ${assistType}`);
       if (typeof amount === 'number' && amount > 0) {
-        headerParts.push(`المبلغ المقترح: ${amount.toLocaleString('ar-EG')} ج.م/شهرياً`);
+        headerParts.push(`المبلغ المقترح: ${amount.toLocaleString('en-US')} ج.م/شهرياً`);
       }
 
       const hasVal = headerParts.length > 0 || remarks.length >= 5;

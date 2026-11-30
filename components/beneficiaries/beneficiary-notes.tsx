@@ -244,7 +244,7 @@ export function BeneficiaryNotes({ caseId, caseCode }: BeneficiaryNotesProps) {
               سجل الملاحظات والمتابعة
             </h3>
             <span aria-hidden="true">·</span>
-            <span className="font-mono tabular-nums font-semibold text-slate-600">
+            <span className="tabular-nums font-semibold text-slate-600">
               {accessibleNotes.length}
             </span>
             {caseCode && (
@@ -252,7 +252,7 @@ export function BeneficiaryNotes({ caseId, caseCode }: BeneficiaryNotesProps) {
                 <span className="hidden sm:inline" aria-hidden="true">
                   ·
                 </span>
-                <span className="hidden sm:inline font-mono text-[11px] text-slate-400">
+                <span className="hidden sm:inline tabular-nums text-[11px] text-slate-400">
                   {caseCode}
                 </span>
               </>
@@ -378,7 +378,7 @@ export function BeneficiaryNotes({ caseId, caseCode }: BeneficiaryNotesProps) {
                           )}
                         </div>
 
-                        <div className="flex items-center gap-1 text-[11px] text-slate-400 font-mono tabular-nums mt-0.5">
+                        <div className="flex items-center gap-1 text-[11px] text-slate-400 tabular-nums mt-0.5">
                           <Clock size={11} className="shrink-0" />
                           <span>{note.createdAt}</span>
                         </div>

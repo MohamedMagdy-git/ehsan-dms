@@ -169,7 +169,7 @@ export function CaseStudyVoiceHeaderBar({
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-rose-600 animate-ping" />
                 <span className="font-bold text-xs text-rose-900">جاري التسجيل...</span>
-                <span className="font-mono text-xs font-bold text-rose-700 bg-white px-1.5 py-0.5 rounded border border-rose-200">
+                <span className="tabular-nums text-xs font-bold text-rose-700 bg-white px-1.5 py-0.5 rounded border border-rose-200">
                   {formatDuration(fullAudioDuration)}
                 </span>
               </div>
@@ -207,11 +207,11 @@ export function CaseStudyVoiceHeaderBar({
                 <span className="font-bold text-xs text-slate-800">
                   تم حفظ التسجيل
                 </span>
-                <span className="text-[10px] font-mono text-slate-600 bg-white border border-slate-200 px-1.5 py-0.5 rounded">
+                <span className="text-[10px] tabular-nums text-slate-600 bg-white border border-slate-200 px-1.5 py-0.5 rounded">
                   {formatDuration(fullAudioDuration || 12)}
                 </span>
               </div>
-              <span className="text-[10px] text-slate-500 font-mono truncate block">
+              <span className="text-[10px] text-slate-500 truncate block">
                 تسجيل_صوتي_للباحث.webm
               </span>
             </div>
@@ -313,8 +313,8 @@ export function CaseStudySuccessView({
           </div>
           <div className="flex justify-between items-center text-xs">
             <span className="text-slate-500">صافي الفجوة الشهرية:</span>
-            <span className="font-black text-teal-800 text-sm">
-              {submittedSummary.gap.toLocaleString('ar-EG')} ج.م
+            <span className="font-black text-teal-800 text-sm tabular-nums">
+              {submittedSummary.gap.toLocaleString('en-US')} ج.م
             </span>
           </div>
         </div>

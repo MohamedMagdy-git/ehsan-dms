@@ -90,7 +90,7 @@ export function formatDeliveryTimestamp(isoOrText: string): string {
   if (Number.isNaN(parsed.getTime())) {
     return isoOrText;
   }
-  return new Intl.DateTimeFormat('ar-EG', {
+  return new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',

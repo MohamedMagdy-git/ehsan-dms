@@ -82,7 +82,7 @@ export function exportResearcherAllocationToExcel(
     const activeFundedItems = researcherItems.filter((i) => !i.isExcluded);
     const totalCustodyAmount = activeFundedItems.reduce((sum, i) => sum + i.approvedAmount, 0);
 
-    const todayStr = new Date().toLocaleDateString('ar-EG', {
+    const todayStr = new Date().toLocaleDateString('ar-EG-u-nu-latn', {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
@@ -98,7 +98,7 @@ export function exportResearcherAllocationToExcel(
     const aoa: (string | number)[][] = [
       ['مؤسسة إحسان للتكافل والتنمية الاجتماعية - كشف صرف المساعدات النقدية الميدانية (عهدة باحث)', '', '', '', ''],
       [`اسم الدفعة المعتمد: ${batchName}`, '', `اسم الباحث: ${researcherName}`, '', `التاريخ: ${execDate}`],
-      [`حالة الدورة: ${allocation.status === 'approved' ? 'معتمد رسمياً' : 'مسودة قيد الصرف'}`, '', `إجمالي الحالات: ${researcherItems.length} حالة`, '', `إجمالي مبلغ العهدة: ${totalCustodyAmount.toLocaleString('ar-EG')} ج.م`],
+      [`حالة الدورة: ${allocation.status === 'approved' ? 'معتمد رسمياً' : 'مسودة قيد الصرف'}`, '', `إجمالي الحالات: ${researcherItems.length} حالة`, '', `إجمالي مبلغ العهدة: ${totalCustodyAmount.toLocaleString('en-US')} ج.م`],
       [], // سطر فارغ فاصل
       [
         'م',
@@ -131,7 +131,7 @@ export function exportResearcherAllocationToExcel(
     aoa.push([
       '',
       'الإجمالي العام لعهدة الصرف:',
-      `فقط وقدره: ${totalCustodyAmount.toLocaleString('ar-EG')} ج.م`,
+      `فقط وقدره: ${totalCustodyAmount.toLocaleString('en-US')} ج.م`,
       totalCustodyAmount,
       '',
     ]);
@@ -222,7 +222,7 @@ export function exportResearcherAllocationToExcel(
       [],
       ['بيانات استلام العهدة:'],
       [`اسم الباحث المستلم: ${researcherName}`],
-      [`المبلغ المستلم نقداً: ${totalCustodyAmount.toLocaleString('ar-EG')} ج.م`],
+      [`المبلغ المستلم نقداً: ${totalCustodyAmount.toLocaleString('en-US')} ج.م`],
       [`تاريخ الاستلام من الخزينة: ____________________`],
       [`توقيع الباحث بالاستلام: ____________________`],
     ];
@@ -295,7 +295,7 @@ export function exportQuickFieldDeliveryToExcel(
     const batchName = allocation.batchTitle || allocation.periodLabel;
     const execDate =
       allocation.executionDate ||
-      new Date().toLocaleDateString('ar-EG', {
+      new Date().toLocaleDateString('ar-EG-u-nu-latn', {
         year: 'numeric',
         month: 'long',
         day: 'numeric',
@@ -303,7 +303,7 @@ export function exportQuickFieldDeliveryToExcel(
 
     const scopeLabel = researcherName === 'all' ? 'كافة المناطق' : researcherName;
     const aoa: (string | number)[][] = [
-      [`${batchName} - ${scopeLabel} - إجمالي: ${totalCustodyAmount.toLocaleString('ar-EG')} ج.م`, '', '', ''],
+      [`${batchName} - ${scopeLabel} - إجمالي: ${totalCustodyAmount.toLocaleString('en-US')} ج.م`, '', '', ''],
       [`الباحث المسؤول: ${researcherName === 'all' ? 'كافة الباحثين' : researcherName}`, '', `تاريخ التوزيع: ${execDate}`, `عدد الحالات: ${items.length}`],
       [], // سطر فارغ
       [

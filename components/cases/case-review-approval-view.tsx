@@ -70,7 +70,7 @@ function CircularProgressGauge({
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="font-mono font-bold text-xs text-slate-800 leading-none tabular-nums">
+        <span className="font-bold text-xs text-slate-800 leading-none tabular-nums">
           {percentage}%
         </span>
       </div>
@@ -234,7 +234,7 @@ export function CaseReviewApprovalView() {
       {/* Overview Stat Cards: 5-Card Responsive Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         <div className="p-4 bg-white rounded-xl border border-slate-200/80 shadow-none">
-          <span className="block text-2xl font-bold text-slate-900 font-mono tabular-nums leading-none">
+          <span className="block text-2xl font-bold text-slate-900 tabular-nums leading-none">
             {pendingCount}
           </span>
           <span className="block text-xs text-slate-500 font-medium mt-2">
@@ -244,7 +244,7 @@ export function CaseReviewApprovalView() {
 
         <div className="p-4 bg-white rounded-xl border border-slate-200/80 shadow-none">
           <span
-            className={`block text-2xl font-bold font-mono tabular-nums leading-none ${
+            className={`block text-2xl font-bold tabular-nums leading-none ${
               needsRevisionCount > 0 ? 'text-amber-700' : 'text-slate-900'
             }`}
           >
@@ -260,8 +260,8 @@ export function CaseReviewApprovalView() {
         </div>
 
         <div className="p-4 bg-white rounded-xl border border-slate-200/80 shadow-none">
-          <span className="block text-2xl font-bold text-slate-900 font-mono tabular-nums leading-none">
-            {totalPendingGap.toLocaleString('ar-EG')} ج.م
+          <span className="block text-2xl font-bold text-slate-900 tabular-nums leading-none">
+            {totalPendingGap.toLocaleString('en-US')} ج.م
           </span>
           <span className="block text-xs text-slate-500 font-medium mt-2">
             إجمالي العجز الشهري
@@ -273,7 +273,7 @@ export function CaseReviewApprovalView() {
             <span className="block text-xs text-slate-500 font-medium">اكتمال الأوراق</span>
             <span className="text-[11px] text-slate-400 font-medium tabular-nums">4 أوراق</span>
           </div>
-          <span className="block text-xl font-bold text-slate-900 font-mono tabular-nums mt-1">
+          <span className="block text-xl font-bold text-slate-900 tabular-nums mt-1">
             {attachmentCompletionRate}%
           </span>
           <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-2">
@@ -298,10 +298,10 @@ export function CaseReviewApprovalView() {
           </div>
 
           <div className="flex items-baseline justify-between mt-1">
-            <span className="text-xl font-bold font-mono tabular-nums text-slate-900">
+            <span className="text-xl font-bold tabular-nums text-slate-900">
               {overallSurveyCompleteness.percentage}%
             </span>
-            <span className="text-[11px] text-slate-400 font-mono tabular-nums">
+            <span className="text-[11px] text-slate-400 tabular-nums">
               {overallSurveyCompleteness.completed}/{overallSurveyCompleteness.total} سؤال
             </span>
           </div>
@@ -427,7 +427,7 @@ export function CaseReviewApprovalView() {
                       <div className="w-full md:w-auto md:max-w-xs lg:max-w-sm xl:max-w-none xl:flex-1 space-y-1.5">
                         {/* Code + Priority + Canonical Status Badge */}
                         <div className="flex items-center gap-2 flex-wrap text-xs">
-                          <span className="font-mono font-semibold text-slate-500 tabular-nums">
+                          <span className="font-semibold text-slate-500 tabular-nums">
                             {c.code}
                           </span>
                           <span className="text-slate-300" aria-hidden="true">·</span>
@@ -462,7 +462,7 @@ export function CaseReviewApprovalView() {
                               </span>
                             )}
                             {c.nationalId && (
-                              <span className="text-xs font-mono text-slate-400 tabular-nums">
+                              <span className="text-xs text-slate-400 tabular-nums">
                                 · {c.nationalId}
                               </span>
                             )}
@@ -485,7 +485,7 @@ export function CaseReviewApprovalView() {
                               </span>
                             </span>
                             <span className="text-slate-300" aria-hidden="true">·</span>
-                            <span className="inline-flex items-center gap-1 font-mono tabular-nums text-slate-500">
+                            <span className="inline-flex items-center gap-1 tabular-nums text-slate-500">
                               <Calendar size={13} className="text-slate-400 shrink-0" />
                               <span>{c.lastVisitDate || c.registrationDate}</span>
                             </span>
@@ -504,17 +504,17 @@ export function CaseReviewApprovalView() {
                             <Wallet size={14} className="text-slate-400 shrink-0" />
                           </div>
                           <div className="flex items-baseline gap-1 mt-1">
-                            <span className="text-lg sm:text-xl font-bold text-slate-900 font-mono tabular-nums">
-                              {(c.financials?.netFinancialGap || 0).toLocaleString('ar-EG')}
+                            <span className="text-lg sm:text-xl font-bold text-slate-900 tabular-nums">
+                              {(c.financials?.netFinancialGap || 0).toLocaleString('en-US')}
                             </span>
                             <span className="text-xs font-medium text-slate-500">ج.م/شهر</span>
                           </div>
-                          <div className="flex items-center gap-2 text-[11px] text-slate-500 mt-0.5 font-mono tabular-nums">
-                            <span>دخل: {(c.financials?.directIncome || 0).toLocaleString('ar-EG')}</span>
+                          <div className="flex items-center gap-2 text-[11px] text-slate-500 mt-0.5 tabular-nums">
+                            <span>دخل: {(c.financials?.directIncome || 0).toLocaleString('en-US')}</span>
                             <span aria-hidden="true">·</span>
                             <span>
                               مصاريف:{' '}
-                              {((c.financials?.basicExpenses || 0) + (c.financials?.medicalExpenses || 0)).toLocaleString('ar-EG')}
+                              {((c.financials?.basicExpenses || 0) + (c.financials?.medicalExpenses || 0)).toLocaleString('en-US')}
                             </span>
                           </div>
                         </div>
@@ -533,7 +533,7 @@ export function CaseReviewApprovalView() {
                               <span className="text-[11px] font-medium text-slate-500 block">
                                 اكتمال البحث
                               </span>
-                              <span className="text-xs sm:text-sm font-mono font-bold text-slate-800 block tabular-nums">
+                              <span className="text-xs sm:text-sm font-bold text-slate-800 block tabular-nums">
                                 {surveyComp.completedFields}/{surveyComp.totalFields}{' '}
                                 <span className="text-[10px] font-medium text-slate-500 font-sans">سؤال</span>
                               </span>
@@ -550,7 +550,7 @@ export function CaseReviewApprovalView() {
                                 <FileCheck size={13} className="text-slate-400 shrink-0" />
                                 <span>الأوراق</span>
                               </span>
-                              <span className="font-mono font-bold text-slate-800 tabular-nums text-xs">
+                              <span className="font-bold text-slate-800 tabular-nums text-xs">
                                 {attCount}/4
                               </span>
                             </div>
@@ -703,7 +703,7 @@ export function CaseReviewApprovalView() {
 
                       return (
                         <tr key={c.id} className="hover:bg-slate-50/70 transition-colors whitespace-nowrap">
-                          <td className="py-3 px-3.5 font-mono font-semibold text-slate-600 tabular-nums">
+                          <td className="py-3 px-3.5 font-semibold text-slate-600 tabular-nums">
                             {c.code}
                           </td>
 
@@ -750,7 +750,7 @@ export function CaseReviewApprovalView() {
                             {c.assignedResearcher || 'مش متحدد'}
                           </td>
 
-                          <td className="py-3 px-3 font-mono text-slate-600 tabular-nums">
+                          <td className="py-3 px-3 text-slate-600 tabular-nums">
                             {c.lastVisitDate || c.registrationDate}
                           </td>
 
@@ -759,7 +759,7 @@ export function CaseReviewApprovalView() {
                           </td>
 
                           <td className="py-3 px-3">
-                            <span className="inline-flex items-center gap-1.5 text-xs text-slate-600 font-mono tabular-nums">
+                            <span className="inline-flex items-center gap-1.5 text-xs text-slate-600 tabular-nums">
                               <FileCheck size={13} className="text-slate-400" />
                               <span>
                                 {attCount}/4 ({Math.round((Math.min(attCount, 4) / 4) * 100)}%)
@@ -767,8 +767,8 @@ export function CaseReviewApprovalView() {
                             </span>
                           </td>
 
-                          <td className="py-3 px-3 font-mono font-bold text-slate-900 tabular-nums">
-                            {(c.financials?.netFinancialGap || 0).toLocaleString('ar-EG')} ج.م
+                          <td className="py-3 px-3 font-bold text-slate-900 tabular-nums">
+                            {(c.financials?.netFinancialGap || 0).toLocaleString('en-US')} ج.م
                           </td>
 
                           <td className="py-3 px-3 text-center">

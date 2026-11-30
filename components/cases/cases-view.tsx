@@ -176,7 +176,7 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
             <Search size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
             <input
               type="text"
-              placeholder="دوّر بالاسم، الرقم القومي، الكود، أو المنطقة..."
+              placeholder="ابحث بالاسم، الرقم القومي، الكود، أو المنطقة..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full h-10 pr-9 pl-4 py-2 text-xs sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 border border-slate-200/80 rounded-xl bg-slate-50/60 focus:bg-white focus:outline-hidden focus:border-[#005756] focus:ring-2 focus:ring-[#005756]/15 transition-colors"
@@ -303,7 +303,7 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
                         )}
                       </div>
                       <div className="text-[11px] text-slate-500 mt-0.5 flex items-center flex-wrap gap-1.5">
-                        <span className="font-mono tabular-nums text-slate-500">{c.code}</span>
+                        <span className="tabular-nums text-slate-500">{c.code}</span>
                         <span aria-hidden="true">·</span>
                         <span>{c.district}</span>
                         {c.vulnerability.isOrphanHousehold && (
@@ -328,10 +328,10 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
                   {/* Status & Financial Gap row */}
                   <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-100">
                     <span className={statusMeta.badgeClassName}>{statusMeta.label}</span>
-                    <div className="text-left font-mono tabular-nums">
+                    <div className="text-left tabular-nums">
                       <span className="text-[11px] text-slate-400 font-sans ml-1">عجز:</span>
                       <span className="font-semibold text-slate-800">
-                        {c.financials.netFinancialGap.toLocaleString('ar-EG')}
+                        {c.financials.netFinancialGap.toLocaleString('en-US')}
                       </span>
                       <span className="text-[11px] text-slate-500 font-sans mr-0.5"> ج.م</span>
                     </div>
@@ -445,7 +445,7 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
                           )}
                         </div>
                         <div className="text-[11px] text-slate-500 mt-0.5 flex items-center flex-wrap gap-1.5">
-                          <span className="font-mono tabular-nums">{c.code}</span>
+                          <span className="tabular-nums">{c.code}</span>
                           {c.vulnerability.isOrphanHousehold && (
                             <>
                               <span aria-hidden="true">·</span>
@@ -462,7 +462,7 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
                       </td>
 
                       {/* National ID & Phone */}
-                      <td className="py-3.5 px-3 font-mono tabular-nums">
+                      <td className="py-3.5 px-3 tabular-nums">
                         <div className="text-slate-700 font-medium">
                           {permissions.canViewBeneficiaryPII
                             ? c.nationalId
@@ -482,9 +482,9 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
                       </td>
 
                       {/* Financial Gap */}
-                      <td className="py-3.5 px-3 font-mono tabular-nums">
+                      <td className="py-3.5 px-3 tabular-nums">
                         <div className="font-semibold text-slate-800">
-                          {c.financials.netFinancialGap.toLocaleString('ar-EG')} ج.م
+                          {c.financials.netFinancialGap.toLocaleString('en-US')} ج.م
                         </div>
                         <div className="text-[11px] text-slate-400 font-sans">عجز شهري</div>
                       </td>
@@ -506,11 +506,11 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
                           {canonicalStatus === 'draft' && !c.lastVisitDate ? (
                             <span className="text-slate-400">لم يتم النزول</span>
                           ) : canonicalStatus === 'needs_update' ? (
-                            <span className="text-amber-700 font-medium font-mono tabular-nums">
+                            <span className="text-amber-700 font-medium tabular-nums">
                               {c.lastVisitDate || 'غير مسجل'} · تحديث دوري
                             </span>
                           ) : (
-                            <span className="text-slate-400 font-mono tabular-nums">
+                            <span className="text-slate-400 tabular-nums">
                               {c.lastVisitDate || 'غير مسجل'}
                             </span>
                           )}

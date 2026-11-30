@@ -126,7 +126,7 @@ export function StepFamily({
               type="number"
               value={currentMember?.age || 20}
               onChange={(e) => updateCurrentMember('age', Number(e.target.value) || 0)}
-              className="w-full p-2 text-xs bg-white border border-slate-200 rounded-lg font-bold font-mono"
+              className="w-full p-2 text-xs bg-white border border-slate-200 rounded-lg font-bold tabular-nums"
             />
           </div>
           <div>
@@ -282,7 +282,7 @@ export function StepFamily({
                           monthlyCost: Number(e.target.value) || 0,
                         })
                       }
-                      className="w-full p-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg font-mono font-bold text-slate-900"
+                      className="w-full p-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg tabular-nums font-bold text-slate-900"
                     />
                   </div>
                 </div>

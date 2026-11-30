@@ -436,7 +436,7 @@ export function DashboardView() {
                       <div className="bg-slate-800 p-2 rounded-lg space-y-1 text-[11px] text-slate-200">
                         <div className="flex items-center justify-between gap-3">
                           <span>الدورات الشهرية المعتمدة ({metrics.approvedCyclesCount}):</span>
-                          <strong className="font-mono">{metrics.approvedCyclesDisbursedTotal.toLocaleString('en-US')} ج.م</strong>
+                          <strong className="tabular-nums">{metrics.approvedCyclesDisbursedTotal.toLocaleString('en-US')} ج.م</strong>
                         </div>
                       </div>
                       <p className="text-[11px] text-slate-400">
@@ -485,7 +485,7 @@ export function DashboardView() {
                   content={
                     <div className="space-y-1.5 text-xs">
                       <p className="font-semibold text-slate-200">المعادلة المحاسبية:</p>
-                      <div className="bg-slate-800 p-2 rounded-lg font-mono text-[11px] text-slate-200" suppressHydrationWarning>
+                      <div className="bg-slate-800 p-2 rounded-lg tabular-nums text-[11px] text-slate-200" suppressHydrationWarning>
                         إجمالي التبرعات ({metrics.receivedDonationsTotal.toLocaleString('en-US')}) - الدورات المعتمدة ({metrics.approvedCyclesDisbursedTotal.toLocaleString('en-US')}) = {metrics.netTreasuryBalance.toLocaleString('en-US')} ج.م
                       </div>
                       <p>
@@ -582,7 +582,7 @@ export function DashboardView() {
           <div className="p-3 bg-white rounded-xl border border-slate-200/80">
             <span className="text-[11px] text-slate-500 block">كل الأسر المسجلة</span>
             <span className="text-base font-bold text-slate-900 mt-0.5 block tabular-nums">
-              <span className="font-mono" dir="ltr">{metrics.totalCases}</span> أسرة
+              <span className="tabular-nums" dir="ltr">{metrics.totalCases}</span> أسرة
             </span>
             <span className="text-[10px] text-slate-400">قاعدة البيانات</span>
           </div>
@@ -590,7 +590,7 @@ export function DashboardView() {
           <div className="p-3 bg-white rounded-xl border border-slate-200/80">
             <span className="text-[11px] text-slate-600 block font-medium">جاهزة للصرف</span>
             <span className="text-base font-bold text-[#005756] mt-0.5 block tabular-nums">
-              <span className="font-mono" dir="ltr">{metrics.eligibleCases}</span> أسر
+              <span className="tabular-nums" dir="ltr">{metrics.eligibleCases}</span> أسر
             </span>
             <span className="text-[10px] text-slate-500">
               {metrics.activeEligibleStandardCases} أساسي + {metrics.approvedExceptionCases} استثناء
@@ -600,7 +600,7 @@ export function DashboardView() {
           <div className="p-3 bg-white rounded-xl border border-slate-200/80">
             <span className="text-[11px] text-slate-500 block">مدرجة في الكشف</span>
             <span className="text-base font-bold text-slate-900 mt-0.5 block tabular-nums">
-              <span className="font-mono" dir="ltr">{fundedFamiliesCount}</span> أسر
+              <span className="tabular-nums" dir="ltr">{fundedFamiliesCount}</span> أسر
             </span>
             <span className="text-[10px] text-slate-400 truncate block">{dashboardCyclePeriodLabel}</span>
           </div>
@@ -608,7 +608,7 @@ export function DashboardView() {
           <div className="p-3 bg-white rounded-xl border border-slate-200/80">
             <span className="text-[11px] text-slate-500 block">معتمد لها الصرف</span>
             <span className="text-base font-bold text-slate-900 mt-0.5 block tabular-nums">
-              <span className="font-mono" dir="ltr">{fundedFamiliesCount}</span> أسر
+              <span className="tabular-nums" dir="ltr">{fundedFamiliesCount}</span> أسر
             </span>
             <span className="text-[10px] text-slate-500 tabular-nums" suppressHydrationWarning>
               {metrics.approvedAssistanceTotal.toLocaleString('en-US')} ج.م
@@ -620,7 +620,7 @@ export function DashboardView() {
             <span className="text-base font-bold text-slate-900 mt-0.5 block tabular-nums">
               {isAllocationApproved ? (
                 <>
-                  <span className="font-mono" dir="ltr">{fundedFamiliesCount}</span> أسر
+                  <span className="tabular-nums" dir="ltr">{fundedFamiliesCount}</span> أسر
                 </>
               ) : (
                 'جاهزة للصرف'
@@ -632,7 +632,7 @@ export function DashboardView() {
           <div className="p-3 bg-white rounded-xl border border-slate-200/80">
             <span className="text-[11px] text-slate-500 block">غير مشمولة حالياً</span>
             <span className="text-base font-bold text-slate-900 mt-0.5 block tabular-nums">
-              <span className="font-mono" dir="ltr">
+              <span className="tabular-nums" dir="ltr">
                 {metrics.excludedOrClosedCases + metrics.underInvestigationCases}
               </span>{' '}
               أسر
@@ -684,7 +684,7 @@ export function DashboardView() {
                 <span className="font-semibold text-slate-800 text-[11px]">معتمدة</span>
               </div>
               <span className="font-bold text-slate-900 text-xs tabular-nums">
-                <span className="font-mono" dir="ltr">{approvedCasesCount}</span> أسر ({approvedPercent}%)
+                <span className="tabular-nums" dir="ltr">{approvedCasesCount}</span> أسر ({approvedPercent}%)
               </span>
             </button>
 
@@ -698,7 +698,7 @@ export function DashboardView() {
                 <span className="font-semibold text-slate-700 text-[11px]">تحديث البيانات</span>
               </div>
               <span className="font-bold text-slate-800 text-xs tabular-nums">
-                <span className="font-mono" dir="ltr">{needsUpdateCasesCount}</span> أسرة
+                <span className="tabular-nums" dir="ltr">{needsUpdateCasesCount}</span> أسرة
               </span>
             </button>
 
@@ -712,7 +712,7 @@ export function DashboardView() {
                 <span className="font-semibold text-slate-700 text-[11px]">قيد البحث والمراجعة</span>
               </div>
               <span className="font-bold text-slate-800 text-xs tabular-nums">
-                <span className="font-mono" dir="ltr">{metrics.underInvestigationCases}</span> أسرة
+                <span className="tabular-nums" dir="ltr">{metrics.underInvestigationCases}</span> أسرة
               </span>
             </button>
 
@@ -726,7 +726,7 @@ export function DashboardView() {
                 <span className="font-semibold text-slate-700 text-[11px]">محذوفة</span>
               </div>
               <span className="font-bold text-slate-800 text-xs tabular-nums">
-                <span className="font-mono" dir="ltr">{metrics.closedCases}</span> أسرة
+                <span className="tabular-nums" dir="ltr">{metrics.closedCases}</span> أسرة
               </span>
             </button>
           </div>
@@ -820,7 +820,7 @@ export function DashboardView() {
                   <span className="text-xs font-semibold text-slate-600 tracking-tight">
                     حالة استثناء معتمدة
                   </span>
-                  <span className="text-xs font-mono text-slate-400" dir="ltr">
+                  <span className="text-xs tabular-nums text-slate-400" dir="ltr">
                     {featuredExceptionCase.code}
                   </span>
                 </div>
@@ -906,7 +906,7 @@ export function DashboardView() {
 
                 <h4 className="text-sm font-bold text-slate-900 mt-2.5 tracking-tight">
                   {featuredOverdueCase.fullName} · {featuredOverdueCase.district}{' '}
-                  <span className="font-mono text-xs font-normal text-slate-400" dir="ltr">
+                  <span className="tabular-nums text-xs font-normal text-slate-400" dir="ltr">
                     ({featuredOverdueCase.code})
                   </span>
                 </h4>
@@ -1354,7 +1354,7 @@ export function DashboardView() {
                       <span className="font-bold text-sm text-slate-900 group-hover:text-[#005756] truncate">
                         {c.fullName}
                       </span>
-                      <span className="text-xs font-mono text-slate-400 shrink-0">({c.code})</span>
+                      <span className="text-xs tabular-nums text-slate-400 shrink-0">({c.code})</span>
                     </div>
                     <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
                       <span className="inline-flex items-center gap-1">
@@ -1424,7 +1424,7 @@ export function DashboardView() {
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-semibold text-slate-900">{log.action}</span>
-                  <span className="text-[11px] font-mono text-slate-400 shrink-0 tabular-nums">
+                  <span className="text-[11px] text-slate-400 shrink-0 tabular-nums">
                     {log.timestamp}
                   </span>
                 </div>
@@ -1611,7 +1611,7 @@ export function DashboardView() {
                           <span className="font-bold text-slate-800 text-[11px] truncate">
                             {c.fullName}
                           </span>
-                          <span className="text-[10px] font-mono text-slate-500 shrink-0">{c.code}</span>
+                          <span className="text-[10px] tabular-nums text-slate-500 shrink-0">{c.code}</span>
                         </div>
                         <div className="flex items-center justify-between gap-1 text-[10px] text-slate-500">
                           <span className="truncate">{c.district}</span>
@@ -1654,7 +1654,7 @@ export function DashboardView() {
                             <div className="flex items-center gap-2 flex-wrap">
                               <span className="font-bold text-slate-800">
                                 {c.fullName}{' '}
-                                <span className="font-mono text-xs font-normal text-slate-500">
+                                <span className="tabular-nums text-xs font-normal text-slate-500">
                                   ({c.code})
                                 </span>
                               </span>

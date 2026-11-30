@@ -579,7 +579,7 @@ function RoleHumanitarianArt({ role, caption }: { role: AppUserRole; caption: st
       {/* Museum Artwork Caption Ribbon */}
       <div className="absolute bottom-2 inset-x-2 flex items-center justify-between text-[10px] text-white/90 px-2 py-1 rounded bg-black/40 backdrop-blur-xs border border-white/10">
         <span className="font-medium tracking-wide truncate">{caption}</span>
-        <span className="text-[9px] text-amber-300 font-mono shrink-0">إحسان</span>
+        <span className="text-[9px] text-amber-300 shrink-0">إحسان</span>
       </div>
     </div>
   );
@@ -620,7 +620,7 @@ function RoleCardVisual({
       {/* Original Image Caption Ribbon */}
       <div className="absolute bottom-2.5 inset-x-2.5 flex items-center justify-between text-[11px] text-white/95 px-2.5 py-1 rounded-md bg-black/50 backdrop-blur-xs border border-white/15">
         <span className="font-medium tracking-wide truncate">{caption}</span>
-        <span className="text-[9px] text-amber-300 font-mono shrink-0">إحسان</span>
+        <span className="text-[9px] text-amber-300 shrink-0">إحسان</span>
       </div>
     </div>
   );

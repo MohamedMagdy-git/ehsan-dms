@@ -313,7 +313,7 @@ export function ResearcherVoicePlayer({
 
       {/* 2. Center Zone: Elapsed Time + Fluid Audio Waveform Bars + Total Duration */}
       <div className="order-3 md:order-2 w-full md:w-auto flex-1 min-w-0 overflow-hidden flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-white/80 border border-slate-200/60">
-        <span className="font-mono text-[11px] text-slate-700 font-semibold shrink-0 tabular-nums">
+        <span className="text-[11px] text-slate-700 font-semibold shrink-0 tabular-nums">
           {formatAudioTime(currentTime)}
         </span>
 
@@ -356,7 +356,7 @@ export function ResearcherVoicePlayer({
           })}
         </div>
 
-        <span className="font-mono text-[11px] text-slate-400 font-medium shrink-0 tabular-nums">
+        <span className="text-[11px] text-slate-400 font-medium shrink-0 tabular-nums">
           {formatAudioTime(totalDuration)}
         </span>
       </div>
@@ -370,7 +370,7 @@ export function ResearcherVoicePlayer({
               onClick={handleCyclePlaybackRate}
               title="تغيير سرعة تشغيل التسجيل الصوتي"
               aria-label={`سرعة التشغيل الحالية ${playbackRate}x — اضغط للتغيير`}
-              className={`h-7 px-2.5 rounded-lg border font-mono text-[11px] font-bold tabular-nums transition-colors cursor-pointer shrink-0 ${
+              className={`h-7 px-2.5 rounded-lg border text-[11px] font-bold tabular-nums transition-colors cursor-pointer shrink-0 ${
                 playbackRate > 1
                   ? 'bg-[#005756] text-white border-[#005756]'
                   : 'bg-white hover:bg-slate-100 text-slate-700 hover:text-[#005756] border-slate-200/80'

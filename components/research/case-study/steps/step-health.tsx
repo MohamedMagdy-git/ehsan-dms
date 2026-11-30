@@ -277,7 +277,7 @@ export function StepHealth({
                 autoFocus
                 value={monthlyMedicalCosts}
                 onChange={(e) => setMonthlyMedicalCosts(Number(e.target.value) || 0)}
-                className="w-full p-4 pl-16 text-center text-2xl font-black font-mono bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-teal-700 focus:bg-white focus:outline-hidden text-slate-900 shadow-xs"
+                className="w-full p-4 pl-16 text-center text-2xl font-black tabular-nums bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-teal-700 focus:bg-white focus:outline-hidden text-slate-900 shadow-xs"
               />
               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">
                 ج.م/شهر

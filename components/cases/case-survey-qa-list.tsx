@@ -158,7 +158,7 @@ export function CaseSurveyQAList({
                     {/* Question Column */}
                     <div className="sm:w-[44%] shrink-0 flex items-start gap-2.5 min-w-0">
                       <span
-                        className={`font-mono text-[11px] font-semibold tabular-nums pt-0.5 w-6 shrink-0 ${
+                        className={`text-[11px] font-semibold tabular-nums pt-0.5 w-6 shrink-0 ${
                           item.isMissingRequired ? 'text-rose-700' : 'text-slate-400'
                         }`}
                       >

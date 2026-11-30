@@ -265,7 +265,7 @@ export function AllocationView() {
   const coverageSummaryLabel = isExceptionalCycle
     ? currentAllocation?.exceptionalDistributionMode === 'split_budget'
       ? 'تقسيم الميزانية'
-      : `مبلغ موحد (${(currentAllocation?.flatAmountPerCase ?? 1000).toLocaleString('ar-EG')} ج.م)`
+      : `مبلغ موحد (${(currentAllocation?.flatAmountPerCase ?? 1000).toLocaleString('en-US')} ج.م)`
     : (currentAllocation?.coverageMonths || 1) === 1
     ? 'شهر واحد'
     : currentAllocation?.coverageMonths === 2
@@ -633,7 +633,7 @@ export function AllocationView() {
             <span className="text-[11px] sm:text-xs font-medium text-slate-500 block">
               {isExceptionalCycle ? 'ميزانية الدورة الاستثنائية' : 'الرصيد المتاح للصرف'}
             </span>
-            <div className="font-mono tabular-nums">
+            <div className="tabular-nums">
               <MoneyDisplay amount={currentAllocation.totalBudget} size="xl" variant="neutral" />
             </div>
             <div className="text-[11px] text-slate-400 hidden sm:block">
@@ -647,7 +647,7 @@ export function AllocationView() {
           <div className="order-1 sm:order-2 col-span-2 sm:col-span-1 p-3.5 sm:p-4 bg-slate-50/80 rounded-xl border border-slate-200/80 flex sm:block items-center justify-between gap-3 sm:space-y-1">
             <div className="space-y-0.5 sm:space-y-1">
               <span className="text-xs font-medium text-slate-500 block">إجمالي المبالغ المقررة</span>
-              <div className="font-mono tabular-nums">
+              <div className="tabular-nums">
                 <MoneyDisplay amount={totalAllocated} size="xl" variant="neutral" />
               </div>
             </div>
@@ -659,7 +659,7 @@ export function AllocationView() {
           {/* Box 3: Unallocated Balance */}
           <div className="order-3 sm:order-3 col-span-1 p-3 sm:p-4 bg-slate-50/80 rounded-xl border border-slate-200/80 space-y-1">
             <span className="text-[11px] sm:text-xs font-medium text-slate-500 block">المتبقي بعد التوزيع</span>
-            <div className="font-mono tabular-nums">
+            <div className="tabular-nums">
               <MoneyDisplay
                 amount={currentAllocation.summary.unallocatedBalance}
                 size="xl"
@@ -690,14 +690,14 @@ export function AllocationView() {
               <div className="flex items-center gap-2 text-[11px] text-slate-500 tabular-nums flex-wrap">
                 <span>
                   منصرف فعلياً:{' '}
-                  <strong className="font-mono font-semibold text-slate-800">
-                    {deliveryProgressSummary.deliveredAmount.toLocaleString('ar-EG')} ج.م
+                  <strong className="tabular-nums font-semibold text-slate-800">
+                    {deliveryProgressSummary.deliveredAmount.toLocaleString('en-US')} ج.م
                   </strong>
                 </span>
                 <span aria-hidden="true">·</span>
                 <span>
                   موثّق بإثبات:{' '}
-                  <strong className="font-mono font-semibold text-[#005756]">
+                  <strong className="tabular-nums font-semibold text-[#005756]">
                     {deliveryProgressSummary.documentedCount} حالة
                   </strong>
                 </span>
@@ -811,7 +811,7 @@ export function AllocationView() {
                 <span>موعد الصرف المقرر</span>
               </label>
               {isApproved ? (
-                <div className="h-10 px-3 py-2 bg-slate-50/80 border border-slate-200/80 rounded-xl text-sm font-mono tabular-nums font-medium text-slate-900 flex items-center">
+                <div className="h-10 px-3 py-2 bg-slate-50/80 border border-slate-200/80 rounded-xl text-sm tabular-nums font-medium text-slate-900 flex items-center">
                   {resolvedExecutionDate}
                 </div>
               ) : (
@@ -824,7 +824,7 @@ export function AllocationView() {
                       executionDate: e.target.value,
                     })
                   }
-                  className="w-full h-10 px-3 py-2 bg-slate-50/60 focus:bg-white border border-slate-200/80 rounded-xl text-sm font-mono tabular-nums font-medium text-slate-900 focus:outline-hidden focus:border-[#005756] focus:ring-2 focus:ring-[#005756]/15 transition-colors cursor-pointer"
+                  className="w-full h-10 px-3 py-2 bg-slate-50/60 focus:bg-white border border-slate-200/80 rounded-xl text-sm tabular-nums font-medium text-slate-900 focus:outline-hidden focus:border-[#005756] focus:ring-2 focus:ring-[#005756]/15 transition-colors cursor-pointer"
                 />
               )}
             </div>
@@ -846,8 +846,8 @@ export function AllocationView() {
                       </span>
                       {currentAllocation.exceptionalDistributionMode !== 'split_budget' &&
                         currentAllocation.flatAmountPerCase && (
-                          <span className="font-mono tabular-nums text-[#005756]">
-                            {currentAllocation.flatAmountPerCase.toLocaleString('ar-EG')} ج.م
+                          <span className="tabular-nums text-[#005756]">
+                            {currentAllocation.flatAmountPerCase.toLocaleString('en-US')} ج.م
                           </span>
                         )}
                     </div>
@@ -910,7 +910,7 @@ export function AllocationView() {
                                 totalBudget: val * activeCount,
                               });
                             }}
-                            className="w-28 h-8 px-2.5 bg-slate-50/60 focus:bg-white border border-slate-200/80 rounded-lg text-xs font-mono tabular-nums font-semibold text-slate-900 text-right focus:outline-hidden focus:border-[#005756]"
+                            className="w-28 h-8 px-2.5 bg-slate-50/60 focus:bg-white border border-slate-200/80 rounded-lg text-xs tabular-nums font-semibold text-slate-900 text-right focus:outline-hidden focus:border-[#005756]"
                           />
                           <span className="text-[11px] text-slate-500">ج.م / أسرة</span>
                         </div>
@@ -1201,7 +1201,7 @@ export function AllocationView() {
                           </td>
 
                           {/* Serial */}
-                          <td className="py-3.5 px-2 text-center text-slate-400 font-mono tabular-nums">
+                          <td className="py-3.5 px-2 text-center text-slate-400 tabular-nums">
                             {idx + 1}
                           </td>
 
@@ -1218,7 +1218,7 @@ export function AllocationView() {
                               </span>
                             </div>
                             <div className="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1.5 flex-wrap">
-                              <span className="font-mono tabular-nums">{item.caseCode}</span>
+                              <span className="tabular-nums">{item.caseCode}</span>
                               {c?.secondaryName && (
                                 <>
                                   <span aria-hidden="true">·</span>
@@ -1234,7 +1234,7 @@ export function AllocationView() {
                           </td>
 
                           {/* National ID */}
-                          <td className="py-3.5 px-3 whitespace-nowrap font-mono tabular-nums text-slate-700">
+                          <td className="py-3.5 px-3 whitespace-nowrap tabular-nums text-slate-700">
                             {c?.nationalId || 'مرفق بالملف'}
                           </td>
 
@@ -1246,7 +1246,7 @@ export function AllocationView() {
                           {/* Priority & Score */}
                           <td className="py-3.5 px-3 whitespace-nowrap">
                             <div className="flex items-center gap-1.5">
-                              <span className="font-mono tabular-nums font-semibold text-slate-700">
+                              <span className="tabular-nums font-semibold text-slate-700">
                                 {item.score}/100
                               </span>
                               <span className="text-slate-300" aria-hidden="true">·</span>
@@ -1299,7 +1299,7 @@ export function AllocationView() {
                                         isManuallyAdjusted: true,
                                       });
                                     }}
-                                    className="w-24 px-2.5 py-1.5 bg-slate-50/80 hover:bg-white focus:bg-white border border-slate-200/80 focus:border-[#005756] rounded-lg text-xs font-mono tabular-nums font-semibold text-slate-900 text-right focus:outline-hidden focus:ring-2 focus:ring-[#005756]/15 transition-colors"
+                                    className="w-24 px-2.5 py-1.5 bg-slate-50/80 hover:bg-white focus:bg-white border border-slate-200/80 focus:border-[#005756] rounded-lg text-xs tabular-nums font-semibold text-slate-900 text-right focus:outline-hidden focus:ring-2 focus:ring-[#005756]/15 transition-colors"
                                     title="اكتب المبلغ المقرر صرفه ليُحفظ تلقائياً"
                                   />
                                   <span className="mr-1.5 text-[11px] font-medium text-slate-500">ج.م</span>
@@ -1423,7 +1423,7 @@ export function AllocationView() {
                                           {historyList.length > 0 && (
                                             <span className="text-[11px] font-normal text-slate-500 tabular-nums">
                                               ({formatApprovedCyclesCount(historyList.length)} ·{' '}
-                                              {totalApprovedHistory.toLocaleString('ar-EG')} ج.م)
+                                              {totalApprovedHistory.toLocaleString('en-US')} ج.م)
                                             </span>
                                           )}
                                         </div>
@@ -1455,7 +1455,7 @@ export function AllocationView() {
                                                 )}
                                               </div>
                                               <div className="flex items-center gap-3 shrink-0">
-                                                <span className="font-mono tabular-nums text-slate-500">
+                                                <span className="tabular-nums text-slate-500">
                                                   {entry.date}
                                                 </span>
                                                 <MoneyDisplay
@@ -1478,8 +1478,8 @@ export function AllocationView() {
                                           {c && c.historicalAssistanceTotal > 0 && (
                                             <p className="text-slate-600 font-medium tabular-nums">
                                               إجمالي المساعدات التاريخية المسجلة بالملف:{' '}
-                                              <span className="font-mono font-semibold text-slate-800">
-                                                {c.historicalAssistanceTotal.toLocaleString('ar-EG')} ج.م
+                                              <span className="tabular-nums font-semibold text-slate-800">
+                                                {c.historicalAssistanceTotal.toLocaleString('en-US')} ج.م
                                               </span>
                                             </p>
                                           )}
@@ -1514,7 +1514,7 @@ export function AllocationView() {
                                           </p>
                                           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
                                             <div className="flex items-center gap-1.5 flex-wrap">
-                                              <span className="font-mono tabular-nums">
+                                              <span className="tabular-nums">
                                                 {notesInfo.latestNote.createdAt}
                                               </span>
                                               <span aria-hidden="true">·</span>
@@ -1664,11 +1664,11 @@ export function AllocationView() {
                         )}
                       </div>
                       <div className="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1.5 flex-wrap">
-                        <span className="font-mono tabular-nums">{item.caseCode}</span>
+                        <span className="tabular-nums">{item.caseCode}</span>
                         <span aria-hidden="true">·</span>
                         <span>
                           الرقم القومي:{' '}
-                          <span className="font-mono tabular-nums">{c?.nationalId || 'مرفق'}</span>
+                          <span className="tabular-nums">{c?.nationalId || 'مرفق'}</span>
                         </span>
                         <span aria-hidden="true">·</span>
                         <span>الباحث: {c?.assignedResearcher || 'مش متحدد'}</span>
@@ -1677,7 +1677,7 @@ export function AllocationView() {
 
                     <div className="text-left shrink-0 text-[11px]">
                       <span className={priorityMeta.className}>{priorityMeta.label}</span>
-                      <span className="block font-mono tabular-nums text-slate-500 mt-0.5">
+                      <span className="block tabular-nums text-slate-500 mt-0.5">
                         {item.score}/100
                       </span>
                     </div>
@@ -1688,7 +1688,7 @@ export function AllocationView() {
                       <span className="text-[11px] text-slate-500 block font-medium">
                         العجز الشهري
                       </span>
-                      <div className="mt-0.5 font-mono tabular-nums">
+                      <div className="mt-0.5 tabular-nums">
                         <MoneyDisplay
                           amount={item.financialGap}
                           size="sm"
@@ -1705,7 +1705,7 @@ export function AllocationView() {
                         {isExcluded ? (
                           <span className="text-slate-400 text-xs font-medium">مستبعد</span>
                         ) : isApproved || !permissions.canEditAllocation ? (
-                          <div className="font-mono tabular-nums">
+                          <div className="tabular-nums">
                             <MoneyDisplay amount={item.approvedAmount} size="sm" variant="neutral" />
                           </div>
                         ) : (
@@ -1725,7 +1725,7 @@ export function AllocationView() {
                                   isManuallyAdjusted: true,
                                 });
                               }}
-                              className="w-full px-2 py-1 bg-white border border-slate-200/80 focus:border-[#005756] rounded-lg text-xs font-mono tabular-nums font-semibold text-slate-900 text-right focus:outline-hidden focus:ring-2 focus:ring-[#005756]/15"
+                              className="w-full px-2 py-1 bg-white border border-slate-200/80 focus:border-[#005756] rounded-lg text-xs tabular-nums font-semibold text-slate-900 text-right focus:outline-hidden focus:ring-2 focus:ring-[#005756]/15"
                               title="اكتب المبلغ المقرر صرفه"
                             />
                             <span className="text-[11px] font-medium text-slate-500 shrink-0">
@@ -1803,7 +1803,7 @@ export function AllocationView() {
                                         {entry.batchTitle}
                                       </span>
                                       <div className="flex items-center gap-2 shrink-0">
-                                        <span className="font-mono tabular-nums text-slate-400">
+                                        <span className="tabular-nums text-slate-400">
                                           {entry.date}
                                         </span>
                                         <MoneyDisplay
@@ -1819,7 +1819,7 @@ export function AllocationView() {
                                 <p className="text-[11px] text-slate-500">
                                   لسه مفيش دورات معتمدة منصرفة في السجل الحالي
                                   {c && c.historicalAssistanceTotal > 0
-                                    ? ` · الصرف التاريخي بالملف: ${c.historicalAssistanceTotal.toLocaleString('ar-EG')} ج.م`
+                                    ? ` · الصرف التاريخي بالملف: ${c.historicalAssistanceTotal.toLocaleString('en-US')} ج.م`
                                     : ''}
                                 </p>
                               )}
@@ -1846,7 +1846,7 @@ export function AllocationView() {
                                   <p className="text-[11px] text-slate-700 line-clamp-1">
                                     {notesInfo.latestNote.content}
                                   </p>
-                                  <p className="text-[10px] text-slate-400 font-mono tabular-nums">
+                                  <p className="text-[10px] text-slate-400 tabular-nums">
                                     {notesInfo.latestNote.createdAt} · {notesInfo.latestNote.authorName}
                                   </p>
                                 </div>
@@ -1972,8 +1972,8 @@ export function AllocationView() {
                   {currentAllocation.batchTitle || currentAllocation.periodLabel}
                 </strong>{' '}
                 بإجمالي{' '}
-                <strong className="tabular-nums font-mono text-slate-900">
-                  {currentAllocation.summary.totalAllocated.toLocaleString('ar-EG')} ج.م
+                <strong className="tabular-nums text-slate-900">
+                  {currentAllocation.summary.totalAllocated.toLocaleString('en-US')} ج.م
                 </strong>{' '}
                 لـ <strong className="text-slate-900">{currentAllocation.summary.fundedCasesCount} أسرة</strong>.
               </p>

@@ -624,7 +624,7 @@ export function CaseDetailsModal() {
             {/* Top row: Case Code & Status Badges on Start, Close button (X) on End */}
             <div className="flex items-center justify-between gap-2 mb-2">
               <div className="flex items-center gap-2 flex-wrap min-w-0">
-                <span className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 font-mono text-[11px] font-semibold">
+                <span className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 tabular-nums text-[11px] font-semibold">
                   {currentCase.code}
                 </span>
                 <span className={CASE_STATUS_META[normalizeCaseStatus(currentCase.status, currentCase.isVisitOverdue)].badgeClassName}>
@@ -684,7 +684,7 @@ export function CaseDetailsModal() {
 
           {/* Quick metadata card / pills */}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-500 mt-2 pt-2 border-t border-slate-200/60">
-            <span className="flex items-center gap-1.5 font-mono">
+            <span className="flex items-center gap-1.5 tabular-nums">
               <User size={13} className="text-slate-400 shrink-0" />
               <span>
                 الرقم القومي:{' '}
@@ -693,7 +693,7 @@ export function CaseDetailsModal() {
                   : `${currentCase.nationalId.substring(0, 5)}********* (محجوب للخصوصية)`}
               </span>
             </span>
-            <span className="flex items-center gap-1.5 font-mono">
+            <span className="flex items-center gap-1.5 tabular-nums">
               <Phone size={13} className="text-slate-400 shrink-0" />
               <span>{permissions.canViewBeneficiaryPII ? currentCase.phone : '010********'}</span>
             </span>
@@ -713,7 +713,7 @@ export function CaseDetailsModal() {
               {getEffectivePayoutMethod(currentCase.payoutMethod) === 'e_wallet' &&
                 currentCase.walletNumber && (
                   <>
-                    <span className="font-mono tabular-nums text-slate-800 font-semibold" dir="ltr">
+                    <span className="tabular-nums text-slate-800 font-semibold" dir="ltr">
                       {permissions.canViewBeneficiaryPII
                         ? currentCase.walletNumber
                         : '010********'}
@@ -881,7 +881,7 @@ export function CaseDetailsModal() {
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-slate-900 text-sm">درجة الاحتياج:</span>
-                    <span className="font-mono tabular-nums text-base font-extrabold text-[#005756]">
+                    <span className="tabular-nums text-base font-extrabold text-[#005756]">
                       {assessment.totalScore} من 100
                     </span>
                     <span className="text-slate-600 font-semibold mr-1">
@@ -893,7 +893,7 @@ export function CaseDetailsModal() {
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-200/70 font-mono text-[11px]">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-200/70 tabular-nums text-[11px]">
                   <div className="p-2 bg-white rounded-lg border border-slate-200/80">
                     <span className="text-slate-500 block font-sans">عجز الدخل الشهري:</span>
                     <strong className="text-slate-900">{assessment.financialGapScore} نقطة</strong>
@@ -951,7 +951,7 @@ export function CaseDetailsModal() {
                         <tr key={m.id} className="hover:bg-slate-50/50">
                           <td className="p-2.5 font-bold text-slate-900">{m.name}</td>
                           <td className="p-2.5 text-slate-700">{m.relation}</td>
-                          <td className="p-2.5 font-mono">{m.age} سنة</td>
+                          <td className="p-2.5 tabular-nums">{m.age} سنة</td>
                           <td className="p-2.5 text-slate-600">{m.educationLevel}</td>
                           <td className="p-2.5 text-slate-700">{m.healthStatus}</td>
                           <td className="p-2.5 text-slate-600">{m.workStatus}</td>
@@ -972,8 +972,8 @@ export function CaseDetailsModal() {
                   <p className="text-slate-700 leading-relaxed">
                     {currentCase.vulnerability.chronicIllnessDetails || 'لا توجد أمراض مزمنة مسجلة'}
                   </p>
-                  <div className="text-[11px] text-slate-500 font-mono pt-1">
-                    تكلفة العلاج الشهري: <strong>{currentCase.financials.medicalExpenses.toLocaleString('ar-EG')} ج.م</strong>
+                  <div className="text-[11px] text-slate-500 tabular-nums pt-1">
+                    تكلفة العلاج الشهري: <strong>{currentCase.financials.medicalExpenses.toLocaleString('en-US')} ج.م</strong>
                   </div>
                 </div>
 
@@ -1029,7 +1029,7 @@ export function CaseDetailsModal() {
                         currentCase.walletNumber && (
                           <span
                             dir="ltr"
-                            className="font-mono tabular-nums text-xs font-semibold text-[#005756]"
+                            className="tabular-nums text-xs font-semibold text-[#005756]"
                           >
                             {permissions.canViewBeneficiaryPII
                               ? currentCase.walletNumber
@@ -1116,10 +1116,10 @@ export function CaseDetailsModal() {
                     <FileText size={15} className="text-slate-400" />
                     <span>ملاحظات البحث وتاريخ الحالة</span>
                   </h4>
-                  <span className="text-[10px] text-slate-400 font-mono">سجل المتابعة والقرارات</span>
+                  <span className="text-[10px] text-slate-400">سجل المتابعة والقرارات</span>
                 </div>
                 {currentCase.notes ? (
-                  <div className="p-3 bg-white border border-slate-200 rounded-lg text-xs font-mono text-slate-700 whitespace-pre-line leading-relaxed max-h-40 overflow-y-auto">
+                  <div className="p-3 bg-white border border-slate-200 rounded-lg text-xs text-slate-700 whitespace-pre-line leading-relaxed max-h-40 overflow-y-auto">
                     {currentCase.notes}
                   </div>
                 ) : (
@@ -1158,7 +1158,7 @@ export function CaseDetailsModal() {
                       </button>
                     )}
                   </div>
-                  <div className="flex items-center flex-wrap gap-x-4 gap-y-1 text-slate-500 font-mono text-[11px]">
+                  <div className="flex items-center flex-wrap gap-x-4 gap-y-1 text-slate-500 tabular-nums text-[11px]">
                     <span>تاريخ التسجيل: {currentCase.registrationDate}</span>
                     <span>آخر زيارة: {currentCase.lastVisitDate || 'لم تتم بعد'}</span>
                     <span className={currentCase.isVisitOverdue ? 'text-rose-600 font-bold' : ''}>
@@ -1199,7 +1199,7 @@ export function CaseDetailsModal() {
               <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-4">
                 <div className="flex items-center justify-between">
                   <span className="text-slate-700 font-bold">ملخص الدخل والمصروفات الشهرية</span>
-                  <span className="text-[11px] px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-600 font-mono">
+                  <span className="text-[11px] px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-600">
                     حساب تلقائي
                   </span>
                 </div>
@@ -1207,24 +1207,24 @@ export function CaseDetailsModal() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
                   <div className="p-3 bg-white border border-slate-200 rounded-xl">
                     <span className="text-slate-500 block text-xs">إجمالي الدخل الشهري</span>
-                    <span className="text-lg font-bold font-mono text-slate-800 mt-1 block">
-                      {(currentCase.financials.directIncome + currentCase.financials.indirectIncome + currentCase.financials.externalAid).toLocaleString('ar-EG')} ج.م
+                    <span className="text-lg font-bold tabular-nums text-slate-800 mt-1 block">
+                      {(currentCase.financials.directIncome + currentCase.financials.indirectIncome + currentCase.financials.externalAid).toLocaleString('en-US')} ج.م
                     </span>
                     <span className="text-[10px] text-slate-400">دخل ثابت + يوميات + مساعدات خارجية</span>
                   </div>
 
                   <div className="p-3 bg-white border border-slate-200 rounded-xl">
                     <span className="text-slate-500 block text-xs">إجمالي المصروفات الشهرية</span>
-                    <span className="text-lg font-bold font-mono text-slate-800 mt-1 block">
-                      {(currentCase.financials.basicExpenses + currentCase.financials.medicalExpenses).toLocaleString('ar-EG')} ج.م
+                    <span className="text-lg font-bold tabular-nums text-slate-800 mt-1 block">
+                      {(currentCase.financials.basicExpenses + currentCase.financials.medicalExpenses).toLocaleString('en-US')} ج.م
                     </span>
                     <span className="text-[10px] text-slate-400">معيشة + إيجار وفواتير + علاج</span>
                   </div>
 
                   <div className="p-3 bg-white border border-teal-200 rounded-xl">
                     <span className="text-[#005756] font-semibold block text-xs">العجز الشهري (فرق الدخل عن المصاريف)</span>
-                    <span className="text-xl font-extrabold font-mono text-[#005756] mt-1 block">
-                      {currentCase.financials.netFinancialGap.toLocaleString('ar-EG')} ج.م
+                    <span className="text-xl font-extrabold tabular-nums text-[#005756] mt-1 block">
+                      {currentCase.financials.netFinancialGap.toLocaleString('en-US')} ج.م
                     </span>
                     <span className="text-[10px] text-slate-500">المبلغ المطلوب لتغطية احتياج الأسرة</span>
                   </div>
@@ -1237,20 +1237,20 @@ export function CaseDetailsModal() {
                 <div className="p-4 bg-white border border-slate-200 rounded-xl space-y-3">
                   <h4 className="font-bold text-slate-900 border-b pb-2 flex items-center justify-between">
                     <span>تفاصيل الدخل الشهري</span>
-                    <span className="text-emerald-700 font-mono text-xs font-bold">+ دخل</span>
+                    <span className="text-emerald-700 tabular-nums text-xs font-bold">+ دخل</span>
                   </h4>
-                  <div className="space-y-2 font-mono">
+                  <div className="space-y-2 tabular-nums">
                     <div className="flex justify-between items-center py-1 border-b border-slate-100">
                       <span className="text-slate-600 font-sans">دخل ثابت (معاش / تكافل وكرامة / تأمينات):</span>
-                      <strong className="text-slate-900">{currentCase.financials.directIncome.toLocaleString('ar-EG')} ج.م</strong>
+                      <strong className="text-slate-900">{currentCase.financials.directIncome.toLocaleString('en-US')} ج.م</strong>
                     </div>
                     <div className="flex justify-between items-center py-1 border-b border-slate-100">
                       <span className="text-slate-600 font-sans">شغل يومية غير منتظم:</span>
-                      <strong className="text-slate-900">{currentCase.financials.indirectIncome.toLocaleString('ar-EG')} ج.م</strong>
+                      <strong className="text-slate-900">{currentCase.financials.indirectIncome.toLocaleString('en-US')} ج.م</strong>
                     </div>
                     <div className="flex justify-between items-center py-1">
                       <span className="text-slate-600 font-sans">مساعدات شهرية من أهل الخير أو جمعيات:</span>
-                      <strong className="text-slate-900">{currentCase.financials.externalAid.toLocaleString('ar-EG')} ج.م</strong>
+                      <strong className="text-slate-900">{currentCase.financials.externalAid.toLocaleString('en-US')} ج.م</strong>
                     </div>
                   </div>
                 </div>
@@ -1259,20 +1259,20 @@ export function CaseDetailsModal() {
                 <div className="p-4 bg-white border border-slate-200 rounded-xl space-y-3">
                   <h4 className="font-bold text-slate-900 border-b pb-2 flex items-center justify-between">
                     <span>تفاصيل المصروفات الشهرية</span>
-                    <span className="text-rose-700 font-mono text-xs font-bold">- مصروفات</span>
+                    <span className="text-rose-700 tabular-nums text-xs font-bold">- مصروفات</span>
                   </h4>
-                  <div className="space-y-2 font-mono">
+                  <div className="space-y-2 tabular-nums">
                     <div className="flex justify-between items-center py-1 border-b border-slate-100">
                       <span className="text-slate-600 font-sans">مصاريف البيت والإيجار والأكل:</span>
-                      <strong className="text-slate-900">{currentCase.financials.basicExpenses.toLocaleString('ar-EG')} ج.م</strong>
+                      <strong className="text-slate-900">{currentCase.financials.basicExpenses.toLocaleString('en-US')} ج.م</strong>
                     </div>
                     <div className="flex justify-between items-center py-1 border-b border-slate-100">
                       <span className="text-slate-600 font-sans">مصاريف العلاج والأدوية الشهرية:</span>
-                      <strong className="text-rose-600 font-bold">{currentCase.financials.medicalExpenses.toLocaleString('ar-EG')} ج.م</strong>
+                      <strong className="text-rose-600 font-bold">{currentCase.financials.medicalExpenses.toLocaleString('en-US')} ج.م</strong>
                     </div>
                     <div className="flex justify-between items-center py-1 text-slate-500 font-sans text-[11px]">
                       <span>إجمالي المساعدات اللي استلمتها الحالة قبل كده:</span>
-                      <strong className="font-mono text-slate-900">{currentCase.historicalAssistanceTotal.toLocaleString('ar-EG')} ج.م</strong>
+                      <strong className="tabular-nums text-slate-900">{currentCase.historicalAssistanceTotal.toLocaleString('en-US')} ج.م</strong>
                     </div>
                   </div>
                 </div>
@@ -1400,7 +1400,7 @@ export function CaseDetailsModal() {
                               </td>
 
                               {/* 2. Date */}
-                              <td className="py-2.5 px-3 border-l border-slate-100 font-mono text-[11px] text-slate-600 whitespace-nowrap">
+                              <td className="py-2.5 px-3 border-l border-slate-100 tabular-nums text-[11px] text-slate-600 whitespace-nowrap">
                                 {row.date}
                               </td>
 
@@ -1421,19 +1421,19 @@ export function CaseDetailsModal() {
                               </td>
 
                               {/* 4. Proposed vs Approved Amount */}
-                              <td className="py-2.5 px-3 border-l border-slate-100 font-mono whitespace-nowrap">
+                              <td className="py-2.5 px-3 border-l border-slate-100 tabular-nums whitespace-nowrap">
                                 <div className="flex items-baseline gap-2">
                                   <div>
                                     <span className="text-[10px] text-slate-400 block">المنصرف:</span>
                                     <strong className="text-emerald-700 text-xs font-extrabold">
-                                      {row.approvedAmount.toLocaleString('ar-EG')} ج.م
+                                      {row.approvedAmount.toLocaleString('en-US')} ج.م
                                     </strong>
                                   </div>
                                   {row.proposedAmount !== row.approvedAmount && (
                                     <div>
                                       <span className="text-[10px] text-slate-400 block">المقرر:</span>
                                       <span className="text-slate-500 line-through text-[11px]">
-                                        {row.proposedAmount.toLocaleString('ar-EG')}
+                                        {row.proposedAmount.toLocaleString('en-US')}
                                       </span>
                                     </div>
                                   )}
@@ -1486,7 +1486,7 @@ export function CaseDetailsModal() {
                                       </button>
                                     )}
                                   </div>
-                                  <div className="font-mono text-[10px] text-slate-500 font-semibold">
+                                  <div className="tabular-nums text-[10px] text-slate-500 font-semibold">
                                     {row.voucherNo}
                                   </div>
                                 </div>
@@ -1500,16 +1500,16 @@ export function CaseDetailsModal() {
                     {/* Summary Footer Bar (Excel Totals) */}
                     <div className="bg-slate-50 px-4 py-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs">
                       <div className="flex items-center gap-4 text-slate-600 font-medium">
-                        <span>عدد مرات الصرف: <strong className="font-mono text-slate-900">{ledgerSummary.totalOperations}</strong></span>
+                        <span>عدد مرات الصرف: <strong className="tabular-nums text-slate-900">{ledgerSummary.totalOperations}</strong></span>
                         <span>·</span>
-                        <span>دفعات تم تسليمها: <strong className="font-mono text-emerald-700">{ledgerSummary.deliveredCount}</strong></span>
+                        <span>دفعات تم تسليمها: <strong className="tabular-nums text-emerald-700">{ledgerSummary.deliveredCount}</strong></span>
                         <span>·</span>
-                        <span>متوسط المساعدة: <strong className="font-mono text-slate-900">{ledgerSummary.averageDelivered.toLocaleString('ar-EG')} ج.م</strong></span>
+                        <span>متوسط المساعدة: <strong className="tabular-nums text-slate-900">{ledgerSummary.averageDelivered.toLocaleString('en-US')} ج.م</strong></span>
                       </div>
                       <div className="flex items-center gap-2">
                         <span className="text-slate-500 font-semibold text-[11px]">إجمالي المبالغ المستلمة:</span>
-                        <span className="text-sm font-extrabold font-mono text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-lg border border-emerald-300">
-                          {ledgerSummary.totalDelivered.toLocaleString('ar-EG')} ج.م
+                        <span className="text-sm font-extrabold tabular-nums text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-lg border border-emerald-300">
+                          {ledgerSummary.totalDelivered.toLocaleString('en-US')} ج.م
                         </span>
                       </div>
                     </div>
@@ -1545,7 +1545,7 @@ export function CaseDetailsModal() {
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
                           <span className="font-bold text-slate-900">زيارة الباحث: {v.researcherName}</span>
-                          <span className="text-slate-400 font-mono">· {v.visitDate}</span>
+                          <span className="text-slate-400 tabular-nums">· {v.visitDate}</span>
                         </div>
                         <span className={`px-2 py-0.5 rounded text-[11px] font-semibold ${v.status === 'completed' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
                           {v.status === 'completed' ? 'تمت الزيارة' : 'زيارة متأخرة'}
@@ -1601,7 +1601,7 @@ export function CaseDetailsModal() {
                           <FileText size={16} className="text-teal-700 shrink-0" />
                           <span className="font-bold text-slate-900">{att.title}</span>
                         </div>
-                        <div className="text-[11px] font-mono text-slate-400 flex items-center gap-2">
+                        <div className="text-[11px] tabular-nums text-slate-400 flex items-center gap-2">
                           <span>{att.fileName}</span>
                           <span>·</span>
                           <span>{att.fileSize}</span>
@@ -1643,7 +1643,7 @@ export function CaseDetailsModal() {
 
         {/* Footer */}
         <div className="px-4 sm:px-6 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between shrink-0">
-          <span className="text-slate-500 text-xs font-mono">
+          <span className="text-slate-500 text-xs tabular-nums">
             كود الحالة: {currentCase.code}
           </span>
           <button
@@ -1813,7 +1813,7 @@ export function CaseDetailsModal() {
                     value={attachmentFileName}
                     onChange={(e) => setAttachmentFileName(e.target.value)}
                     placeholder="october_medical_report.pdf"
-                    className="w-full p-2 border border-slate-200 rounded-lg font-mono text-xs focus:outline-hidden focus:border-[#005756] focus:ring-2 focus:ring-[#005756]/15"
+                    className="w-full p-2 border border-slate-200 rounded-lg tabular-nums text-xs focus:outline-hidden focus:border-[#005756] focus:ring-2 focus:ring-[#005756]/15"
                   />
                 </div>
               </div>

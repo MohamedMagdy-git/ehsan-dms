@@ -50,7 +50,7 @@ export function UrgentVoucherPrintModal({
     ? tafqeetNumberToArabicWords(order.amount)
     : 'صفر جنيه مصري لا غير';
 
-  const printDateStr = new Date().toLocaleDateString('ar-EG', {
+  const printDateStr = new Date().toLocaleDateString('ar-EG-u-nu-latn', {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
@@ -122,7 +122,7 @@ export function UrgentVoucherPrintModal({
                   <h2 className="text-base sm:text-lg font-bold text-slate-800 truncate">
                     إذن الصرف المالي الفوري المعتمد
                   </h2>
-                  <span className="text-[11px] font-mono font-bold bg-white border border-slate-200 text-slate-700 px-2 py-0.5 rounded-md shrink-0">
+                  <span className="text-[11px] tabular-nums font-bold bg-white border border-slate-200 text-slate-700 px-2 py-0.5 rounded-md shrink-0">
                     {order.voucherCode}
                   </span>
                 </div>
@@ -154,7 +154,7 @@ export function UrgentVoucherPrintModal({
                   }}
                   options={availableOrders.map((o) => ({
                     value: o.id,
-                    label: `${o.voucherCode} - ${o.beneficiaryPrimaryName} (${o.amount.toLocaleString('ar-EG')} ج.م)`,
+                    label: `${o.voucherCode} - ${o.beneficiaryPrimaryName} (${o.amount.toLocaleString('en-US')} ج.م)`,
                   }))}
                   ariaLabel="اختيار إذن الصرف"
                   className="w-full sm:w-auto"
@@ -208,7 +208,7 @@ export function UrgentVoucherPrintModal({
           </div>
 
           {/* Left side: Voucher Code, Barcode, & Timestamps */}
-          <div className="text-left font-mono border-2 border-slate-900 p-2 rounded-lg bg-slate-50/80 min-w-[155px] print:bg-transparent">
+          <div className="text-left tabular-nums border-2 border-slate-900 p-2 rounded-lg bg-slate-50/80 min-w-[155px] print:bg-transparent">
             <div className="flex items-center justify-between text-xs font-black text-slate-950">
               <span className="text-[10px] text-slate-500 font-sans">كود الإذن:</span>
               <span className="tracking-wider">{order.voucherCode}</span>
@@ -239,11 +239,11 @@ export function UrgentVoucherPrintModal({
             <div className="text-[10px] text-slate-600 font-sans space-y-0.5">
               <div className="flex justify-between">
                 <span>تاريخ التحرير:</span>
-                <span className="font-mono font-bold text-slate-900">{order.issuedDate}</span>
+                <span className="tabular-nums font-bold text-slate-900">{order.issuedDate}</span>
               </div>
               <div className="flex justify-between text-rose-700 font-bold">
                 <span>مهلة التسليم:</span>
-                <span className="font-mono">{order.dueDeadlineDate}</span>
+                <span className="tabular-nums">{order.dueDeadlineDate}</span>
               </div>
             </div>
           </div>
@@ -262,7 +262,7 @@ export function UrgentVoucherPrintModal({
             <span className="text-slate-400">·</span>
             <span>
               رقم القيد الدفتري:{' '}
-              <strong className="font-mono text-slate-900 font-bold">
+              <strong className="tabular-nums text-slate-900 font-bold">
                 {order.manualReceiptNo || order.deliveryReceiptNo || 'قيد فوري معتمد'}
               </strong>
             </span>
@@ -285,8 +285,8 @@ export function UrgentVoucherPrintModal({
               المبلغ المصرح بصرفه نقداً للمستحق:
             </span>
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl sm:text-3xl font-black text-slate-950 font-mono tracking-tight">
-                {order.amount.toLocaleString('ar-EG')}
+              <span className="text-2xl sm:text-3xl font-black text-slate-950 tabular-nums tracking-tight">
+                {order.amount.toLocaleString('en-US')}
               </span>
               <span className="text-sm font-bold text-slate-800">جنيه مصري فقط</span>
             </div>
@@ -308,7 +308,7 @@ export function UrgentVoucherPrintModal({
               <User size={14} className="text-amber-300" />
               <span>بيانات المستفيد المعتمدة وموجبات الصرف الميداني</span>
             </div>
-            <span className="text-[11px] font-mono text-slate-300">
+            <span className="text-[11px] tabular-nums text-slate-300">
               كود الحالة: {order.caseCode}
             </span>
           </div>
@@ -329,10 +329,10 @@ export function UrgentVoucherPrintModal({
                 </span>
               </div>
 
-              {/* National ID - 14 digits Monospace without clipping */}
+              {/* National ID - 14 digits without clipping */}
               <div className="flex items-center gap-1.5">
                 <span className="text-slate-500 min-w-[110px] font-medium shrink-0">الرقم القومي (14 رقماً):</span>
-                <span className="font-mono font-black text-sm tracking-widest text-slate-950 bg-slate-100 px-2 py-0.5 rounded border border-slate-300">
+                <span className="tabular-nums font-black text-sm tracking-widest text-slate-950 bg-slate-100 px-2 py-0.5 rounded border border-slate-300">
                   {order.beneficiaryNationalId}
                 </span>
               </div>
@@ -340,7 +340,7 @@ export function UrgentVoucherPrintModal({
               {/* Phone */}
               <div className="flex items-center gap-1.5">
                 <span className="text-slate-500 min-w-[110px] font-medium shrink-0">رقم الهاتف للتواصل:</span>
-                <span className="font-mono font-bold text-slate-900" dir="ltr">
+                <span className="tabular-nums font-bold text-slate-900" dir="ltr">
                   {order.beneficiaryPhone}
                 </span>
               </div>

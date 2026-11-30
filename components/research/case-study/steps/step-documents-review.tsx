@@ -396,7 +396,7 @@ export function StepDocumentsReview({
                     onClick={() => setRecommendedAmountOverride(null)}
                     className="text-[11px] font-semibold text-[#005756] hover:underline cursor-pointer"
                   >
-                    استخدام العجز ({netFinancialGap.toLocaleString('ar-EG')} ج.م)
+                    استخدام العجز ({netFinancialGap.toLocaleString('en-US')} ج.م)
                   </button>
                 )}
             </div>
@@ -417,7 +417,7 @@ export function StepDocumentsReview({
                     Number.isFinite(parsed) && parsed >= 0 ? parsed : 0
                   );
                 }}
-                className="w-full p-3 pl-14 text-sm font-bold font-mono tabular-nums bg-slate-50 border border-slate-200 rounded-xl focus:border-[#005756] focus:bg-white focus:outline-hidden text-slate-900"
+                className="w-full p-3 pl-14 text-sm font-bold tabular-nums bg-slate-50 border border-slate-200 rounded-xl focus:border-[#005756] focus:bg-white focus:outline-hidden text-slate-900"
               />
               <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-500 pointer-events-none">
                 ج.م
@@ -425,8 +425,8 @@ export function StepDocumentsReview({
             </div>
             <p className="text-[11px] text-slate-500">
               مقترح تلقائياً حسب العجز الشهري للأسرة (
-              <span className="font-mono tabular-nums font-semibold text-slate-700">
-                {netFinancialGap.toLocaleString('ar-EG')} ج.م
+              <span className="tabular-nums font-semibold text-slate-700">
+                {netFinancialGap.toLocaleString('en-US')} ج.م
               </span>
               ) وتقدر تعدله حسب رؤيتك الميدانية.
             </p>
@@ -498,7 +498,7 @@ export function StepDocumentsReview({
                     شغال تسجيل دلوقتي... سجل بصوتك أي ملاحظة مش مكتوبة
                   </span>
                 </div>
-                <span className="font-mono text-sm font-black text-white bg-rose-600 px-2.5 py-0.5 rounded-lg">
+                <span className="tabular-nums text-sm font-black text-white bg-rose-600 px-2.5 py-0.5 rounded-lg">
                   {formatDuration(fullAudioDuration)}
                 </span>
               </div>
@@ -563,8 +563,8 @@ export function StepDocumentsReview({
 
             <div className="flex justify-between items-center gap-2 pb-1.5 border-b border-slate-200/60">
               <span className="text-slate-500 font-medium">صافي الفجوة الشهرية:</span>
-              <span className="font-black text-teal-800 font-mono tabular-nums text-sm">
-                {netFinancialGap.toLocaleString('ar-EG')} ج.م
+              <span className="font-black text-teal-800 tabular-nums text-sm">
+                {netFinancialGap.toLocaleString('en-US')} ج.م
               </span>
             </div>
 
@@ -577,7 +577,7 @@ export function StepDocumentsReview({
 
             <div className="flex justify-between items-center gap-2 pb-1.5 border-b border-slate-200/60">
               <span className="text-slate-500 font-medium">مستندات الـ Checklist:</span>
-              <span className="font-bold text-emerald-800 font-mono tabular-nums">
+              <span className="font-bold text-emerald-800 tabular-nums">
                 {Object.values(checklist).filter(Boolean).length} من 7 بنود مستوفاة
               </span>
             </div>
@@ -615,8 +615,8 @@ export function StepDocumentsReview({
               </div>
               <div className="flex justify-between items-center gap-2">
                 <span className="text-slate-500">المبلغ المقترح شهرياً:</span>
-                <span className="font-black text-[#005756] font-mono tabular-nums">
-                  {effectiveRecommendedAmount.toLocaleString('ar-EG')} ج.م
+                <span className="font-black text-[#005756] tabular-nums">
+                  {effectiveRecommendedAmount.toLocaleString('en-US')} ج.م
                 </span>
               </div>
               <div className="pt-0.5">

@@ -281,7 +281,7 @@ export function ResearcherDashboardView(
           </div>
           <div className="mt-2.5 flex items-baseline gap-1 min-w-0">
             <span className="text-xl sm:text-2xl font-bold text-[#005756] tabular-nums leading-none truncate">
-              {researcherMetrics.totalActiveCustodyAmount.toLocaleString('ar-EG')}
+              {researcherMetrics.totalActiveCustodyAmount.toLocaleString('en-US')}
             </span>
             <span className="text-[11px] font-medium text-slate-500 shrink-0">
               ج.م

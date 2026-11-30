@@ -85,7 +85,7 @@ export function StepFinancials({
                 autoFocus
                 value={basicIncomeAmount}
                 onChange={(e) => setBasicIncomeAmount(Number(e.target.value) || 0)}
-                className="w-full p-4 pl-16 text-center text-2xl font-black font-mono bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-teal-700 focus:bg-white focus:outline-hidden text-slate-900 shadow-xs"
+                className="w-full p-4 pl-16 text-center text-2xl font-black tabular-nums bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-teal-700 focus:bg-white focus:outline-hidden text-slate-900 shadow-xs"
               />
               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">
                 ج.م/شهر
@@ -159,7 +159,7 @@ export function StepFinancials({
                 autoFocus
                 value={additionalIncomeAmount}
                 onChange={(e) => setAdditionalIncomeAmount(Number(e.target.value) || 0)}
-                className="w-full p-4 pl-16 text-center text-2xl font-black font-mono bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-teal-700 focus:bg-white focus:outline-hidden text-slate-900 shadow-xs"
+                className="w-full p-4 pl-16 text-center text-2xl font-black tabular-nums bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-teal-700 focus:bg-white focus:outline-hidden text-slate-900 shadow-xs"
               />
               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">
                 ج.م/شهر
@@ -347,7 +347,7 @@ export function StepFinancials({
                 autoFocus
                 value={monthlyBasicExpenses}
                 onChange={(e) => setMonthlyBasicExpenses(Number(e.target.value) || 0)}
-                className="w-full p-4 pl-16 text-center text-2xl font-black font-mono bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-teal-700 focus:bg-white focus:outline-hidden text-slate-900 shadow-xs"
+                className="w-full p-4 pl-16 text-center text-2xl font-black tabular-nums bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-teal-700 focus:bg-white focus:outline-hidden text-slate-900 shadow-xs"
               />
               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">
                 ج.م/شهر
@@ -390,7 +390,7 @@ export function StepFinancials({
                 min={0}
                 value={monthlyDebtsInstallments}
                 onChange={(e) => setMonthlyDebtsInstallments(Number(e.target.value) || 0)}
-                className="w-full p-3.5 pl-16 text-center text-xl font-black font-mono bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-teal-700 focus:bg-white focus:outline-hidden text-rose-800 shadow-xs"
+                className="w-full p-3.5 pl-16 text-center text-xl font-black tabular-nums bg-slate-50 border-2 border-slate-200 rounded-2xl focus:border-teal-700 focus:bg-white focus:outline-hidden text-rose-800 shadow-xs"
               />
               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">
                 ج.م/شهر
@@ -443,22 +443,22 @@ export function StepFinancials({
               <span className="text-xs text-slate-500 font-semibold block mb-1">
                 صافي العجز الشهري المقترح للتغطية
               </span>
-              <span className="text-3xl sm:text-4xl font-black text-[#005756] font-mono tracking-tight">
-                {netFinancialGap.toLocaleString('ar-EG')} ج.م
+              <span className="text-3xl sm:text-4xl font-black text-[#005756] tabular-nums tracking-tight">
+                {netFinancialGap.toLocaleString('en-US')} ج.م
               </span>
             </div>
 
             <div className="grid grid-cols-2 gap-2 text-center text-xs">
               <div className="p-2.5 bg-white border border-slate-200 rounded-xl">
                 <span className="block text-[11px] text-slate-500">إجمالي الدخل</span>
-                <span className="block font-bold text-slate-800 font-mono mt-0.5">
-                  {totalIncome.toLocaleString('ar-EG')} ج.م
+                <span className="block font-bold text-slate-800 tabular-nums mt-0.5">
+                  {totalIncome.toLocaleString('en-US')} ج.م
                 </span>
               </div>
               <div className="p-2.5 bg-white border border-slate-200 rounded-xl">
                 <span className="block text-[11px] text-slate-500">إجمالي الالتزامات</span>
-                <span className="block font-bold text-rose-700 font-mono mt-0.5">
-                  {totalObligations.toLocaleString('ar-EG')} ج.م
+                <span className="block font-bold text-rose-700 tabular-nums mt-0.5">
+                  {totalObligations.toLocaleString('en-US')} ج.م
                 </span>
               </div>
             </div>
