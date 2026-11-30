@@ -68,9 +68,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     try {
       const savedRole = localStorage.getItem(AUTH_DEMO_ROLE_STORAGE_KEY);
-      if (savedRole === 'admin' || savedRole === 'researcher') {
-        setRole(savedRole);
+      if (savedRole !== 'admin') {
+        localStorage.setItem(AUTH_DEMO_ROLE_STORAGE_KEY, 'admin');
       }
+      setRole('admin');
     } catch (err) {
       console.warn('Failed to restore demo auth role:', err);
     } finally {
@@ -79,18 +80,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
   /* eslint-enable react-hooks/set-state-in-effect */
 
-  const switchDemoUser = useCallback((nextRole: SystemAuthRole) => {
-    setRole(nextRole);
+  const switchDemoUser = useCallback((_nextRole: SystemAuthRole) => {
+    setRole('admin');
     try {
       if (typeof window !== 'undefined') {
-        localStorage.setItem(AUTH_DEMO_ROLE_STORAGE_KEY, nextRole);
+        localStorage.setItem(AUTH_DEMO_ROLE_STORAGE_KEY, 'admin');
       }
     } catch (err) {
       console.warn('Failed to persist demo auth role:', err);
     }
   }, []);
 
-  const user = DEMO_AUTH_USERS[role];
+  const user = DEMO_AUTH_USERS.admin;
 
   const value = useMemo<AuthContextValue>(
     () => ({

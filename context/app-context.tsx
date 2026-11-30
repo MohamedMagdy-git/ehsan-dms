@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import React, { createContext, useContext, useState, useMemo, useCallback } from 'react';
 import {
   BeneficiaryCase,
   Donation,
@@ -67,7 +67,7 @@ export {
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const { user: authUser, role: authRole, switchDemoUser } = useAuth();
+  const { user: authUser, switchDemoUser } = useAuth();
 
   const [activeSection, setActiveSection] = useState<string>('dashboard');
   const [selectedCaseId, setSelectedCaseId] = useState<string | null>(null);
@@ -78,8 +78,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setSelectedCaseTab(defaultTab);
     setSelectedCaseId(caseId);
   }, []);
-  const [currentUserRole, setCurrentUserRole] = useState<AppUserRole>(authRole);
-  const prevAuthRoleRef = useRef(authRole);
+  const [currentUserRole, setCurrentUserRole] = useState<AppUserRole>('admin');
 
   const [activeDonorId, setActiveDonorId] = useState<string>('donor-ahmed-hossam');
   const [currentPeriod, setCurrentPeriod] = useState<string>('2026-11');
@@ -93,18 +92,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     donorName?: string;
     donationNote?: string;
   } | null>(null);
-
-  useEffect(() => {
-    if (prevAuthRoleRef.current !== authRole) {
-      prevAuthRoleRef.current = authRole;
-      setCurrentUserRole(authRole);
-      const nextProfile = ROLE_PROFILES[authRole];
-      setActiveSection(nextProfile?.defaultTab || 'dashboard');
-      setSelectedCaseId(null);
-      setEditingCase(null);
-      setIsNewDonationModalOpen(false);
-    }
-  }, [authRole]);
 
   const openFieldSurvey = (caseId?: string) => {
     setSurveyTargetCaseId(caseId || null);
@@ -376,12 +363,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     currentUserRole,
   });
 
-  const handleSetCurrentUserRole = (role: AppUserRole) => {
-    if (role === 'admin' || role === 'researcher') {
-      switchDemoUser(role);
-    }
-    setCurrentUserRole(role);
-    const profile = ROLE_PROFILES[role];
+  const handleSetCurrentUserRole = (_role: AppUserRole) => {
+    switchDemoUser('admin');
+    setCurrentUserRole('admin');
+    const profile = ROLE_PROFILES.admin;
     if (profile && !profile.allowedTabs.includes(activeSection)) {
       setActiveSection(profile.defaultTab);
     }

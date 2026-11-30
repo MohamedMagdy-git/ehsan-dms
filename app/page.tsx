@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { AuthProvider, useAuth } from '@/context/auth-context';
+import { AuthProvider } from '@/context/auth-context';
 import { AppProvider, useApp } from '@/context/app-context';
 import { Sidebar } from '@/components/layout/sidebar';
 import { Header } from '@/components/layout/header';
@@ -25,11 +25,8 @@ import { CaseStudyModal } from '@/components/research/case-study-modal';
 import { GlobalConnectivityBanner } from '@/components/common/global-connectivity-banner';
 import { Footer } from '@/components/layout/footer';
 import { MobileBottomNav } from '@/components/layout/mobile-bottom-nav';
-import { ResearcherDashboardView } from '@/components/dashboard/researcher-dashboard-view';
-import { ResearcherCustodyView } from '@/components/custody/researcher-custody-view';
 
 function MainApp() {
-  const { user } = useAuth();
   const {
     activeSection,
     currentSessionProfile,
@@ -43,8 +40,6 @@ function MainApp() {
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-
-  const isResearcherPOV = user.role === 'researcher';
 
   // Strict Route Guard by role's allowed tabs
   const isSectionAllowed =
@@ -97,19 +92,9 @@ function MainApp() {
           onOpenNewDonation={() => setIsNewDonationModalOpen(true)}
         />
 
-        {/* View Content Viewport (Role-Guarded) */}
+        {/* View Content Viewport (Admin Perspective) */}
         <main className="flex-1 px-3.5 pt-3.5 sm:px-4 sm:pt-4 lg:px-8 lg:pt-8 max-w-7xl w-full mx-auto pb-28 md:pb-6">
-          {effectiveSection === 'dashboard' &&
-            (isResearcherPOV ? (
-              <ResearcherDashboardView
-                onOpenNewCase={() => setIsNewCaseModalOpen(true)}
-              />
-            ) : (
-              <DashboardView />
-            ))}
-          {effectiveSection === 'my-custody' && isResearcherPOV && (
-            <ResearcherCustodyView />
-          )}
+          {effectiveSection === 'dashboard' && <DashboardView />}
           {effectiveSection === 'research' && <ResearchView />}
           {effectiveSection === 'researcher-profile' && (
             <ResearcherProfileView />
@@ -117,32 +102,20 @@ function MainApp() {
           {effectiveSection === 'researcher-guide' && (
             <ResearcherGuideView />
           )}
-
-          {/* Admin & Governance Routes (Strictly blocked in Researcher POV) */}
-          {!isResearcherPOV && effectiveSection === 'cases' && (
+          {effectiveSection === 'cases' && (
             <CasesView onOpenNewCase={() => setIsNewCaseModalOpen(true)} />
           )}
-          {!isResearcherPOV && effectiveSection === 'cases-review' && (
-            <CaseReviewApprovalView />
-          )}
-          {!isResearcherPOV && effectiveSection === 'donations' && (
+          {effectiveSection === 'cases-review' && <CaseReviewApprovalView />}
+          {effectiveSection === 'donations' && (
             <DonationsView
               onOpenNewDonation={() => setIsNewDonationModalOpen(true)}
             />
           )}
-          {!isResearcherPOV && effectiveSection === 'fast-track' && (
-            <FastTrackView />
-          )}
-          {!isResearcherPOV && effectiveSection === 'allocation' && (
-            <AllocationView />
-          )}
-          {!isResearcherPOV && effectiveSection === 'donor-portal' && (
-            <DonorPortalView />
-          )}
-          {!isResearcherPOV && effectiveSection === 'reports' && <ReportsView />}
-          {!isResearcherPOV && effectiveSection === 'settings' && (
-            <SettingsView />
-          )}
+          {effectiveSection === 'fast-track' && <FastTrackView />}
+          {effectiveSection === 'allocation' && <AllocationView />}
+          {effectiveSection === 'donor-portal' && <DonorPortalView />}
+          {effectiveSection === 'reports' && <ReportsView />}
+          {effectiveSection === 'settings' && <SettingsView />}
         </main>
 
         {/* Footer */}
@@ -163,12 +136,10 @@ function MainApp() {
         isOpen={isNewCaseModalOpen}
         onClose={() => setIsNewCaseModalOpen(false)}
       />
-      {!isResearcherPOV && (
-        <NewDonationModal
-          isOpen={isNewDonationModalOpen}
-          onClose={() => setIsNewDonationModalOpen(false)}
-        />
-      )}
+      <NewDonationModal
+        isOpen={isNewDonationModalOpen}
+        onClose={() => setIsNewDonationModalOpen(false)}
+      />
       <CaseStudyModal />
     </div>
   );

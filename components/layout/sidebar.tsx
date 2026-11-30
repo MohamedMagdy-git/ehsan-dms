@@ -3,8 +3,6 @@
 import React from 'react';
 import { motion, MotionConfig } from 'motion/react';
 import { useApp } from '@/context/app-context';
-import { useAuth } from '@/context/auth-context';
-import { useScopedData } from '@/hooks/use-scoped-data';
 import {
   LayoutDashboard,
   Users,
@@ -19,8 +17,6 @@ import {
   Zap,
   ShieldCheck,
   HandHeart,
-  Wallet,
-  ArrowLeftRight,
   BookOpenCheck,
 } from 'lucide-react';
 import { NAVIGATION_SECTIONS } from '@/lib/navigation-config';
@@ -49,8 +45,6 @@ export function Sidebar({
     cases,
   } = useApp();
 
-  const { user, switchDemoUser } = useAuth();
-  const { isResearcherPOV, researcherMetrics } = useScopedData();
   const { isOnline } = useOnlineStatus();
 
   const pendingReviewCount =
@@ -178,69 +172,7 @@ export function Sidebar({
     },
   ];
 
-  const researcherNavGroups: NavGroup[] = [
-    {
-      id: 'researcher_overview',
-      title: 'نظرة عامة',
-      items: [
-        {
-          id: 'dashboard',
-          label: 'الرئيسية',
-          icon: LayoutDashboard,
-          badge: null,
-        },
-      ],
-    },
-    {
-      id: 'researcher_field',
-      title: 'العمل الميداني والعهدة',
-      items: [
-        {
-          id: 'research',
-          label: 'حالاتي وزياراتي',
-          icon: ClipboardList,
-          badge:
-            researcherMetrics.awaitingVisitCount > 0
-              ? `${researcherMetrics.awaitingVisitCount}`
-              : null,
-          badgeUrgent:
-            researcherMetrics.needsRevisionCount > 0 ||
-            researcherMetrics.overdueVisitsCount > 0,
-        },
-        {
-          id: 'my-custody',
-          label: NAVIGATION_SECTIONS['my-custody'].sidebarLabel,
-          icon: Wallet,
-          badge:
-            researcherMetrics.approvedReadyForDeliveryCount > 0
-              ? `${researcherMetrics.approvedReadyForDeliveryCount}`
-              : null,
-        },
-      ],
-    },
-    {
-      id: 'researcher_account',
-      title: 'حسابي والإرشاد',
-      items: [
-        {
-          id: 'researcher-profile',
-          label: 'ملفي وإنجازاتي',
-          icon: UserCheck,
-          badge: null,
-        },
-        {
-          id: 'researcher-guide',
-          label: 'دليل الباحث',
-          icon: BookOpenCheck,
-          badge: null,
-        },
-      ],
-    },
-  ];
-
-  const navGroups = isResearcherPOV ? researcherNavGroups : adminNavGroups;
-
-  const visibleGroups = navGroups
+  const visibleGroups = adminNavGroups
     .map((group) => ({
       ...group,
       items: group.items.filter((item) =>
@@ -248,12 +180,6 @@ export function Sidebar({
       ),
     }))
     .filter((group) => group.items.length > 0);
-
-  const handleToggleMobileRole = () => {
-    const nextRole = isResearcherPOV ? 'admin' : 'researcher';
-    switchDemoUser(nextRole);
-    onCloseMobile();
-  };
 
   return (
     <>
@@ -290,7 +216,7 @@ export function Sidebar({
                     منظومة إحسان
                   </h1>
                   <p className="text-xs text-teal-100/70 mt-0.5">
-                    {isResearcherPOV ? 'بوابة الباحث' : 'كفالة ودعم الأسر'}
+                    كفالة ودعم الأسر
                   </p>
                 </div>
               </div>
@@ -427,15 +353,15 @@ export function Sidebar({
         {/* Custom PWA Install Widget */}
         <PWAInstallWidget collapsed={collapsed} />
 
-        {/* Mobile Drawer Footer User Profile Card + Demo Role Switcher */}
+        {/* Mobile Drawer Footer Static Admin Profile Card */}
         <div className="mt-auto lg:hidden px-2.5 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] border-t border-white/10 shrink-0">
           <div
             className="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-2.5 mx-1 transition-all"
-            aria-label={`${user.name} - ${user.badgeLabel}`}
+            aria-label="أحمد الجزار - مدير المنظومة"
           >
             <div className="flex items-center gap-3">
               <div className="relative w-9 h-9 rounded-full bg-white/20 text-white flex items-center justify-center font-bold text-sm shrink-0">
-                <span>{user.avatarInitial}</span>
+                <span>أ</span>
                 <span
                   title={isOnline ? 'متصل بالإنترنت' : 'غير متصل بالإنترنت'}
                   aria-label={isOnline ? 'متصل بالإنترنت' : 'غير متصل بالإنترنت'}
@@ -448,33 +374,14 @@ export function Sidebar({
               {!collapsed && (
                 <div className="flex flex-col justify-center text-right min-w-0 flex-1">
                   <span className="text-white font-semibold text-sm leading-tight truncate">
-                    {user.name}
+                    أحمد الجزار
                   </span>
                   <span className="text-emerald-100/70 text-xs font-normal leading-tight mt-0.5 truncate">
-                    {user.badgeLabel}
+                    مدير المنظومة
                   </span>
                 </div>
               )}
             </div>
-
-            {!collapsed && (
-              <button
-                type="button"
-                onClick={handleToggleMobileRole}
-                className="w-full mt-2.5 flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 active:scale-[0.98] border border-white/15 text-xs font-medium text-white/95 transition-all cursor-pointer"
-              >
-                <span className="truncate">
-                  {isResearcherPOV
-                    ? 'العودة لمنظور المدير التنفيذي'
-                    : 'التبديل لمنظور الباحث الميداني'}
-                </span>
-                <ArrowLeftRight
-                  size={14}
-                  className="text-emerald-100/80 shrink-0"
-                  aria-hidden="true"
-                />
-              </button>
-            )}
           </div>
         </div>
       </aside>
