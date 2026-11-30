@@ -62,7 +62,11 @@ import {
   DeliveryProofPreviewTarget,
 } from '@/components/custody/delivery-proof-modal';
 
-export function CaseDetailsModal() {
+export interface CaseDetailsModalProps {
+  initialTab?: 'profile' | 'financials' | 'visits' | 'documents' | 'notes';
+}
+
+export function CaseDetailsModal({ initialTab }: CaseDetailsModalProps = {}) {
   const { user } = useAuth();
   const isResearcherPOV = user.role === 'researcher';
   const {
@@ -87,16 +91,18 @@ export function CaseDetailsModal() {
     getDeliveryProof,
   } = useApp();
 
+  const resolvedRequestedTab = initialTab || selectedCaseTab || 'profile';
+
   const [activeTab, setActiveTab] = useState<'profile' | 'financials' | 'visits' | 'documents' | 'notes'>(
-    selectedCaseTab || 'profile'
+    resolvedRequestedTab
   );
   const [prevSelectedCaseId, setPrevSelectedCaseId] = useState<string | null>(selectedCaseId);
-  const [prevRequestedTab, setPrevRequestedTab] = useState(selectedCaseTab);
-  if (selectedCaseId !== prevSelectedCaseId || selectedCaseTab !== prevRequestedTab) {
+  const [prevRequestedTab, setPrevRequestedTab] = useState(resolvedRequestedTab);
+  if (selectedCaseId !== prevSelectedCaseId || resolvedRequestedTab !== prevRequestedTab) {
     setPrevSelectedCaseId(selectedCaseId);
-    setPrevRequestedTab(selectedCaseTab);
+    setPrevRequestedTab(resolvedRequestedTab);
     if (selectedCaseId) {
-      setActiveTab(selectedCaseTab || 'profile');
+      setActiveTab(resolvedRequestedTab);
     }
   }
   const [showExceptionDialog, setShowExceptionDialog] = useState(false);

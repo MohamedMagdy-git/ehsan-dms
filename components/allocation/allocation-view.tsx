@@ -8,6 +8,7 @@ import {
   doesDraftAllocationNeedSync,
   formatAllocationCycleDropdownLabel,
 } from '@/services/allocation-engine';
+import { calculateCaseAssessment } from '@/services/scoring-engine';
 import {
   Calendar,
   CheckCircle2,
@@ -29,8 +30,9 @@ import {
   Layers,
   History,
   MessageSquareText,
-  ArrowLeft,
   FileCheck2,
+  FileText,
+  MapPin,
 } from 'lucide-react';
 import { PriorityLevel, CaseNote } from '@/types';
 import { exportMonthlyAllocationToExcel } from '@/services/excel-export';
@@ -72,11 +74,266 @@ function formatApprovedCyclesCount(count: number): string {
   return `${count} دورة معتمدة`;
 }
 
-function formatRemainingCyclesCount(count: number): string {
-  if (count === 1) return 'دورة سابقة أخرى';
-  if (count === 2) return 'دورتان سابقتان أخريان';
-  if (count >= 3 && count <= 10) return `${count} دورات سابقة أخرى`;
-  return `${count} دورة سابقة أخرى`;
+function formatRecordedVisitsCount(count: number): string {
+  if (count === 1) return 'زيارة واحدة مسجلة';
+  if (count === 2) return 'زيارتان مسجلتان';
+  if (count >= 3 && count <= 10) return `${count} زيارات مسجلة`;
+  return `${count} زيارة مسجلة`;
+}
+
+interface EnrichedVisitEntry {
+  id: string;
+  visitDate: string;
+  visitTypeLabel: string;
+  researcherName: string;
+  snippet: string;
+}
+
+interface ApprovedHistoryEntry {
+  id: string;
+  batchTitle: string;
+  date: string;
+  amount: number;
+  cycleType: 'regular' | 'exceptional';
+}
+
+interface ExpandedCaseDecisionGridProps {
+  caseId: string;
+  explanationPoints: string[];
+  lastVisitDate?: string;
+  caseVisits: EnrichedVisitEntry[];
+  historyList: ApprovedHistoryEntry[];
+  totalApprovedHistory: number;
+  notesInfo: { count: number; latestNote?: CaseNote };
+  onOpenCaseTab: (caseId: string, tab: 'profile' | 'financials' | 'visits' | 'documents' | 'notes') => void;
+}
+
+function ExpandedCaseDecisionGrid({
+  caseId,
+  explanationPoints,
+  lastVisitDate,
+  caseVisits,
+  historyList,
+  totalApprovedHistory,
+  notesInfo,
+  onOpenCaseTab,
+}: ExpandedCaseDecisionGridProps) {
+  const visibleExplanationPoints = explanationPoints.slice(0, 4);
+  const remainingExplanationPoints = Math.max(0, explanationPoints.length - 4);
+  const resolvedLastVisitDate = caseVisits[0]?.visitDate || lastVisitDate;
+
+  return (
+    <div className="bg-slate-50/70 px-4 py-4 border-t border-slate-100">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-stretch">
+        {/* 1. الكارت الأول (يمين علوي): ملخص ظروف الأسرة */}
+        <div className="bg-white border border-slate-200 rounded-xl p-3.5 flex flex-col justify-between gap-2.5">
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <FileText size={14} className="text-slate-400 shrink-0" />
+                <span className="text-xs font-bold text-slate-700 truncate">
+                  ملخص ظروف الأسرة
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => onOpenCaseTab(caseId, 'profile')}
+                className="text-xs font-medium text-[#005756] hover:underline cursor-pointer shrink-0"
+              >
+                ملف الحالة
+              </button>
+            </div>
+
+            {visibleExplanationPoints.length > 0 ? (
+              <div className="space-y-1">
+                <ul className="text-xs text-slate-600 space-y-1 list-disc list-inside leading-relaxed tabular-nums">
+                  {visibleExplanationPoints.map((point, idx) => (
+                    <li key={idx}>{point}</li>
+                  ))}
+                </ul>
+                {remainingExplanationPoints > 0 && (
+                  <p className="text-[11px] text-slate-400 tabular-nums pt-0.5">
+                    + {remainingExplanationPoints} نقاط أخرى
+                  </p>
+                )}
+              </div>
+            ) : (
+              <p className="text-xs text-slate-400">لا توجد تفاصيل ظروف مسجلة حالياً</p>
+            )}
+          </div>
+
+          <div className="text-[11px] text-slate-400 pt-1.5 border-t border-slate-100 flex items-center justify-between gap-2 tabular-nums">
+            <span>تتحدث تلقائياً مع آخر زيارة معتمدة</span>
+            {resolvedLastVisitDate && (
+              <span className="tabular-nums shrink-0">{resolvedLastVisitDate}</span>
+            )}
+          </div>
+        </div>
+
+        {/* 2. الكارت الثاني (يسار علوي): سجل الزيارات الميدانية */}
+        <div className="bg-white border border-slate-200 rounded-xl p-3.5 flex flex-col justify-between gap-2.5">
+          <div className="space-y-2.5 flex-1">
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <MapPin size={14} className="text-slate-400 shrink-0" />
+                <span className="text-xs font-bold text-slate-700 truncate">
+                  سجل الزيارات الميدانية
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => onOpenCaseTab(caseId, 'visits')}
+                className="text-xs font-medium text-[#005756] hover:underline cursor-pointer shrink-0 tabular-nums"
+              >
+                كل الزيارات ({caseVisits.length})
+              </button>
+            </div>
+
+            {caseVisits.length > 0 ? (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500 tabular-nums">
+                  <span>{formatRecordedVisitsCount(caseVisits.length)}</span>
+                  <span>آخر زيارة: {caseVisits[0].visitDate}</span>
+                </div>
+
+                <div className="divide-y divide-slate-100">
+                  {caseVisits.slice(0, 3).map((visit) => (
+                    <div
+                      key={visit.id}
+                      className="py-1.5 first:pt-0 last:pb-0 space-y-0.5"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-[11px]">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="tabular-nums text-[11px] font-medium text-slate-700 shrink-0">
+                            {visit.visitDate}
+                          </span>
+                          {visit.visitTypeLabel && (
+                            <>
+                              <span className="text-slate-300" aria-hidden="true">
+                                ·
+                              </span>
+                              <span className="text-[11px] text-slate-500 truncate">
+                                {visit.visitTypeLabel}
+                              </span>
+                            </>
+                          )}
+                        </div>
+                        <span className="text-[11px] text-slate-400 shrink-0 truncate">
+                          {visit.researcherName}
+                        </span>
+                      </div>
+                      <p className="line-clamp-1 text-xs text-slate-600">
+                        {visit.snippet}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <p className="text-xs text-slate-400 py-1">
+                لا توجد زيارات ميدانية مسجلة بعد
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* 3. الكارت الثالث (يمين سفلي): سجل الصرف السابق */}
+        <div className="bg-white border border-slate-200 rounded-xl p-3.5 flex flex-col justify-between gap-2.5">
+          <div className="space-y-2.5 flex-1">
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <History size={14} className="text-slate-400 shrink-0" />
+                <span className="text-xs font-bold text-slate-700 truncate">
+                  سجل الصرف السابق
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => onOpenCaseTab(caseId, 'financials')}
+                className="text-xs font-medium text-[#005756] hover:underline cursor-pointer shrink-0"
+              >
+                كشف الحساب
+              </button>
+            </div>
+
+            {historyList.length > 0 ? (
+              <div className="space-y-2">
+                <div className="text-[11px] text-slate-500 tabular-nums">
+                  {formatApprovedCyclesCount(historyList.length)} ·{' '}
+                  {totalApprovedHistory.toLocaleString('en-US')} ج.م
+                </div>
+
+                <div className="divide-y divide-slate-100">
+                  {historyList.slice(0, 3).map((entry) => (
+                    <div
+                      key={entry.id}
+                      className="flex items-center justify-between gap-2 py-1 text-xs"
+                    >
+                      <span className="text-slate-700 truncate">
+                        {entry.batchTitle}
+                      </span>
+                      <div className="flex items-center gap-2.5 shrink-0">
+                        <span className="text-[11px] text-slate-400 tabular-nums">
+                          {entry.date}
+                        </span>
+                        <span className="font-semibold text-slate-800 tabular-nums">
+                          {entry.amount.toLocaleString('en-US')} ج.م
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <p className="text-xs text-slate-400 py-1">
+                لا يوجد سجل صرف سابق لهذه الحالة
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* 4. الكارت الرابع (يسار سفلي): الملاحظات السريعة */}
+        <div className="bg-white border border-slate-200 rounded-xl p-3.5 flex flex-col justify-between gap-2.5">
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <MessageSquareText size={14} className="text-slate-400 shrink-0" />
+                <span className="text-xs font-bold text-slate-700 truncate">
+                  الملاحظات السريعة
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => onOpenCaseTab(caseId, 'notes')}
+                className="text-xs font-medium text-[#005756] hover:underline cursor-pointer shrink-0 tabular-nums"
+              >
+                كل الملاحظات ({notesInfo.count})
+              </button>
+            </div>
+
+            {notesInfo.latestNote ? (
+              <p className="text-xs text-slate-700 leading-relaxed line-clamp-3">
+                {notesInfo.latestNote.content}
+              </p>
+            ) : (
+              <p className="text-xs text-slate-400 py-1">
+                لا توجد ملاحظات مسجلة بعد
+              </p>
+            )}
+          </div>
+
+          {notesInfo.latestNote && (
+            <div className="text-[11px] text-slate-400 pt-1.5 border-t border-slate-100 flex items-center justify-between gap-2 tabular-nums">
+              <span className="truncate">{notesInfo.latestNote.authorName}</span>
+              <span className="tabular-nums shrink-0">
+                {notesInfo.latestNote.createdAt}
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export function AllocationView() {
@@ -93,6 +350,8 @@ export function AllocationView() {
     currentUserRole,
     currentSessionProfile,
     cases,
+    visits,
+    researchReports,
     caseNotes,
     scoringConfig,
     permissions,
@@ -239,6 +498,64 @@ export function AllocationView() {
 
     return map;
   }, [caseNotes, currentUserRole, currentSessionProfile?.name]);
+
+  // O(1) map: sorted field visits per case (newest to oldest) with visit type & snippet
+  const visitsSummaryByCaseId = useMemo(() => {
+    const map = new Map<string, EnrichedVisitEntry[]>();
+    const groupedVisits = new Map<string, typeof visits>();
+
+    visits.forEach((v) => {
+      const list = groupedVisits.get(v.caseId) || [];
+      list.push(v);
+      groupedVisits.set(v.caseId, list);
+    });
+
+    groupedVisits.forEach((caseVisitsList, caseId) => {
+      const sorted = [...caseVisitsList].sort((a, b) =>
+        b.visitDate.localeCompare(a.visitDate)
+      );
+      const totalForCase = sorted.length;
+
+      const enriched: EnrichedVisitEntry[] = sorted.map((v, idx) => {
+        const matchingReport =
+          researchReports.find(
+            (r) => r.caseId === caseId && r.reportDate === v.visitDate
+          ) || researchReports.find((r) => r.caseId === caseId);
+
+        let visitTypeLabel = 'متابعة دورية';
+        if (matchingReport?.visitType === 'initial_field') {
+          visitTypeLabel = 'زيارة أولى';
+        } else if (matchingReport?.visitType === 'periodic_followup') {
+          visitTypeLabel = 'متابعة دورية';
+        } else if (matchingReport?.visitType === 'emergency_check') {
+          visitTypeLabel = 'معاينة طارئة';
+        } else if (totalForCase === 1 || idx === totalForCase - 1) {
+          visitTypeLabel =
+            v.observations?.includes('متابعة') || v.observations?.includes('السابقة')
+              ? 'متابعة دورية'
+              : 'زيارة أولى';
+        }
+
+        const snippet =
+          v.observations?.trim() ||
+          v.recommendedChanges?.trim() ||
+          matchingReport?.recommendations?.trim() ||
+          'تم توثيق المعاينة الميدانية للحالة';
+
+        return {
+          id: v.id,
+          visitDate: v.visitDate,
+          visitTypeLabel,
+          researcherName: v.researcherName,
+          snippet,
+        };
+      });
+
+      map.set(caseId, enriched);
+    });
+
+    return map;
+  }, [visits, researchReports]);
 
   const toggleExpandCase = (caseId: string) => {
     setExpandedCaseIds((prev) => ({
@@ -1151,6 +1468,10 @@ export function AllocationView() {
                     const isExpanded = Boolean(expandedCaseIds[item.caseId]);
                     const historyList = approvedHistoryByCaseId.get(item.caseId) || [];
                     const totalApprovedHistory = historyList.reduce((s, h) => s + h.amount, 0);
+                    const caseVisits = visitsSummaryByCaseId.get(item.caseId) || [];
+                    const explanationPoints = c
+                      ? calculateCaseAssessment(c, scoringConfig).explanation
+                      : [];
                     const notesInfo = notesSummaryByCaseId.get(item.caseId) || {
                       count: 0,
                       latestNote: undefined,
@@ -1181,10 +1502,10 @@ export function AllocationView() {
                               aria-expanded={isExpanded}
                               aria-label={
                                 isExpanded
-                                  ? `طي سجل وملاحظات ${item.caseName}`
-                                  : `عرض سجل الصرف والملاحظات لـ ${item.caseName}`
+                                  ? `طي تفاصيل وسجل ${item.caseName}`
+                                  : `عرض ملخص وسجل ${item.caseName}`
                               }
-                              title="السجل المالي السابق والملاحظات"
+                              title="ملخص الظروف والزيارات والسجل السابق والملاحظات"
                               className={`p-1 rounded-lg transition-colors cursor-pointer ${
                                 isExpanded
                                   ? 'text-[#005756] bg-[#005756]/10'
@@ -1401,11 +1722,11 @@ export function AllocationView() {
                           </td>
                         </tr>
 
-                        {/* Expandable Decision-Support Row (Calm UI, Zero Cards-Within-Cards) */}
+                        {/* Expandable 2x2 Decision-Support Row Panel */}
                         <AnimatePresence initial={false}>
                           {isExpanded && (
                             <tr className="bg-slate-50/70">
-                              <td colSpan={10} className="p-0 border-t border-slate-200/70">
+                              <td colSpan={10} className="p-0">
                                 <motion.div
                                   initial={{ height: 0, opacity: 0 }}
                                   animate={{ height: 'auto', opacity: 1 }}
@@ -1413,152 +1734,16 @@ export function AllocationView() {
                                   transition={collapseTransition}
                                   className="overflow-hidden"
                                 >
-                                  <div className="px-6 py-4 grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x md:divide-x-reverse divide-slate-200/80">
-                                    {/* Section 1: Previous Approved Disbursement History */}
-                                    <div className="pb-3 md:pb-0 md:pl-6 space-y-2.5">
-                                      <div className="flex items-center justify-between gap-2">
-                                        <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-800">
-                                          <History size={14} className="text-slate-400 shrink-0" />
-                                          <span>سجل الصرف المالي السابق</span>
-                                          {historyList.length > 0 && (
-                                            <span className="text-[11px] font-normal text-slate-500 tabular-nums">
-                                              ({formatApprovedCyclesCount(historyList.length)} ·{' '}
-                                              {totalApprovedHistory.toLocaleString('en-US')} ج.م)
-                                            </span>
-                                          )}
-                                        </div>
-                                        <button
-                                          type="button"
-                                          onClick={() => openCaseDetails(item.caseId, 'financials')}
-                                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#005756] hover:underline cursor-pointer shrink-0"
-                                        >
-                                          <span>كشف الحساب</span>
-                                          <ArrowLeft size={12} />
-                                        </button>
-                                      </div>
-
-                                      {historyList.length > 0 ? (
-                                        <div className="divide-y divide-slate-200/60">
-                                          {historyList.slice(0, 4).map((entry) => (
-                                            <div
-                                              key={entry.id}
-                                              className="py-1.5 flex items-center justify-between gap-3 text-[11px]"
-                                            >
-                                              <div className="flex items-center gap-1.5 min-w-0">
-                                                <span className="font-medium text-slate-800 truncate">
-                                                  {entry.batchTitle}
-                                                </span>
-                                                {entry.cycleType === 'exceptional' && (
-                                                  <span className="text-[10px] text-slate-500 shrink-0">
-                                                    · استثنائية
-                                                  </span>
-                                                )}
-                                              </div>
-                                              <div className="flex items-center gap-3 shrink-0">
-                                                <span className="tabular-nums text-slate-500">
-                                                  {entry.date}
-                                                </span>
-                                                <MoneyDisplay
-                                                  amount={entry.amount}
-                                                  size="sm"
-                                                  variant="neutral"
-                                                />
-                                              </div>
-                                            </div>
-                                          ))}
-                                          {historyList.length > 4 && (
-                                            <div className="pt-1.5 text-[11px] text-slate-500">
-                                              + {formatRemainingCyclesCount(historyList.length - 4)} في كشف الحساب
-                                            </div>
-                                          )}
-                                        </div>
-                                      ) : (
-                                        <div className="text-[11px] text-slate-500 leading-relaxed space-y-1">
-                                          <p>لسه مفيش دورات معتمدة منصرفة للحالة في السجل الحالي.</p>
-                                          {c && c.historicalAssistanceTotal > 0 && (
-                                            <p className="text-slate-600 font-medium tabular-nums">
-                                              إجمالي المساعدات التاريخية المسجلة بالملف:{' '}
-                                              <span className="tabular-nums font-semibold text-slate-800">
-                                                {c.historicalAssistanceTotal.toLocaleString('en-US')} ج.م
-                                              </span>
-                                            </p>
-                                          )}
-                                        </div>
-                                      )}
-                                    </div>
-
-                                    {/* Section 2: Quick Notes Summary & Deep-Link */}
-                                    <div className="pt-3 md:pt-0 md:pr-6 flex flex-col justify-between gap-2.5">
-                                      <div className="flex items-center justify-between gap-2">
-                                        <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-800">
-                                          <MessageSquareText
-                                            size={14}
-                                            className="text-slate-400 shrink-0"
-                                          />
-                                          <span>الملاحظات السريعة</span>
-                                        </div>
-                                        <button
-                                          type="button"
-                                          onClick={() => openCaseDetails(item.caseId, 'notes')}
-                                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200/80 hover:border-[#005756]/40 hover:text-[#005756] text-slate-700 text-[11px] font-semibold transition-colors cursor-pointer shrink-0 tabular-nums"
-                                        >
-                                          <span>الملاحظات ({notesInfo.count})</span>
-                                          <ArrowLeft size={12} />
-                                        </button>
-                                      </div>
-
-                                      {notesInfo.latestNote ? (
-                                        <div className="space-y-1.5">
-                                          <p className="text-xs text-slate-700 font-medium line-clamp-1">
-                                            {notesInfo.latestNote.content}
-                                          </p>
-                                          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
-                                            <div className="flex items-center gap-1.5 flex-wrap">
-                                              <span className="tabular-nums">
-                                                {notesInfo.latestNote.createdAt}
-                                              </span>
-                                              <span aria-hidden="true">·</span>
-                                              <span>{notesInfo.latestNote.authorName}</span>
-                                              {notesInfo.latestNote.isPrivate && (
-                                                <>
-                                                  <span aria-hidden="true">·</span>
-                                                  <span>خاصة بيا</span>
-                                                </>
-                                              )}
-                                              {notesInfo.latestNote.category === 'urgent' && (
-                                                <>
-                                                  <span aria-hidden="true">·</span>
-                                                  <span className="text-rose-600 font-semibold">
-                                                    عاجل
-                                                  </span>
-                                                </>
-                                              )}
-                                            </div>
-                                            <button
-                                              type="button"
-                                              onClick={() => openCaseDetails(item.caseId, 'notes')}
-                                              className="text-[#005756] font-semibold hover:underline cursor-pointer inline-flex items-center gap-1"
-                                            >
-                                              <span>عرض الملاحظات بالكامل</span>
-                                              <ArrowLeft size={11} />
-                                            </button>
-                                          </div>
-                                        </div>
-                                      ) : (
-                                        <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
-                                          <span>مفيش ملاحظات مسجلة على الحالة لسه.</span>
-                                          <button
-                                            type="button"
-                                            onClick={() => openCaseDetails(item.caseId, 'notes')}
-                                            className="text-[#005756] font-semibold hover:underline cursor-pointer inline-flex items-center gap-1 shrink-0"
-                                          >
-                                            <span>إضافة ملاحظة</span>
-                                            <ArrowLeft size={11} />
-                                          </button>
-                                        </div>
-                                      )}
-                                    </div>
-                                  </div>
+                                  <ExpandedCaseDecisionGrid
+                                    caseId={item.caseId}
+                                    explanationPoints={explanationPoints}
+                                    lastVisitDate={c?.lastVisitDate}
+                                    caseVisits={caseVisits}
+                                    historyList={historyList}
+                                    totalApprovedHistory={totalApprovedHistory}
+                                    notesInfo={notesInfo}
+                                    onOpenCaseTab={openCaseDetails}
+                                  />
                                 </motion.div>
                               </td>
                             </tr>
@@ -1586,6 +1771,11 @@ export function AllocationView() {
               const priorityMeta = getPriorityMeta(item.priority);
               const isExpanded = Boolean(expandedCaseIds[item.caseId]);
               const historyList = approvedHistoryByCaseId.get(item.caseId) || [];
+              const totalApprovedHistory = historyList.reduce((s, h) => s + h.amount, 0);
+              const caseVisits = visitsSummaryByCaseId.get(item.caseId) || [];
+              const explanationPoints = c
+                ? calculateCaseAssessment(c, scoringConfig).explanation
+                : [];
               const notesInfo = notesSummaryByCaseId.get(item.caseId) || {
                 count: 0,
                 latestNote: undefined,
@@ -1747,7 +1937,7 @@ export function AllocationView() {
                     )}
                   </div>
 
-                  {/* Mobile Expandable Toggle: Previous Disbursements & Quick Notes */}
+                  {/* Mobile Expandable Toggle: 2x2 Decision Grid */}
                   <div className="border-t border-slate-100 pt-2.5">
                     <button
                       type="button"
@@ -1757,7 +1947,7 @@ export function AllocationView() {
                     >
                       <span className="inline-flex items-center gap-1.5 tabular-nums">
                         <History size={13} className="text-slate-400" />
-                        <span>السجل السابق والملاحظات ({notesInfo.count})</span>
+                        <span>ملخص الظروف والسجل السابق والملاحظات ({notesInfo.count})</span>
                       </span>
                       <ChevronDown
                         size={15}
@@ -1776,86 +1966,17 @@ export function AllocationView() {
                           transition={collapseTransition}
                           className="overflow-hidden"
                         >
-                          <div className="mt-3 pt-3 border-t border-slate-100 space-y-3 text-xs">
-                            {/* Previous Disbursements */}
-                            <div className="space-y-1.5">
-                              <div className="flex items-center justify-between text-[11px]">
-                                <span className="font-semibold text-slate-700">
-                                  سجل الصرف السابق (الدورات المعتمدة)
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() => openCaseDetails(item.caseId, 'financials')}
-                                  className="text-[#005756] font-semibold inline-flex items-center gap-0.5 cursor-pointer"
-                                >
-                                  <span>كشف الحساب</span>
-                                  <ArrowLeft size={11} />
-                                </button>
-                              </div>
-                              {historyList.length > 0 ? (
-                                <div className="divide-y divide-slate-100">
-                                  {historyList.slice(0, 3).map((entry) => (
-                                    <div
-                                      key={entry.id}
-                                      className="py-1.5 flex items-center justify-between gap-2 text-[11px]"
-                                    >
-                                      <span className="text-slate-700 font-medium truncate">
-                                        {entry.batchTitle}
-                                      </span>
-                                      <div className="flex items-center gap-2 shrink-0">
-                                        <span className="tabular-nums text-slate-400">
-                                          {entry.date}
-                                        </span>
-                                        <MoneyDisplay
-                                          amount={entry.amount}
-                                          size="sm"
-                                          variant="neutral"
-                                        />
-                                      </div>
-                                    </div>
-                                  ))}
-                                </div>
-                              ) : (
-                                <p className="text-[11px] text-slate-500">
-                                  لسه مفيش دورات معتمدة منصرفة في السجل الحالي
-                                  {c && c.historicalAssistanceTotal > 0
-                                    ? ` · الصرف التاريخي بالملف: ${c.historicalAssistanceTotal.toLocaleString('en-US')} ج.م`
-                                    : ''}
-                                </p>
-                              )}
-                            </div>
-
-                            {/* Quick Notes Deep-Link */}
-                            <div className="pt-2.5 border-t border-slate-100 space-y-1.5">
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="text-[11px] font-semibold text-slate-700 inline-flex items-center gap-1">
-                                  <MessageSquareText size={12} className="text-slate-400" />
-                                  <span>الملاحظات السريعة</span>
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() => openCaseDetails(item.caseId, 'notes')}
-                                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#005756] hover:underline cursor-pointer tabular-nums"
-                                >
-                                  <span>عرض الملاحظات ({notesInfo.count})</span>
-                                  <ArrowLeft size={11} />
-                                </button>
-                              </div>
-                              {notesInfo.latestNote ? (
-                                <div className="space-y-0.5">
-                                  <p className="text-[11px] text-slate-700 line-clamp-1">
-                                    {notesInfo.latestNote.content}
-                                  </p>
-                                  <p className="text-[10px] text-slate-400 tabular-nums">
-                                    {notesInfo.latestNote.createdAt} · {notesInfo.latestNote.authorName}
-                                  </p>
-                                </div>
-                              ) : (
-                                <p className="text-[11px] text-slate-500">
-                                  مفيش ملاحظات مسجلة على الحالة لسه.
-                                </p>
-                              )}
-                            </div>
+                          <div className="mt-3 rounded-xl overflow-hidden border border-slate-200/80">
+                            <ExpandedCaseDecisionGrid
+                              caseId={item.caseId}
+                              explanationPoints={explanationPoints}
+                              lastVisitDate={c?.lastVisitDate}
+                              caseVisits={caseVisits}
+                              historyList={historyList}
+                              totalApprovedHistory={totalApprovedHistory}
+                              notesInfo={notesInfo}
+                              onOpenCaseTab={openCaseDetails}
+                            />
                           </div>
                         </motion.div>
                       )}
