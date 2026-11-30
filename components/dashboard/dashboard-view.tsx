@@ -60,6 +60,48 @@ function formatFamiliesCount(count: number): string {
   return `${count} أسرة`;
 }
 
+type AuditFilterCategory = 'all' | 'cases' | 'finance' | 'settings';
+
+function normalizeAuditDigits(val: string): string {
+  return String(val || '')
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/٬/g, ',')
+    .replace(/٫/g, '.');
+}
+
+function getAuditLogCategory(log: { action: string; details: string }): 'cases' | 'finance' | 'settings' {
+  const a = log.action || '';
+  if (
+    a.includes('تقييم') ||
+    a.includes('أوزان') ||
+    a.includes('مصرف شرعي') ||
+    a.includes('مرض مزمن') ||
+    a.includes('باحث ميداني') ||
+    a.includes('مزامنة')
+  ) {
+    return 'settings';
+  }
+  if (
+    a.includes('تبرع') ||
+    a.includes('دورة') ||
+    a.includes('ميزانية') ||
+    a.includes('التخصيص') ||
+    a.includes('صرف') ||
+    a.includes('عهدة')
+  ) {
+    return 'finance';
+  }
+  return 'cases';
+}
+
+function formatAuditLogsCount(count: number): string {
+  if (count === 0) return 'لا توجد قرارات مسجلة';
+  if (count === 1) return 'قرار واحد مسجل';
+  if (count === 2) return 'قراران مسجلان';
+  if (count >= 3 && count <= 10) return `${count} قرارات مسجلة`;
+  return `${count} قراراً مسجلاً`;
+}
+
 export function DashboardView() {
   const {
     metrics,
@@ -76,6 +118,8 @@ export function DashboardView() {
 
   const [showDonationBreakdownModal, setShowDonationBreakdownModal] = useState(false);
   const [showFamiliesStatusModal, setShowFamiliesStatusModal] = useState(false);
+  const [showAuditLogModal, setShowAuditLogModal] = useState(false);
+  const [auditLogCategory, setAuditLogCategory] = useState<AuditFilterCategory>('all');
   const [isQuickApproveModalOpen, setIsQuickApproveModalOpen] = useState(false);
   const [isApprovingCycle, setIsApprovingCycle] = useState(false);
   const approveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -266,7 +310,10 @@ export function DashboardView() {
   }, [isQuickApproveModalOpen]);
 
   const isAnyDashboardModalOpen =
-    showDonationBreakdownModal || showFamiliesStatusModal || isQuickApproveModalOpen;
+    showDonationBreakdownModal ||
+    showFamiliesStatusModal ||
+    isQuickApproveModalOpen ||
+    showAuditLogModal;
 
   useEffect(() => {
     if (!isAnyDashboardModalOpen) return;
@@ -279,6 +326,8 @@ export function DashboardView() {
         if (!isApprovingCycle) {
           setIsQuickApproveModalOpen(false);
         }
+      } else if (showAuditLogModal) {
+        setShowAuditLogModal(false);
       } else if (showFamiliesStatusModal) {
         setShowFamiliesStatusModal(false);
       } else if (showDonationBreakdownModal) {
@@ -295,9 +344,29 @@ export function DashboardView() {
     isAnyDashboardModalOpen,
     isQuickApproveModalOpen,
     isApprovingCycle,
+    showAuditLogModal,
     showFamiliesStatusModal,
     showDonationBreakdownModal,
   ]);
+
+  const actualAuditLogs = auditLogs
+    .filter(
+      (log) =>
+        log &&
+        log.action !== 'توليد مقترح تخصيص للصرف' &&
+        !String(log.action || '').includes('توليد مقترح تخصيص')
+    )
+    .map((log) => ({
+      ...log,
+      timestamp: normalizeAuditDigits(log.timestamp),
+      action: normalizeAuditDigits(log.action),
+      details: normalizeAuditDigits(log.details),
+    }));
+
+  const filteredModalAuditLogs = actualAuditLogs.filter((log) => {
+    if (auditLogCategory === 'all') return true;
+    return getAuditLogCategory(log) === auditLogCategory;
+  });
 
   const handleExportExcel = async () => {
     if (dashboardCycle) {
@@ -1409,15 +1478,18 @@ export function DashboardView() {
             </div>
             <button
               type="button"
-              onClick={() => setActiveSection('reports')}
-              className="text-xs text-slate-600 hover:text-[#005756] font-semibold cursor-pointer shrink-0"
+              onClick={() => {
+                setAuditLogCategory('all');
+                setShowAuditLogModal(true);
+              }}
+              className="text-xs text-[#005756] hover:underline font-semibold cursor-pointer shrink-0"
             >
               عرض الكل
             </button>
           </div>
 
           <div className="divide-y divide-slate-100">
-            {auditLogs.slice(0, 4).map((log, idx) => (
+            {actualAuditLogs.slice(0, 4).map((log, idx) => (
               <div
                 key={`${log.id}-${idx}`}
                 className="py-3 first:pt-1 last:pb-1 text-xs space-y-1"
@@ -1428,7 +1500,7 @@ export function DashboardView() {
                     {log.timestamp}
                   </span>
                 </div>
-                <p className="text-slate-600 text-xs leading-relaxed">{log.details}</p>
+                <p className="text-slate-600 text-xs leading-relaxed tabular-nums">{log.details}</p>
                 <p className="text-[11px] text-slate-500 font-medium">بواسطة: {log.user}</p>
               </div>
             ))}
@@ -1848,6 +1920,115 @@ export function DashboardView() {
                   <span>{isApprovingCycle ? 'جاري الاعتماد...' : 'تأكيد واعتماد الصرف'}</span>
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal 4: Operational Decisions & Audit Log Modal */}
+      {showAuditLogModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="audit-log-modal-title"
+          className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150"
+          onClick={() => setShowAuditLogModal(false)}
+        >
+          <div
+            className="bg-white rounded-2xl max-w-2xl w-full border border-slate-200 overflow-hidden flex flex-col max-h-[85vh] text-right"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-4 shrink-0">
+              <div>
+                <h3 id="audit-log-modal-title" className="text-lg font-bold text-slate-800">
+                  سجل القرارات والإجراءات
+                </h3>
+                <p className="text-xs text-slate-500 mt-1">
+                  آخر القرارات المعتمدة والتعديلات الفعلية في المنظومة
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAuditLogModal(false)}
+                className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 rounded-lg transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/35"
+                aria-label="إغلاق"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Filter Pills Bar */}
+            <div className="px-6 py-3 bg-white border-b border-slate-100 flex flex-wrap items-center gap-2 shrink-0">
+              {(
+                [
+                  { id: 'all', label: 'الكل' },
+                  { id: 'cases', label: 'الحالات والاعتماد' },
+                  { id: 'finance', label: 'المالية والتبرعات' },
+                  { id: 'settings', label: 'الإعدادات والفريق' },
+                ] as { id: AuditFilterCategory; label: string }[]
+              ).map((tab) => {
+                const isActive = auditLogCategory === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setAuditLogCategory(tab.id)}
+                    className={`px-3 py-1.5 rounded-full text-xs transition-colors cursor-pointer ${
+                      isActive
+                        ? 'bg-teal-50 text-[#005756] font-semibold'
+                        : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Body / List */}
+            <div className="px-6 py-3 overflow-y-auto flex-1 bg-white">
+              {filteredModalAuditLogs.length > 0 ? (
+                <div className="divide-y divide-slate-100">
+                  {filteredModalAuditLogs.map((log, idx) => (
+                    <div
+                      key={`${log.id}-${idx}`}
+                      className="py-3.5 first:pt-1 last:pb-1 text-xs space-y-1"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-slate-900">{log.action}</span>
+                        <span className="text-[11px] text-slate-400 shrink-0 tabular-nums">
+                          {log.timestamp}
+                        </span>
+                      </div>
+                      <p className="text-slate-600 text-xs leading-relaxed tabular-nums">
+                        {log.details}
+                      </p>
+                      <p className="text-[11px] text-slate-500 font-medium">
+                        بواسطة: {log.user}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="py-10 text-center text-xs text-slate-500">
+                  لا توجد قرارات مسجلة في هذا التصنيف حتى الآن
+                </div>
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3 shrink-0">
+              <span className="text-xs text-slate-500 tabular-nums">
+                {formatAuditLogsCount(filteredModalAuditLogs.length)}
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowAuditLogModal(false)}
+                className="px-4 py-2 text-xs font-semibold bg-white border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/35"
+              >
+                إغلاق
+              </button>
             </div>
           </div>
         </div>

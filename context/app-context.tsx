@@ -764,15 +764,34 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         try {
           const parsed = JSON.parse(savedAudit);
           if (Array.isArray(parsed)) {
+            const normalizeDigits = (val: string) =>
+              String(val || '')
+                .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+                .replace(/٬/g, ',')
+                .replace(/٫/g, '.');
             const seenAuditIds = new Set<string>();
-            const sanitizedAudit = parsed.map((log: AuditLog, idx: number) => {
-              let uniqueId = log.id;
-              if (!uniqueId || seenAuditIds.has(uniqueId)) {
-                uniqueId = `${uniqueId || 'audit'}-${idx}-${Math.random().toString(36).substring(2, 7)}`;
-              }
-              seenAuditIds.add(uniqueId);
-              return { ...log, id: uniqueId };
-            });
+            const sanitizedAudit = parsed
+              .filter(
+                (log: AuditLog) =>
+                  log &&
+                  log.action !== 'توليد مقترح تخصيص للصرف' &&
+                  !String(log.action || '').includes('توليد مقترح تخصيص')
+              )
+              .map((log: AuditLog, idx: number) => {
+                let uniqueId = log.id;
+                if (!uniqueId || seenAuditIds.has(uniqueId)) {
+                  uniqueId = `${uniqueId || 'audit'}-${idx}-${Math.random().toString(36).substring(2, 7)}`;
+                }
+                seenAuditIds.add(uniqueId);
+                return {
+                  ...log,
+                  id: uniqueId,
+                  timestamp: normalizeDigits(log.timestamp),
+                  action: normalizeDigits(log.action),
+                  details: normalizeDigits(log.details),
+                };
+              })
+              .slice(0, 50);
             setAuditLogs(sanitizedAudit);
           }
         } catch (e) {
@@ -1145,16 +1164,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const addAuditLog = useCallback((action: string, details: string) => {
+    if (action === 'توليد مقترح تخصيص للصرف' || action.includes('توليد مقترح تخصيص')) {
+      return;
+    }
+    const normalizeDigits = (val: string) =>
+      String(val || '')
+        .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+        .replace(/٬/g, ',')
+        .replace(/٫/g, '.');
     const profile = ROLE_PROFILES[currentUserRole];
     const uniqueSuffix = `${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
     const newLog: AuditLog = {
       id: `audit-${uniqueSuffix}`,
       timestamp: new Date().toISOString().replace('T', ' ').substring(0, 16),
-      action,
+      action: normalizeDigits(action),
       user: profile ? `${profile.name} (${profile.badgeLabel})` : 'مستخدم النظام',
-      details,
+      details: normalizeDigits(details),
     };
-    setAuditLogs((prev) => [newLog, ...prev]);
+    setAuditLogs((prev) => [newLog, ...prev].slice(0, 50));
   }, [currentUserRole]);
 
   // دالة مزامنة حتمية لجميع المسودات المفتوحة (draft) مع الحفاظ على التعديلات والاستبعادات اليدوية
@@ -1324,7 +1351,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setChronicDiseases((prev) => [...prev, newDisease]);
     addAuditLog(
       'إضافة مرض مزمن للإعدادات',
-      `إدراج (${newDisease.name}) بمتوسط تكلفة ${newDisease.defaultMonthlyCost} ج.م شهرياً`
+      `إدراج (${newDisease.name}) بمتوسط تكلفة ${newDisease.defaultMonthlyCost.toLocaleString('en-US')} ج.م شهرياً`
     );
   };
 
@@ -1761,10 +1788,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
 
     setAllocations((prev) => ({ ...prev, [period]: enrichedProposal }));
-    addAuditLog(
-      'توليد مقترح تخصيص للصرف',
-      `تم إعادة توليد مقترح الميزانية لدورة "${enrichedProposal.batchTitle || periodLabel}" بميزانية ${enrichedProposal.totalBudget.toLocaleString('en-US')} ج.م`
-    );
     return enrichedProposal;
   };
 
