@@ -59,11 +59,19 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
 
   const updateIntervalDays = getDataUpdateIntervalDays(scoringConfig);
 
-  const pendingReviewCount = useMemo(() => {
-    return cases.filter((c) => {
+  const { pendingReviewCount, pendingOnlyCount, revisionCount } = useMemo(() => {
+    let pendingOnly = 0;
+    let revision = 0;
+    for (const c of cases) {
       const canonical = normalizeCaseStatus(c.status, c.isVisitOverdue);
-      return canonical === 'pending_review' || canonical === 'needs_revision';
-    }).length;
+      if (canonical === 'pending_review') pendingOnly += 1;
+      else if (canonical === 'needs_revision') revision += 1;
+    }
+    return {
+      pendingReviewCount: pendingOnly + revision,
+      pendingOnlyCount: pendingOnly,
+      revisionCount: revision,
+    };
   }, [cases]);
 
   // Distinct researchers list
@@ -133,16 +141,17 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
 
       {/* Pending Review Alert Banner */}
       {pendingReviewCount > 0 && (
-        <div className="bg-white border border-slate-200/80 rounded-xl shadow-none p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <ShieldCheck size={18} className="text-slate-400 shrink-0" />
+        <div className="bg-[#005756]/[0.03] border border-[#005756]/15 rounded-2xl p-4 shadow-none flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="w-7 h-7 rounded-lg bg-[#005756]/10 text-[#005756] flex items-center justify-center shrink-0">
+              <ShieldCheck size={15} className="shrink-0" />
+            </span>
             <div className="min-w-0">
-              <div className="flex items-center flex-wrap gap-1.5">
-                <span className="text-sm font-semibold text-slate-800">
+              <div className="flex items-center flex-wrap gap-2">
+                <span className="text-sm font-bold text-slate-800">
                   حالات بانتظار الاعتماد
                 </span>
-                <span className="text-slate-300" aria-hidden="true">·</span>
-                <span className="text-xs font-medium text-slate-500 tabular-nums">
+                <span className="rounded-full bg-white border border-slate-200 px-2.5 py-0.5 text-xs font-medium text-slate-700 tabular-nums">
                   {pendingReviewCount === 1
                     ? 'حالة واحدة'
                     : pendingReviewCount === 2
@@ -152,15 +161,20 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
                     : `${pendingReviewCount} حالة`}
                 </span>
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-600 mt-1 tabular-nums">
                 توجد حالات جديدة بانتظار مراجعتك لاعتمادها.
+                {revisionCount > 0 && (
+                  <span className="text-slate-500">
+                    {' '}({pendingOnlyCount} قيد المراجعة · {revisionCount} استكمال البيانات)
+                  </span>
+                )}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={() => setActiveSection('cases-review')}
-            className="inline-flex items-center gap-1.5 bg-[#005756] hover:bg-[#004241] text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition-colors whitespace-nowrap shrink-0 self-end sm:self-center cursor-pointer"
+            className="bg-white border border-slate-200 text-[#005756] hover:bg-teal-50 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <span>مراجعة الآن</span>
             <ArrowLeft size={14} />
