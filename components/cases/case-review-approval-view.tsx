@@ -88,7 +88,7 @@ export function CaseReviewApprovalView() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPriority, setSelectedPriority] = useState<string>('all');
   const [selectedResearcher, setSelectedResearcher] = useState<string>('all');
-  const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
+  const [viewMode, setViewMode] = useState<'cards' | 'table'>('table');
   const [auditCase, setAuditCase] = useState<BeneficiaryCase | null>(null);
   const [auditInitialAction, setAuditInitialAction] = useState<'none' | 'return' | 'approve'>('none');
 
@@ -138,6 +138,14 @@ export function CaseReviewApprovalView() {
     return `${count} حالة`;
   };
 
+  const formatReadyCasesFooter = (count: number): string => {
+    if (count === 0) return 'بانتظار مراجعتك';
+    if (count === 1) return 'حالة واحدة جاهزة للاعتماد';
+    if (count === 2) return 'حالتان جاهزتان للاعتماد';
+    if (count >= 3 && count <= 10) return `${count} حالات جاهزة للاعتماد`;
+    return `${count} حالة جاهزة للاعتماد`;
+  };
+
   // Metrics
   const pendingCount = pendingCases.filter(
     (c) => normalizeCaseStatus(c.status, c.isVisitOverdue) === 'pending_review'
@@ -145,10 +153,20 @@ export function CaseReviewApprovalView() {
   const needsRevisionCount = pendingCases.filter(
     (c) => normalizeCaseStatus(c.status, c.isVisitOverdue) === 'needs_revision'
   ).length;
+  const readyForApprovalCount = useMemo(() => {
+    return pendingCases.filter(
+      (c) =>
+        normalizeCaseStatus(c.status, c.isVisitOverdue) !== 'needs_revision' &&
+        calculateFieldSurveyCompleteness(c).isComplete &&
+        getCoreDocumentsStats(c).isComplete
+    ).length;
+  }, [pendingCases]);
   const totalPendingGap = pendingCases.reduce(
     (sum, c) => sum + (c.financials?.netFinancialGap || 0),
     0
   );
+  const averagePendingGap =
+    pendingCases.length > 0 ? Math.round(totalPendingGap / pendingCases.length) : 0;
 
   // Exact dynamic calculation of attachments completeness percentage (4 core documents expected per case)
   const attachmentCompletionRate = useMemo(() => {
@@ -231,52 +249,67 @@ export function CaseReviewApprovalView() {
         </button>
       </div>
 
-      {/* Overview Stat Cards: 5-Card Responsive Grid */}
+      {/* Overview Stat Cards: 5-Card Unified Compact Responsive Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        <div className="p-4 bg-white rounded-xl border border-slate-200/80 shadow-none">
-          <span className="block text-2xl font-bold text-slate-900 tabular-nums leading-none">
+        {/* Card 1: قيد المراجعة */}
+        <div className="bg-white border border-slate-200 rounded-xl px-4 py-3 flex flex-col justify-between gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-slate-500">قيد المراجعة</span>
+          </div>
+          <span className="text-xl font-bold text-slate-800 tabular-nums leading-none">
             {pendingCount}
           </span>
-          <span className="block text-xs text-slate-500 font-medium mt-2">
-            قيد المراجعة
+          <span className="text-[11px] text-slate-400 tabular-nums truncate">
+            {formatReadyCasesFooter(readyForApprovalCount)}
           </span>
         </div>
 
-        <div className="p-4 bg-white rounded-xl border border-slate-200/80 shadow-none">
+        {/* Card 2: استكمال البيانات */}
+        <div className="bg-white border border-slate-200 rounded-xl px-4 py-3 flex flex-col justify-between gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <span
+              className={`text-xs font-medium ${
+                needsRevisionCount > 0 ? 'text-amber-700' : 'text-slate-500'
+              }`}
+            >
+              استكمال البيانات
+            </span>
+          </div>
           <span
-            className={`block text-2xl font-bold tabular-nums leading-none ${
-              needsRevisionCount > 0 ? 'text-amber-700' : 'text-slate-900'
+            className={`text-xl font-bold tabular-nums leading-none ${
+              needsRevisionCount > 0 ? 'text-amber-700' : 'text-slate-800'
             }`}
           >
             {needsRevisionCount}
           </span>
-          <span
-            className={`block text-xs font-medium mt-2 ${
-              needsRevisionCount > 0 ? 'text-amber-700' : 'text-slate-500'
-            }`}
-          >
-            استكمال البيانات
+          <span className="text-[11px] text-slate-400 truncate">
+            بانتظار تعديل الباحث
           </span>
         </div>
 
-        <div className="p-4 bg-white rounded-xl border border-slate-200/80 shadow-none">
-          <span className="block text-2xl font-bold text-slate-900 tabular-nums leading-none">
+        {/* Card 3: إجمالي العجز الشهري */}
+        <div className="bg-white border border-slate-200 rounded-xl px-4 py-3 flex flex-col justify-between gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-slate-500">إجمالي العجز الشهري</span>
+          </div>
+          <span className="text-xl font-bold text-slate-800 tabular-nums leading-none">
             {totalPendingGap.toLocaleString('en-US')} ج.م
           </span>
-          <span className="block text-xs text-slate-500 font-medium mt-2">
-            إجمالي العجز الشهري
+          <span className="text-[11px] text-slate-400 tabular-nums truncate">
+            متوسط {averagePendingGap.toLocaleString('en-US')} ج.م للحالة
           </span>
         </div>
 
-        <div className="p-4 bg-white rounded-xl border border-slate-200/80 shadow-none flex flex-col justify-between">
+        {/* Card 4: اكتمال الأوراق */}
+        <div className="bg-white border border-slate-200 rounded-xl px-4 py-3 flex flex-col justify-between gap-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="block text-xs text-slate-500 font-medium">اكتمال الأوراق</span>
-            <span className="text-[11px] text-slate-400 font-medium tabular-nums">4 أوراق</span>
+            <span className="text-xs font-medium text-slate-500">اكتمال الأوراق</span>
+            <span className="text-[11px] text-slate-400 tabular-nums">4 أوراق</span>
           </div>
-          <span className="block text-xl font-bold text-slate-900 tabular-nums mt-1">
+          <span className="text-xl font-bold text-slate-800 tabular-nums leading-none">
             {attachmentCompletionRate}%
           </span>
-          <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-2">
+          <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
             <div
               style={{ width: `${attachmentCompletionRate}%` }}
               className="h-full rounded-full bg-[#005756] transition-all duration-300"
@@ -284,29 +317,18 @@ export function CaseReviewApprovalView() {
           </div>
         </div>
 
-        {/* Card 5: Survey Completeness */}
-        <div className="p-4 bg-white rounded-xl border border-slate-200/80 shadow-none flex flex-col justify-between col-span-2 sm:col-span-1">
+        {/* Card 5: اكتمال الاستمارة */}
+        <div className="bg-white border border-slate-200 rounded-xl px-4 py-3 flex flex-col justify-between gap-2 col-span-2 sm:col-span-1">
           <div className="flex items-center justify-between gap-2">
-            <span className="block text-xs text-slate-500 font-medium truncate">اكتمال الاستمارة</span>
-            <span className="text-[11px] text-slate-500 font-medium whitespace-nowrap">
-              {overallSurveyCompleteness.percentage === 100
-                ? 'مكتملة'
-                : overallSurveyCompleteness.percentage >= 80
-                ? 'شبه مكتملة'
-                : 'ناقصة بيانات'}
-            </span>
-          </div>
-
-          <div className="flex items-baseline justify-between mt-1">
-            <span className="text-xl font-bold tabular-nums text-slate-900">
-              {overallSurveyCompleteness.percentage}%
-            </span>
-            <span className="text-[11px] text-slate-400 tabular-nums">
+            <span className="text-xs font-medium text-slate-500 truncate">اكتمال الاستمارة</span>
+            <span className="text-[11px] text-slate-400 tabular-nums whitespace-nowrap">
               {overallSurveyCompleteness.completed}/{overallSurveyCompleteness.total} سؤال
             </span>
           </div>
-
-          <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-2">
+          <span className="text-xl font-bold text-slate-800 tabular-nums leading-none">
+            {overallSurveyCompleteness.percentage}%
+          </span>
+          <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
             <div
               style={{ width: `${overallSurveyCompleteness.percentage}%` }}
               className={`h-full rounded-full transition-all duration-300 ${
@@ -357,22 +379,9 @@ export function CaseReviewApprovalView() {
           />
         </div>
 
-        {/* View Mode Toggle: Cards vs Table (Only visible on lg+ desktop) */}
+        {/* View Mode Toggle: Table vs Cards (Only visible on lg+ desktop) */}
         <div className="hidden lg:flex items-center justify-end gap-1 shrink-0">
           <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg">
-            <button
-              type="button"
-              onClick={() => setViewMode('cards')}
-              className={`px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
-                viewMode === 'cards'
-                  ? 'bg-white text-[#005756] shadow-2xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-              title="عرض الكروت"
-            >
-              <LayoutGrid size={14} />
-              <span>عرض الكروت</span>
-            </button>
             <button
               type="button"
               onClick={() => setViewMode('table')}
@@ -385,6 +394,19 @@ export function CaseReviewApprovalView() {
             >
               <List size={14} />
               <span>عرض الجدول</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('cards')}
+              className={`px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                viewMode === 'cards'
+                  ? 'bg-white text-[#005756] shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+              title="عرض الكروت"
+            >
+              <LayoutGrid size={14} />
+              <span>عرض الكروت</span>
             </button>
           </div>
         </div>
