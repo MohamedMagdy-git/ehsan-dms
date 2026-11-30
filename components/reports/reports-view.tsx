@@ -54,6 +54,14 @@ function formatBeneficiaryDisplayName(caseObj?: BeneficiaryCase, fallbackName?: 
   return primary;
 }
 
+function formatEligibleCasesCount(count: number): string {
+  if (count === 0) return '0 حالة مستحقة';
+  if (count === 1) return 'حالة واحدة مستحقة';
+  if (count === 2) return 'حالتان مستحقتان';
+  if (count >= 3 && count <= 10) return `${count} حالات مستحقة`;
+  return `${count} حالة مستحقة`;
+}
+
 export function ReportsView() {
   const {
     allocations,
@@ -293,7 +301,7 @@ export function ReportsView() {
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-semibold text-slate-600">إجمالي العهدة النقدية المطلوبة</span>
               <span className="text-[11px] font-semibold tabular-nums text-slate-500">
-                {activeQuickItems.length} حالة مستحقة
+                {formatEligibleCasesCount(activeQuickItems.length)}
               </span>
             </div>
             <div className="mt-1 flex items-baseline gap-1.5">
@@ -326,14 +334,15 @@ export function ReportsView() {
                 <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold">
                   <th className="py-3 px-3 text-center w-12">م</th>
                   <th className="py-3 px-4 w-72 whitespace-nowrap">اسم الحالة وشهرتها</th>
-                  <th className="py-3 px-4 w-44 whitespace-nowrap">المبلغ المقرر صرفه</th>
+                  <th className="py-3 px-4 w-36 whitespace-nowrap">المبلغ المقرر صرفه</th>
+                  <th className="py-3 px-3 w-36 whitespace-nowrap text-center">حالة التسليم</th>
                   <th className="py-3 px-4">ملاحظات الإدارة والتسليم الميداني</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {activeQuickItems.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="py-8 text-center text-slate-400 font-medium">
+                    <td colSpan={5} className="py-8 text-center text-slate-400 font-medium">
                       لا توجد حالات مستحقة للصرف مطابقة للمحددات المختارة
                     </td>
                   </tr>
@@ -374,51 +383,53 @@ export function ReportsView() {
 
                         {/* 3. المبلغ المقرر صرفه */}
                         <td className="py-3 px-4 whitespace-nowrap">
-                          <div className="flex flex-col items-start gap-1.5">
-                            <div className="tabular-nums font-bold text-sm text-[#005756]">
-                              {item.approvedAmount.toLocaleString('en-US')} ج.م
-                            </div>
-                            {proof ? (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setPreviewProofTarget({
-                                    caseName: displayName,
-                                    caseCode: item.caseCode,
-                                    amount: item.approvedAmount,
-                                    batchTitle:
-                                      currentAllocation?.batchTitle ||
-                                      currentAllocation?.periodLabel ||
-                                      currentPeriod,
-                                    researcherName: caseObj?.assignedResearcher,
-                                    payoutMethod: caseObj
-                                      ? getEffectivePayoutMethod(caseObj.payoutMethod)
-                                      : undefined,
-                                    walletNumber: caseObj?.walletNumber,
-                                    proof,
-                                  })
-                                }
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#005756]/8 hover:bg-[#005756]/15 text-[#005756] border border-[#005756]/25 text-[10px] font-bold transition-colors cursor-pointer"
-                                title="اضغط لمعاينة صورة وتفاصيل إثبات التسليم"
-                              >
-                                <FileCheck2 size={11} className="shrink-0" />
-                                <span>موثّق بإثبات</span>
-                              </button>
-                            ) : isDelivered ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-200/70 text-slate-700 border border-slate-300/80 text-[10px] font-semibold">
-                                <CheckCircle2 size={10} className="text-slate-700 shrink-0" />
-                                <span>تم التسليم</span>
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200/80 text-[10px] font-medium">
-                                <Clock size={10} className="text-slate-400 shrink-0" />
-                                <span>بانتظار التسليم</span>
-                              </span>
-                            )}
+                          <div className="text-sm font-bold text-slate-800 tabular-nums">
+                            {item.approvedAmount.toLocaleString('en-US')} ج.م
                           </div>
                         </td>
 
-                        {/* 4. ملاحظات الإدارة والتسليم الميداني (حقل إدخال مباشر) */}
+                        {/* 4. حالة التسليم */}
+                        <td className="py-3 px-3 whitespace-nowrap text-center">
+                          {proof ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPreviewProofTarget({
+                                  caseName: displayName,
+                                  caseCode: item.caseCode,
+                                  amount: item.approvedAmount,
+                                  batchTitle:
+                                    currentAllocation?.batchTitle ||
+                                    currentAllocation?.periodLabel ||
+                                    currentPeriod,
+                                  researcherName: caseObj?.assignedResearcher,
+                                  payoutMethod: caseObj
+                                    ? getEffectivePayoutMethod(caseObj.payoutMethod)
+                                    : undefined,
+                                  walletNumber: caseObj?.walletNumber,
+                                  proof,
+                                })
+                              }
+                              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap bg-teal-50 hover:bg-teal-100/70 text-[#005756] transition-colors cursor-pointer"
+                              title="اضغط لمعاينة صورة وتفاصيل إثبات التسليم"
+                            >
+                              <FileCheck2 className="w-3.5 h-3.5 text-[#005756] shrink-0" />
+                              <span>موثق بإثبات</span>
+                            </button>
+                          ) : isDelivered ? (
+                            <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap bg-teal-50 text-[#005756]">
+                              <CheckCircle2 className="w-3.5 h-3.5 text-[#005756] shrink-0" />
+                              <span>تم التسليم</span>
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap bg-slate-100 text-slate-600">
+                              <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                              <span>بانتظار التسليم</span>
+                            </span>
+                          )}
+                        </td>
+
+                        {/* 5. ملاحظات الإدارة والتسليم الميداني (حقل إدخال مباشر) */}
                         <td className="py-2 px-4">
                           <input
                             type="text"
@@ -480,8 +491,8 @@ export function ReportsView() {
                         </div>
                       </div>
                       <div className="flex flex-col items-end gap-1.5 shrink-0">
-                        <div className="font-bold text-sm text-[#005756]">
-                          <span className="tabular-nums font-black">{item.approvedAmount.toLocaleString('en-US')}</span>
+                        <div className="font-bold text-sm text-slate-800 tabular-nums">
+                          <span>{item.approvedAmount.toLocaleString('en-US')}</span>
                           <span className="text-xs mr-0.5"> ج.م</span>
                         </div>
                         {proof ? (
@@ -504,20 +515,20 @@ export function ReportsView() {
                                 proof,
                               })
                             }
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#005756]/8 hover:bg-[#005756]/15 text-[#005756] border border-[#005756]/25 text-[10px] font-bold transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap bg-teal-50 hover:bg-teal-100/70 text-[#005756] transition-colors cursor-pointer"
                             title="اضغط لمعاينة صورة وتفاصيل إثبات التسليم"
                           >
-                            <FileCheck2 size={11} className="shrink-0" />
-                            <span>موثّق بإثبات</span>
+                            <FileCheck2 className="w-3.5 h-3.5 text-[#005756] shrink-0" />
+                            <span>موثق بإثبات</span>
                           </button>
                         ) : isDelivered ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-200/70 text-slate-700 border border-slate-300/80 text-[10px] font-semibold">
-                            <CheckCircle2 size={10} className="text-slate-700 shrink-0" />
+                          <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap bg-teal-50 text-[#005756]">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-[#005756] shrink-0" />
                             <span>تم التسليم</span>
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200/80 text-[10px] font-medium">
-                            <Clock size={10} className="text-slate-400 shrink-0" />
+                          <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap bg-slate-100 text-slate-600">
+                            <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                             <span>بانتظار التسليم</span>
                           </span>
                         )}
