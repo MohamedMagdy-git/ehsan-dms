@@ -603,7 +603,7 @@ export function ResearcherProfileView() {
             <button
               type="button"
               onClick={handleOpenAddModal}
-              className="inline-flex items-center justify-center gap-1.5 h-10 px-4 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:ring-offset-2"
+              className="inline-flex items-center justify-center gap-1.5 h-10 px-4 bg-[#005756] hover:bg-[#004746] text-white text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#005756] focus-visible:ring-offset-2"
             >
               <UserPlus size={15} className="text-white shrink-0" />
               <span>+ إضافة باحث</span>
@@ -621,7 +621,7 @@ export function ResearcherProfileView() {
               className={`w-14 h-14 rounded-xl flex items-center justify-center font-bold text-xl shrink-0 select-none ${
                 isCurrentInactive
                   ? 'bg-slate-200 text-slate-600'
-                  : 'bg-[var(--brand-primary)] text-white'
+                  : 'bg-[#005756] text-white'
               }`}
               aria-hidden="true"
             >
@@ -695,7 +695,7 @@ export function ResearcherProfileView() {
                   <button
                     type="button"
                     onClick={handleReactivate}
-                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-xs font-semibold transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#005756] hover:bg-[#004746] text-white text-xs font-semibold transition-colors cursor-pointer"
                   >
                     <UserCheck size={13} className="shrink-0" />
                     <span>إعادة التفعيل</span>
@@ -845,13 +845,13 @@ export function ResearcherProfileView() {
                     role="tab"
                     aria-selected={isActive}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`relative min-h-[48px] py-3 px-3.5 text-xs font-semibold transition-colors duration-150 inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:ring-inset ${
-                      isActive ? 'text-[var(--brand-primary)]' : 'text-slate-500 hover:text-slate-800'
+                    className={`relative min-h-[48px] py-3 px-3.5 text-xs font-semibold transition-colors duration-150 inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#005756] focus-visible:ring-inset ${
+                      isActive ? 'text-[#005756]' : 'text-slate-500 hover:text-slate-800'
                     }`}
                   >
                     <Icon
                       size={15}
-                      className={isActive ? 'text-[var(--brand-primary)] shrink-0' : 'text-slate-400 shrink-0'}
+                      className={isActive ? 'text-[#005756] shrink-0' : 'text-slate-400 shrink-0'}
                     />
                     <span>{tab.label}</span>
                     <span className="tabular-nums text-[11px] font-medium text-slate-400">
@@ -867,7 +867,7 @@ export function ResearcherProfileView() {
                           damping: 36,
                           mass: 0.7,
                         }}
-                        className="pointer-events-none absolute bottom-0 inset-x-0 h-[2px] bg-[var(--brand-primary)] rounded-full"
+                        className="pointer-events-none absolute bottom-0 inset-x-0 h-[2px] bg-[#005756] rounded-full"
                       />
                     )}
                   </button>
@@ -893,7 +893,7 @@ export function ResearcherProfileView() {
                     : 'ابحث في التقارير والتوصيات...'
                 }
                 aria-label="بحث في سجلات الباحث"
-                className="w-full h-9 pr-9 pl-3 bg-slate-50/70 focus:bg-white border border-slate-200/80 rounded-lg text-xs text-slate-900 placeholder:text-slate-400 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:border-[var(--brand-primary)] transition-colors"
+                className="w-full h-9 pr-9 pl-3 bg-slate-50/70 focus:bg-white border border-slate-200/80 rounded-lg text-xs text-slate-900 placeholder:text-slate-400 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#005756] focus-visible:border-[#005756] transition-colors"
               />
             </div>
           </div>
@@ -974,7 +974,7 @@ export function ResearcherProfileView() {
                   <button
                     type="button"
                     onClick={() => openFieldSurvey()}
-                    className="inline-flex items-center gap-1.5 mt-1 px-4 py-2 text-xs font-semibold text-white bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] rounded-lg transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 mt-1 px-4 py-2 text-xs font-semibold text-white bg-[#005756] hover:bg-[#004746] rounded-lg transition-colors cursor-pointer"
                   >
                     <MapPin size={14} />
                     <span>ابدأ بحث حالة جديدة</span>
@@ -1020,7 +1020,7 @@ export function ResearcherProfileView() {
                                 onClick={() => setSelectedCaseId(c.id)}
                                 className="text-right group cursor-pointer focus-visible:outline-hidden focus-visible:underline"
                               >
-                                <div className="font-semibold text-slate-900 group-hover:text-[var(--brand-primary)] transition-colors">
+                                <div className="font-semibold text-slate-900 group-hover:text-[#005756] transition-colors">
                                   {c.fullName}
                                 </div>
                                 <div className="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1.5 tabular-nums">
@@ -1106,7 +1106,7 @@ export function ResearcherProfileView() {
                             <button
                               type="button"
                               onClick={() => setSelectedCaseId(c.id)}
-                              className="text-right font-bold text-sm text-slate-900 hover:text-[var(--brand-primary)] transition-colors cursor-pointer block truncate max-w-full"
+                              className="text-right font-bold text-sm text-slate-900 hover:text-[#005756] transition-colors cursor-pointer block truncate max-w-full"
                             >
                               {c.fullName}
                             </button>
@@ -1198,7 +1198,7 @@ export function ResearcherProfileView() {
                   <button
                     type="button"
                     onClick={() => openFieldSurvey()}
-                    className="inline-flex items-center gap-1.5 mt-1 px-4 py-2 text-xs font-semibold text-white bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] rounded-lg transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 mt-1 px-4 py-2 text-xs font-semibold text-white bg-[#005756] hover:bg-[#004746] rounded-lg transition-colors cursor-pointer"
                   >
                     <MapPin size={14} />
                     <span>ابدأ بحث حالة</span>
@@ -1217,7 +1217,7 @@ export function ResearcherProfileView() {
                         <button
                           type="button"
                           onClick={() => setSelectedCaseId(entry.caseId)}
-                          className="font-bold text-sm text-slate-900 hover:text-[var(--brand-primary)] transition-colors cursor-pointer text-right"
+                          className="font-bold text-sm text-slate-900 hover:text-[#005756] transition-colors cursor-pointer text-right"
                         >
                           {entry.caseName}
                         </button>

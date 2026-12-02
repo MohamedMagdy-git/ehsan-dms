@@ -303,7 +303,7 @@ export function StepFamily({
                         })
                       }
                       placeholder="مثال: التهاب مفصلي مزمن / مرض نادر..."
-                      className="w-full p-1.5 text-xs bg-slate-50 border border-[var(--brand-primary)] rounded-lg font-medium text-slate-900"
+                      className="w-full p-1.5 text-xs bg-slate-50 border border-[#005756] rounded-lg font-medium text-slate-900"
                     />
                   </div>
                 )}

@@ -191,7 +191,7 @@ export function Sidebar({
       )}
 
       <aside
-        className={`fixed top-0 bottom-0 right-0 z-50 bg-[var(--brand-sidebar)] text-white flex flex-col transition-all duration-200 border-l border-white/10 ${
+        className={`fixed top-0 bottom-0 right-0 z-50 bg-[#005756] text-white flex flex-col transition-all duration-200 border-l border-teal-900/40 shadow-2xl shadow-teal-950/20 ${
           collapsed ? 'w-20' : 'w-72'
         } ${mobileOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'}`}
       >
@@ -204,18 +204,18 @@ export function Sidebar({
           {!collapsed ? (
             <>
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-[14px] bg-white/[0.08] border border-white/15 flex items-center justify-center relative shrink-0">
-                  <HandHeart size={20} className="relative z-10 text-[var(--brand-sidebar-icon-active)]" />
-                  <span
+                <div className="w-10 h-10 rounded-[14px] bg-white/[0.08] backdrop-blur-md border border-white/20 shadow-[inset_0_1px_1px_rgba(255,255,255,0.25),0_8px_16px_-4px_rgba(0,0,0,0.3)] flex items-center justify-center relative overflow-hidden shrink-0">
+                  <div
                     aria-hidden="true"
-                    className="absolute -bottom-0.5 -left-0.5 w-2.5 h-2.5 rounded-full bg-[var(--brand-sidebar-icon-active)] ring-2 ring-[var(--brand-sidebar)]"
+                    className="absolute inset-0 m-auto w-5 h-5 rounded-full bg-emerald-400/25 blur-sm pointer-events-none"
                   />
+                  <HandHeart size={20} className="relative z-10 text-white" />
                 </div>
                 <div>
                   <h1 className="font-bold text-base leading-tight tracking-tight text-white">
                     منظومة إحسان
                   </h1>
-                  <p className="text-xs text-white/70 mt-0.5">
+                  <p className="text-xs text-teal-100/70 mt-0.5">
                     كفالة ودعم الأسر
                   </p>
                 </div>
@@ -224,7 +224,7 @@ export function Sidebar({
               <button
                 type="button"
                 onClick={onToggleCollapse}
-                className="hidden lg:flex items-center justify-center w-7 h-7 rounded-lg text-white/70 hover:text-white hover:bg-white/10 active:scale-95 transition-all cursor-pointer"
+                className="hidden lg:flex items-center justify-center w-7 h-7 rounded-lg text-teal-200 hover:text-white hover:bg-white/10 active:scale-95 transition-all cursor-pointer"
                 title="تصغير القائمة"
                 aria-label="تصغير القائمة"
               >
@@ -235,7 +235,7 @@ export function Sidebar({
             <button
               type="button"
               onClick={onToggleCollapse}
-              className="flex items-center justify-center w-11 h-11 rounded-xl bg-white/10 border border-white/15 text-white/80 hover:text-white hover:bg-white/15 active:scale-95 transition-all cursor-pointer"
+              className="flex items-center justify-center w-11 h-11 rounded-xl bg-teal-500/10 border border-teal-400/20 text-teal-200 hover:text-white hover:bg-white/10 active:scale-95 transition-all cursor-pointer"
               title="توسيع القائمة"
               aria-label="توسيع القائمة"
             >
@@ -254,11 +254,11 @@ export function Sidebar({
             {visibleGroups.map((group, groupIdx) => (
               <div key={group.id} className="space-y-1">
                 {groupIdx > 0 && collapsed && (
-                  <div className="w-8 mx-auto border-t border-white/10 my-2" />
+                  <div className="w-8 mx-auto border-t border-teal-800/50 my-2" />
                 )}
 
                 {!collapsed && (
-                  <div className="px-3 pt-2 pb-0.5 text-[10.5px] font-bold text-white/55 tracking-wider">
+                  <div className="px-3 pt-2 pb-0.5 text-[10.5px] font-bold text-teal-300/70 tracking-wider">
                     {group.title}
                   </div>
                 )}
@@ -285,10 +285,10 @@ export function Sidebar({
                           : 'w-full flex items-center gap-3 px-3 py-2 text-right'
                       } ${
                         isDisabled
-                          ? 'text-white/40 cursor-not-allowed'
+                          ? 'text-teal-100/45 cursor-not-allowed'
                           : isActive
                           ? 'text-white font-semibold cursor-pointer'
-                          : 'text-white/80 hover:bg-white/[0.06] hover:text-white cursor-pointer'
+                          : 'text-teal-100/80 hover:bg-white/[0.06] hover:text-white cursor-pointer'
                       }`}
                       title={
                         collapsed
@@ -308,17 +308,17 @@ export function Sidebar({
                             damping: 36,
                             mass: 0.7,
                           }}
-                          className="absolute inset-0 bg-[var(--brand-sidebar-active)] rounded-xl border border-white/10 pointer-events-none"
+                          className="absolute inset-0 bg-white/10 backdrop-blur-xs rounded-xl border border-white/5 pointer-events-none"
                         />
                       )}
                       <Icon
                         size={19}
                         className={`relative z-10 shrink-0 transition-colors ${
                           isDisabled
-                            ? 'text-white/35'
+                            ? 'text-teal-200/40'
                             : isActive
-                            ? 'text-[var(--brand-sidebar-icon-active)]'
-                            : 'text-white/75 group-hover:text-white'
+                            ? 'text-white'
+                            : 'text-teal-200/75 group-hover:text-white'
                         }`}
                       />
                       {!collapsed && (
@@ -327,7 +327,7 @@ export function Sidebar({
                         </span>
                       )}
                       {!collapsed && isDisabled && (
-                        <span className="relative z-10 text-[10px] px-2 py-0.5 rounded-full shrink-0 font-medium bg-white/[0.08] text-white/75 border border-white/10">
+                        <span className="relative z-10 text-[10px] px-2 py-0.5 rounded-full shrink-0 font-medium bg-white/[0.08] text-teal-100/75 border border-white/10">
                           قريباً
                         </span>
                       )}
@@ -336,7 +336,7 @@ export function Sidebar({
                           className={`relative z-10 text-[11px] px-2 py-0.5 rounded-full tabular-nums shrink-0 font-medium border ${
                             item.badgeUrgent
                               ? 'bg-rose-500/15 text-rose-200 border-rose-400/25'
-                              : 'bg-white/[0.08] text-white/85 border-white/10'
+                              : 'bg-white/[0.08] text-teal-100/85 border-white/10'
                           }`}
                         >
                           {item.badge}
@@ -365,7 +365,7 @@ export function Sidebar({
                 <span
                   title={isOnline ? 'متصل بالإنترنت' : 'غير متصل بالإنترنت'}
                   aria-label={isOnline ? 'متصل بالإنترنت' : 'غير متصل بالإنترنت'}
-                  className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full ring-2 ring-[var(--brand-sidebar)] transition-colors duration-200 ${
+                  className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full ring-2 ring-[#005756] transition-colors duration-200 ${
                     isOnline ? 'bg-emerald-500' : 'bg-amber-500 animate-pulse'
                   }`}
                 />
@@ -376,7 +376,7 @@ export function Sidebar({
                   <span className="text-white font-semibold text-sm leading-tight truncate">
                     أحمد الجزار
                   </span>
-                  <span className="text-white/70 text-xs font-normal leading-tight mt-0.5 truncate">
+                  <span className="text-emerald-100/70 text-xs font-normal leading-tight mt-0.5 truncate">
                     مدير المنظومة
                   </span>
                 </div>

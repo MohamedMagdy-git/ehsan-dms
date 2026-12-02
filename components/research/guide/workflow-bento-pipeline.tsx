@@ -165,7 +165,7 @@ export function WorkflowBentoPipeline({
                 }}
                 className={`flex-1 min-w-0 bg-white border rounded-2xl p-5 flex flex-col justify-between transition-all duration-300 ${
                   isActive
-                    ? 'border-[var(--brand-tint-border)] ring-1 ring-[var(--brand-tint-border)]'
+                    ? 'border-[#005756]/45 ring-1 ring-[#005756]/10'
                     : 'border-slate-200 hover:border-slate-300'
                 }`}
               >
@@ -174,7 +174,7 @@ export function WorkflowBentoPipeline({
                   <div
                     className={`h-28 lg:h-[132px] flex flex-col justify-center rounded-xl p-3 mb-4 overflow-hidden border transition-colors duration-300 ${
                       isActive
-                        ? 'bg-slate-50 border-[var(--brand-tint-border)]'
+                        ? 'bg-slate-50 border-[#005756]/20'
                         : 'bg-slate-50/90 border-slate-200/70'
                     }`}
                   >
@@ -184,7 +184,7 @@ export function WorkflowBentoPipeline({
                   {/* Step Indicator & Role Metadata (No font-mono on Arabic text) */}
                   <div className="flex items-center justify-between gap-2 text-xs text-slate-500 mb-1.5">
                     <div className="flex items-center gap-1.5">
-                      <span className="font-bold text-[var(--brand-primary)]">
+                      <span className="font-bold text-[#005756]">
                         المرحلة{' '}
                         <span className="tabular-nums">{step.stepNumber}</span>
                       </span>
@@ -213,7 +213,7 @@ export function WorkflowBentoPipeline({
                       e.stopPropagation();
                       step.onAction();
                     }}
-                    className="w-full inline-flex items-center justify-between text-xs font-semibold text-[var(--brand-primary)] hover:text-[var(--brand-primary-hover)] py-1.5 px-2 -mx-2 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap"
+                    className="w-full inline-flex items-center justify-between text-xs font-semibold text-[#005756] hover:text-[#004241] py-1.5 px-2 -mx-2 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap"
                   >
                     <span>{step.ctaLabel}</span>
                     <ArrowLeft size={14} className="shrink-0" />
@@ -231,7 +231,7 @@ export function WorkflowBentoPipeline({
                   >
                     <div
                       className={`w-full h-[1.5px] relative overflow-hidden transition-colors duration-300 ${
-                        isActive ? 'bg-[var(--brand-tint)]' : 'bg-slate-200'
+                        isActive ? 'bg-[#005756]/40' : 'bg-slate-200'
                       }`}
                     >
                       {isActive && !prefersReducedMotion && (
@@ -243,7 +243,7 @@ export function WorkflowBentoPipeline({
                             ease: 'easeInOut',
                             repeat: Infinity,
                           }}
-                          className="w-full h-full bg-[var(--brand-primary)]"
+                          className="w-full h-full bg-[#005756]"
                         />
                       )}
                     </div>
@@ -264,7 +264,7 @@ export function WorkflowBentoPipeline({
                           : { duration: 0.2 }
                       }
                       className={`absolute bg-slate-50 px-0.5 rounded-full flex items-center justify-center transition-colors duration-300 ${
-                        isActive ? 'text-[var(--brand-primary)]' : 'text-slate-300'
+                        isActive ? 'text-[#005756]' : 'text-slate-300'
                       }`}
                     >
                       <ChevronLeft size={15} />
@@ -278,7 +278,7 @@ export function WorkflowBentoPipeline({
                   >
                     <div
                       className={`h-full w-[1.5px] relative overflow-hidden transition-colors duration-300 ${
-                        isActive ? 'bg-[var(--brand-tint)]' : 'bg-slate-200'
+                        isActive ? 'bg-[#005756]/40' : 'bg-slate-200'
                       }`}
                     >
                       {isActive && !prefersReducedMotion && (
@@ -290,7 +290,7 @@ export function WorkflowBentoPipeline({
                             ease: 'easeInOut',
                             repeat: Infinity,
                           }}
-                          className="w-full h-full bg-[var(--brand-primary)]"
+                          className="w-full h-full bg-[#005756]"
                         />
                       )}
                     </div>
@@ -311,7 +311,7 @@ export function WorkflowBentoPipeline({
                           : { duration: 0.2 }
                       }
                       className={`absolute bg-slate-50 py-0.5 rounded-full flex items-center justify-center transition-colors duration-300 ${
-                        isActive ? 'text-[var(--brand-primary)]' : 'text-slate-300'
+                        isActive ? 'text-[#005756]' : 'text-slate-300'
                       }`}
                     >
                       <ChevronDown size={15} />

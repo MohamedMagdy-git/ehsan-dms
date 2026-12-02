@@ -49,7 +49,7 @@ export const ROLE_CARD_CONFIGS: Record<AppUserRole, RoleCardConfig> = {
   admin: {
     roleBadge: 'تذكرة الإدارة والقيادة',
     artCaption: 'العدل والإحسان المؤسسي',
-    accentColor: 'var(--brand-primary)',
+    accentColor: '#005756',
     badgeStyle: 'bg-slate-100 text-slate-600 border-slate-200/80',
     borderColor: 'border-slate-200/80',
     imageSrc: 'https://res.cloudinary.com/dlakn3n2r/image/upload/v1791915895/Gemini_Generated_Image_wj70ilwj70ilwj7067.webp',
@@ -276,8 +276,8 @@ function RoleHumanitarianArt({ role, caption }: { role: AppUserRole; caption: st
         >
           <defs>
             <linearGradient id="adminSky" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="var(--brand-primary-hover)" />
-              <stop offset="60%" stopColor="var(--brand-primary)" />
+              <stop offset="0%" stopColor="#004241" />
+              <stop offset="60%" stopColor="#005756" />
               <stop offset="100%" stopColor="#0f2b2a" />
             </linearGradient>
             <radialGradient id="adminGlow" cx="50%" cy="35%" r="55%">
@@ -315,7 +315,7 @@ function RoleHumanitarianArt({ role, caption }: { role: AppUserRole; caption: st
           <line x1="160" y1="65" x2="220" y2="130" stroke="rgba(251, 191, 36, 0.2)" strokeWidth="1" strokeDasharray="3 3" />
 
           {/* Glowing Emblem: Scales of Justice Balanced Above Community */}
-          <circle cx="160" cy="65" r="14" fill="var(--brand-sidebar)" stroke="url(#adminGold)" strokeWidth="1.5" />
+          <circle cx="160" cy="65" r="14" fill="#003534" stroke="url(#adminGold)" strokeWidth="1.5" />
           <path d="M 160 55 L 160 75 M 150 63 L 170 63" stroke="#fbbf24" strokeWidth="1.5" strokeLinecap="round" />
           <path d="M 148 63 L 144 71 Q 150 74 156 71 Z" fill="#fbbf24" opacity="0.9" />
           <path d="M 172 63 L 164 71 Q 170 74 176 71 Z" fill="#fbbf24" opacity="0.9" />
@@ -597,7 +597,7 @@ function RoleCardVisual({
   const [imageFailed, setImageFailed] = React.useState(false);
 
   return (
-    <div className="relative w-full h-full min-h-[220px] md:min-h-[240px] flex items-center justify-center overflow-hidden select-none bg-[var(--brand-sidebar)]">
+    <div className="relative w-full h-full min-h-[220px] md:min-h-[240px] flex items-center justify-center overflow-hidden select-none bg-gradient-to-br from-slate-900 via-[#004241] to-slate-900">
       {!imageFailed ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img

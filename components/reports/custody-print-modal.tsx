@@ -171,7 +171,7 @@ export function CustodyPrintModal({
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="w-full md:w-auto min-h-[42px] md:min-h-0 px-4 py-2 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                className="w-full md:w-auto min-h-[42px] md:min-h-0 px-4 py-2 bg-[#005756] hover:bg-[#004342] text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Printer size={15} className="shrink-0" />
                 <span>
@@ -200,7 +200,7 @@ export function CustodyPrintModal({
                   onClick={() => setActiveTab('ledger')}
                   className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg transition-all cursor-pointer ${
                     activeTab === 'ledger'
-                      ? 'bg-white text-[#172532] shadow-xs font-black'
+                      ? 'bg-white text-teal-900 shadow-xs font-black'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
@@ -214,7 +214,7 @@ export function CustodyPrintModal({
                   onClick={() => setActiveTab('slips')}
                   className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg transition-all cursor-pointer ${
                     activeTab === 'slips'
-                      ? 'bg-white text-[#172532] shadow-xs font-black'
+                      ? 'bg-white text-teal-900 shadow-xs font-black'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
@@ -285,7 +285,7 @@ export function CustodyPrintModal({
                 <div className="font-extrabold text-[11px] text-slate-900 leading-tight">
                   جمهورية مصر العربية · وزارة التضامن الاجتماعي
                 </div>
-                <div className="font-black text-sm text-[#172532]">
+                <div className="font-black text-sm text-teal-900">
                   جمعية إحسان الخيرية (مشهرة برقم 1048 لسنة 2018)
                 </div>
                 <div className="text-[9px] text-slate-500 font-semibold">
@@ -294,10 +294,10 @@ export function CustodyPrintModal({
               </div>
 
               <div className="text-center px-4 py-1.5 bg-slate-50 rounded-xl border border-slate-300">
-                <h1 className="font-black text-sm text-[#172532]">
+                <h1 className="font-black text-sm text-slate-900">
                   كشف تسليم وصرف المساعدات النقدية الميدانية
                 </h1>
-                <div className="text-xs font-bold text-[#02757E] mt-0.5">
+                <div className="text-xs font-bold text-teal-800 mt-0.5">
                   اسم الدفعة المعتمد: {allocation.batchTitle || allocation.periodLabel}
                 </div>
                 <div className="text-[10px] text-slate-600 font-semibold mt-0.5">
@@ -330,7 +330,7 @@ export function CustodyPrintModal({
               </div>
               <div>
                 <span className="text-slate-500 ml-1">إجمالي عهدة الصرف:</span>
-                <span className="font-black text-[#02757E] tabular-nums">
+                <span className="font-black text-teal-900 tabular-nums">
                   {totalCustodyAmount.toLocaleString('en-US')} ج.م
                 </span>
               </div>
@@ -399,7 +399,7 @@ export function CustodyPrintModal({
                     <td colSpan={3} className="border border-slate-400 px-3 py-2 text-left font-black">
                       الإجمالي العام لعهدة الصرف:
                     </td>
-                    <td className="border border-slate-400 px-2 py-2 text-center tabular-nums font-black text-[#02757E] text-xs">
+                    <td className="border border-slate-400 px-2 py-2 text-center tabular-nums font-black text-teal-900 text-xs">
                       {totalCustodyAmount.toLocaleString('en-US')} ج.م
                     </td>
                     <td className="border border-slate-400 px-3 py-2 text-[10px] text-slate-600 font-normal">
@@ -453,7 +453,7 @@ export function CustodyPrintModal({
                     </p>
                   </div>
                   {/* Official Stamp Circle */}
-                  <div className="absolute left-2 top-1.5 w-12 h-12 rounded-full border border-dashed border-[#02757E]/60 flex items-center justify-center text-[7.5px] font-bold text-[#02757E] text-center leading-none rotate-12 opacity-80 pointer-events-none">
+                  <div className="absolute left-2 top-1.5 w-12 h-12 rounded-full border border-dashed border-teal-700/60 flex items-center justify-center text-[7.5px] font-bold text-teal-800 text-center leading-none rotate-12 opacity-80 pointer-events-none">
                     ختم الجمعية
                     <br />
                     المعتمد
@@ -509,7 +509,7 @@ export function CustodyPrintModal({
                           {/* Micro Header */}
                           <div className="flex items-start justify-between border-b border-slate-300 pb-1">
                             <div>
-                              <div className="text-[10px] font-black text-[#172532] leading-tight">
+                              <div className="text-[10px] font-black text-teal-900 leading-tight">
                                 جمعية إحسان الخيرية (مشهرة برقم 1048)
                               </div>
                               <div className="text-[8.5px] text-slate-500 font-semibold">
@@ -518,7 +518,7 @@ export function CustodyPrintModal({
                             </div>
 
                             <div className="text-center">
-                              <span className="font-black text-[11px] text-[#172532] bg-slate-100 px-2 py-0.5 rounded-full border border-slate-300">
+                              <span className="font-black text-[11px] text-slate-900 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-300">
                                 قسيمة إقرار استلام مساعدة مالية نقدية
                               </span>
                               <div className="text-[8.5px] text-slate-500 font-bold mt-0.5">
@@ -527,7 +527,7 @@ export function CustodyPrintModal({
                             </div>
 
                             <div className="text-left tabular-nums text-[9.5px]">
-                              <span className="font-extrabold bg-[#EAF7F7] text-[#02757E] px-1.5 py-0.5 rounded border border-[#BDE3E5]">
+                              <span className="font-extrabold text-slate-900 bg-teal-50 text-teal-900 px-1.5 py-0.5 rounded border border-teal-200">
                                 {item.caseCode}
                               </span>
                               <div className="text-[7.5px] text-slate-400 mt-0.5">مسند صرف رسمي</div>
@@ -578,10 +578,10 @@ export function CustodyPrintModal({
                           </div>
 
                           {/* Highlighted Amount & Sharia Source Box */}
-                          <div className="flex items-center justify-between bg-[#EAF7F7] border border-[#02757E] rounded px-2 py-1 text-xs">
+                          <div className="flex items-center justify-between bg-teal-50/70 border border-teal-700 rounded px-2 py-1 text-xs">
                             <div className="flex items-baseline gap-1.5">
-                              <span className="text-[10px] font-bold text-[#172532]">المبلغ المستلم:</span>
-                              <span className="tabular-nums font-black text-sm text-[#02757E]">
+                              <span className="text-[10px] font-bold text-teal-900">المبلغ المستلم:</span>
+                              <span className="tabular-nums font-black text-sm text-teal-950">
                                 {item.approvedAmount.toLocaleString('en-US')} ج.م
                               </span>
                             </div>
@@ -589,7 +589,7 @@ export function CustodyPrintModal({
                               <span className="text-slate-500 text-[9px] ml-1">تفقيطاً:</span>
                               <span>{amountSpellout}</span>
                             </div>
-                            <div className="text-[8.5px] font-bold bg-white text-[#02757E] px-1.5 py-0.5 rounded border border-[#BDE3E5]">
+                            <div className="text-[8.5px] font-bold bg-white text-teal-800 px-1.5 py-0.5 rounded border border-teal-300">
                               {item.fundSourceName || 'حساب الزكاة والصدقات'}
                             </div>
                           </div>
@@ -620,7 +620,7 @@ export function CustodyPrintModal({
                             <div className="col-span-5 border border-slate-300 rounded p-1.5 flex flex-col justify-between bg-slate-50/80 text-[9px]">
                               <div>
                                 <span className="font-bold text-slate-900 block">القائم بالصرف الميداني:</span>
-                                <span className="font-extrabold text-[#02757E] truncate block">{researcherName}</span>
+                                <span className="font-extrabold text-teal-900 truncate block">{researcherName}</span>
                               </div>
                               <div className="border-t border-slate-200 pt-0.5 flex justify-between items-center text-[8px] text-slate-600">
                                 <span>التاريخ: .... / .... / 2026</span>

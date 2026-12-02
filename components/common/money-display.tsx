@@ -64,7 +64,7 @@ export function MoneyDisplay({
     gap: 'text-amber-700',
     muted: 'text-slate-500',
     rose: 'text-rose-700',
-    teal: 'text-[var(--brand-primary)]',
+    teal: 'text-[#005756]',
   };
 
   const currentSize = sizeStyles[size] || sizeStyles.md;

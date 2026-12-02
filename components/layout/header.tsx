@@ -95,7 +95,7 @@ export function Header({
           className="hidden lg:flex items-center gap-2.5 bg-slate-50 border border-slate-200 rounded-full pl-3.5 pr-2 py-1.5 shrink-0"
         >
           {/* Avatar Circle with Live Network Status Dot */}
-          <div className="relative w-9 h-9 rounded-full bg-[var(--brand-primary)] text-white flex items-center justify-center font-bold text-sm shrink-0">
+          <div className="relative w-9 h-9 rounded-full bg-[#005756] text-white flex items-center justify-center font-bold text-sm shrink-0">
             <span>{DEFAULT_EXECUTIVE_USER.avatarInitial}</span>
             <span
               title={isOnline ? 'متصل بالإنترنت' : 'غير متصل بالإنترنت'}
@@ -137,7 +137,7 @@ export function Header({
           <button
             type="button"
             onClick={onOpenNewCase}
-            className="inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3.5 text-xs font-semibold text-white bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] rounded-xl transition-colors duration-150 active:scale-[0.98] shadow-xs shadow-teal-950/15 cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3.5 text-xs font-semibold text-white bg-[#005756] hover:bg-[#004241] rounded-xl transition-colors duration-150 active:scale-[0.98] shadow-xs shadow-teal-950/15 cursor-pointer whitespace-nowrap shrink-0"
           >
             <Plus size={15} className="shrink-0" />
             <span>تسجيل حالة جديدة</span>

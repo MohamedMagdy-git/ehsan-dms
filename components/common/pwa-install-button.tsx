@@ -24,7 +24,7 @@ export function PWAInstallButton() {
       <button
         type="button"
         onClick={install}
-        className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-xs font-semibold shadow-xs shadow-teal-950/15 transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
+        className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#005756] hover:bg-[#004241] text-white text-xs font-semibold shadow-xs shadow-teal-950/15 transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
         title="تثبيت منظومة إحسان كتطبيق مستقل على هاتفك أو حاسوبك للعمل دون اتصال"
       >
         <Download size={13} className="shrink-0" />
@@ -77,7 +77,7 @@ export function PWAInstallButton() {
 
               <div className="p-6 space-y-2.5 text-xs text-slate-700 leading-relaxed">
                 <div className="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                  <span className="w-5 h-5 rounded-full bg-[var(--brand-primary)] text-white flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">
+                  <span className="w-5 h-5 rounded-full bg-[#005756] text-white flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">
                     1
                   </span>
                   <div>
@@ -91,7 +91,7 @@ export function PWAInstallButton() {
                 </div>
 
                 <div className="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                  <span className="w-5 h-5 rounded-full bg-[var(--brand-primary)] text-white flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">
+                  <span className="w-5 h-5 rounded-full bg-[#005756] text-white flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">
                     2
                   </span>
                   <div>
@@ -114,7 +114,7 @@ export function PWAInstallButton() {
                 <button
                   type="button"
                   onClick={() => setShowIOSModal(false)}
-                  className="w-full py-2.5 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-xs font-bold rounded-xl transition-colors cursor-pointer"
+                  className="w-full py-2.5 bg-[#005756] hover:bg-[#004241] text-white text-xs font-bold rounded-xl transition-colors cursor-pointer"
                 >
                   فهمت ذلك، تم
                 </button>

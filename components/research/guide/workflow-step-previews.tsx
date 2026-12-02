@@ -30,10 +30,10 @@ export function Step01SurveyPreview({
       <div className="bg-white border border-slate-200 rounded-lg p-2.5">
         <div className="flex items-center justify-between text-[11px] font-medium text-slate-700 mb-1.5">
           <span className="flex items-center gap-1.5">
-            <ClipboardList size={13} className="text-[var(--brand-primary)]" />
+            <ClipboardList size={13} className="text-[#005756]" />
             <span>استمارة البحث الميداني</span>
           </span>
-          <span className="tabular-nums text-[var(--brand-primary)] font-bold">
+          <span className="tabular-nums text-[#005756] font-bold">
             {isActive ? '24/24' : '15/24'}
           </span>
         </div>
@@ -46,7 +46,7 @@ export function Step01SurveyPreview({
                 ? { duration: 0 }
                 : { duration: 0.7, ease: 'easeOut' }
             }
-            className="h-full bg-[var(--brand-primary)] rounded-full"
+            className="h-full bg-[#005756] rounded-full"
           />
         </div>
       </div>
@@ -62,7 +62,7 @@ export function Step01SurveyPreview({
               ? { duration: 1.4, repeat: Infinity, ease: 'easeInOut' }
               : { duration: 0.2 }
           }
-          className="w-5 h-5 rounded-full bg-[var(--brand-primary)] text-white flex items-center justify-center shrink-0"
+          className="w-5 h-5 rounded-full bg-[#005756] text-white flex items-center justify-center shrink-0"
         >
           <Mic size={11} />
         </motion.span>
@@ -92,7 +92,7 @@ export function Step01SurveyPreview({
                     : { duration: 0.25 }
                 }
                 className={`w-0.5 rounded-full transition-colors duration-300 ${
-                  isColored ? 'bg-[var(--brand-primary)]' : 'bg-slate-300'
+                  isColored ? 'bg-[#005756]' : 'bg-slate-300'
                 }`}
               />
             );
@@ -127,7 +127,7 @@ export function Step02ReviewPreview({
                 ? { duration: 1.6, repeat: Infinity, ease: 'easeInOut' }
                 : { duration: 0.2 }
             }
-            className="inline-flex text-[var(--brand-primary)]"
+            className="inline-flex text-[#005756]"
           >
             <ShieldCheck size={14} />
           </motion.span>
@@ -143,7 +143,7 @@ export function Step02ReviewPreview({
           transition={{ duration: reducedMotion ? 0 : 0.35, ease: 'easeOut' }}
           className={`text-[10px] font-semibold px-2 py-0.5 rounded border transition-colors duration-300 ${
             isActive
-              ? 'bg-[var(--brand-tint)] text-[var(--brand-primary)] border-[var(--brand-tint-border)]'
+              ? 'bg-[#005756]/10 text-[#005756] border-[#005756]/25'
               : 'bg-slate-100 text-slate-600 border-slate-200'
           }`}
         >
@@ -155,7 +155,7 @@ export function Step02ReviewPreview({
         <span>المرفقات والتسجيل الصوتي</span>
         <span
           className={`font-semibold transition-colors duration-300 ${
-            isActive ? 'text-[var(--brand-primary)]' : 'text-slate-700'
+            isActive ? 'text-[#005756]' : 'text-slate-700'
           }`}
         >
           مكتمل <span className="tabular-nums">100%</span>
@@ -175,10 +175,10 @@ export function Step03CustodyPreview({
     <div className="bg-white border border-slate-200 rounded-lg p-2.5 space-y-2">
       <div className="flex items-center justify-between">
         <span className="text-[11px] font-medium text-slate-700 flex items-center gap-1.5">
-          <Wallet size={13} className="text-[var(--brand-primary)]" />
+          <Wallet size={13} className="text-[#005756]" />
           <span>دعم شهري معتمد</span>
         </span>
-        <span className="text-[10px] text-[var(--brand-primary)] font-medium">
+        <span className="text-[10px] text-[#005756] font-medium">
           دفعة الشهر
         </span>
       </div>
@@ -192,8 +192,8 @@ export function Step03CustodyPreview({
           transition={{ duration: 0.4, ease: 'easeOut' }}
           className={`text-xs font-bold px-2 py-0.5 rounded-md border transition-colors duration-300 ${
             isActive
-              ? 'bg-[var(--brand-tint)] text-[var(--brand-primary)] border-[var(--brand-tint-border)]'
-              : 'bg-slate-50 text-[var(--brand-primary)] border-slate-200'
+              ? 'bg-[#005756]/10 text-[#005756] border-[#005756]/25'
+              : 'bg-slate-50 text-[#005756] border-slate-200'
           }`}
         >
           <span className="tabular-nums">1,500</span> ج.م
@@ -210,7 +210,7 @@ export function Step03CustodyPreview({
               : { duration: 0.2 }
           }
           className={`text-[10px] font-medium transition-colors duration-300 ${
-            isActive ? 'text-[var(--brand-primary)]' : 'text-slate-500'
+            isActive ? 'text-[#005756]' : 'text-slate-500'
           }`}
         >
           نزل في كشف عهدتك
@@ -238,7 +238,7 @@ export function Step04DeliveryPreview({
                 : { scale: 1 }
             }
             transition={{ duration: 0.45, ease: 'easeOut' }}
-            className="inline-flex text-[var(--brand-primary)]"
+            className="inline-flex text-[#005756]"
           >
             <CheckCircle2 size={14} />
           </motion.span>
@@ -256,11 +256,11 @@ export function Step04DeliveryPreview({
           transition={{ duration: reducedMotion ? 0 : 0.25 }}
           className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border transition-colors duration-300 ${
             isActive
-              ? 'bg-[var(--brand-tint)] text-[var(--brand-primary)] border-[var(--brand-tint-border)] font-medium'
+              ? 'bg-[#005756]/10 text-[#005756] border-[#005756]/25 font-medium'
               : 'bg-slate-50 text-slate-600 border-slate-200'
           }`}
         >
-          <FileCheck2 size={11} className="text-[var(--brand-primary)]" />
+          <FileCheck2 size={11} className="text-[#005756]" />
           <span>صورة الإيصال</span>
         </motion.span>
 
@@ -276,11 +276,11 @@ export function Step04DeliveryPreview({
           }}
           className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border transition-colors duration-300 ${
             isActive
-              ? 'bg-[var(--brand-tint)] text-[var(--brand-primary)] border-[var(--brand-tint-border)] font-medium'
+              ? 'bg-[#005756]/10 text-[#005756] border-[#005756]/25 font-medium'
               : 'bg-slate-50 text-slate-600 border-slate-200'
           }`}
         >
-          <MapPin size={11} className="text-[var(--brand-primary)]" />
+          <MapPin size={11} className="text-[#005756]" />
           <span>موقع GPS</span>
         </motion.span>
       </div>

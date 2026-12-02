@@ -280,7 +280,7 @@ export function EditCaseModal({ caseItem, isOpen, onClose }: EditCaseModalProps)
                   required
                   value={primaryName}
                   onChange={(e) => setPrimaryName(e.target.value)}
-                  className="w-full p-2 border border-slate-200 rounded-lg text-xs focus:border-[var(--brand-primary)] focus:ring-2 focus:ring-[var(--brand-primary)] focus:outline-hidden"
+                  className="w-full p-2 border border-slate-200 rounded-lg text-xs focus:border-[#005756] focus:ring-2 focus:ring-[#005756]/15 focus:outline-hidden"
                 />
               </div>
 
@@ -291,7 +291,7 @@ export function EditCaseModal({ caseItem, isOpen, onClose }: EditCaseModalProps)
                   value={secondaryName}
                   onChange={(e) => setSecondaryName(e.target.value)}
                   placeholder="مثال: أم أحمد"
-                  className="w-full p-2 border border-slate-200 rounded-lg text-xs focus:border-[var(--brand-primary)] focus:ring-2 focus:ring-[var(--brand-primary)] focus:outline-hidden"
+                  className="w-full p-2 border border-slate-200 rounded-lg text-xs focus:border-[#005756] focus:ring-2 focus:ring-[#005756]/15 focus:outline-hidden"
                 />
               </div>
             </div>
@@ -375,7 +375,7 @@ export function EditCaseModal({ caseItem, isOpen, onClose }: EditCaseModalProps)
                   onClick={() => setPayoutMethod('cash_researcher')}
                   className={`min-h-[38px] px-3 py-1.5 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                     payoutMethod === 'cash_researcher'
-                      ? 'bg-[var(--brand-primary)] border-[var(--brand-primary)] text-white'
+                      ? 'bg-[#005756] border-[#005756] text-white'
                       : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                   }`}
                 >
@@ -388,7 +388,7 @@ export function EditCaseModal({ caseItem, isOpen, onClose }: EditCaseModalProps)
                   onClick={() => setPayoutMethod('e_wallet')}
                   className={`min-h-[38px] px-3 py-1.5 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                     payoutMethod === 'e_wallet'
-                      ? 'bg-[var(--brand-primary)] border-[var(--brand-primary)] text-white'
+                      ? 'bg-[#005756] border-[#005756] text-white'
                       : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                   }`}
                 >
@@ -408,7 +408,7 @@ export function EditCaseModal({ caseItem, isOpen, onClose }: EditCaseModalProps)
                         <button
                           type="button"
                           onClick={() => setWalletNumber(normalizeWalletDigits(phone))}
-                          className="text-[11px] font-semibold text-[var(--brand-primary)] hover:underline cursor-pointer"
+                          className="text-[11px] font-semibold text-[#005756] hover:underline cursor-pointer"
                         >
                           استخدام نفس رقم الهاتف
                         </button>
@@ -422,7 +422,7 @@ export function EditCaseModal({ caseItem, isOpen, onClose }: EditCaseModalProps)
                     placeholder="01012345678"
                     value={walletNumber}
                     onChange={(e) => setWalletNumber(normalizeWalletDigits(e.target.value))}
-                    className="w-full p-2 bg-white border border-slate-200 rounded-lg tabular-nums text-xs text-right focus:border-[var(--brand-primary)] focus:ring-2 focus:ring-[var(--brand-primary)] focus:outline-hidden"
+                    className="w-full p-2 bg-white border border-slate-200 rounded-lg tabular-nums text-xs text-right focus:border-[#005756] focus:ring-2 focus:ring-[#005756]/15 focus:outline-hidden"
                   />
                 </div>
               )}
@@ -513,7 +513,7 @@ export function EditCaseModal({ caseItem, isOpen, onClose }: EditCaseModalProps)
                     value={chronicIllnessDetails}
                     onChange={(e) => setChronicIllnessDetails(e.target.value)}
                     placeholder="تفاصيل المرض..."
-                    className="w-full p-1.5 border border-slate-200 rounded-md text-xs bg-white focus:border-[var(--brand-primary)] focus:outline-hidden"
+                    className="w-full p-1.5 border border-slate-200 rounded-md text-xs bg-white focus:border-[#005756] focus:outline-hidden"
                   />
                 )}
               </div>
@@ -667,7 +667,7 @@ export function EditCaseModal({ caseItem, isOpen, onClose }: EditCaseModalProps)
             </button>
             <button
               type="submit"
-              className="px-5 py-2 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white rounded-lg font-bold text-xs shadow-xs flex items-center gap-1.5"
+              className="px-5 py-2 bg-[#005756] hover:bg-[#004241] text-white rounded-lg font-bold text-xs shadow-xs flex items-center gap-1.5"
             >
               <Save size={14} />
               <span>حفظ وتحديث بيانات الحالة</span>

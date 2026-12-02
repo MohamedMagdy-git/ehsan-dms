@@ -42,7 +42,7 @@ const NEED_CATEGORIES = [
 ];
 
 const UNIFIED_INPUT_CLASS =
-  'w-full h-10 px-3 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:border-[var(--brand-primary)] focus:ring-2 focus:ring-[var(--brand-primary)] focus:outline-hidden transition-colors';
+  'w-full h-10 px-3 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#005756] focus:ring-2 focus:ring-[#005756]/15 focus:outline-hidden transition-colors';
 
 export function NewCaseModal({ isOpen, onClose }: NewCaseModalProps) {
   const { user } = useAuth();
@@ -328,7 +328,7 @@ export function NewCaseModal({ isOpen, onClose }: NewCaseModalProps) {
                 <label className="font-semibold text-slate-700 block">
                   رقم الموبايل للتواصل <span className="text-rose-600">*</span>
                 </label>
-                <div className="flex items-center h-10 bg-white border border-slate-200 rounded-xl overflow-hidden focus-within:border-[var(--brand-primary)] focus-within:ring-2 focus-within:ring-[var(--brand-primary)] transition-colors">
+                <div className="flex items-center h-10 bg-white border border-slate-200 rounded-xl overflow-hidden focus-within:border-[#005756] focus-within:ring-2 focus-within:ring-[#005756]/15 transition-colors">
                   <span className="h-full px-3 flex items-center justify-center text-slate-400 border-l border-slate-100 bg-slate-50/50 shrink-0">
                     <Phone size={14} />
                   </span>
@@ -508,7 +508,7 @@ export function NewCaseModal({ isOpen, onClose }: NewCaseModalProps) {
                   onClick={() => setPayoutMethod('cash_researcher')}
                   className={`min-h-[40px] px-3 py-2 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                     payoutMethod === 'cash_researcher'
-                      ? 'bg-[var(--brand-primary)] border-[var(--brand-primary)] text-white'
+                      ? 'bg-[#005756] border-[#005756] text-white'
                       : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                   }`}
                 >
@@ -521,7 +521,7 @@ export function NewCaseModal({ isOpen, onClose }: NewCaseModalProps) {
                   onClick={() => setPayoutMethod('e_wallet')}
                   className={`min-h-[40px] px-3 py-2 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                     payoutMethod === 'e_wallet'
-                      ? 'bg-[var(--brand-primary)] border-[var(--brand-primary)] text-white'
+                      ? 'bg-[#005756] border-[#005756] text-white'
                       : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
                   }`}
                 >
@@ -541,13 +541,13 @@ export function NewCaseModal({ isOpen, onClose }: NewCaseModalProps) {
                         <button
                           type="button"
                           onClick={() => setWalletNumber(normalizeWalletDigits(phone))}
-                          className="text-[11px] font-semibold text-[var(--brand-primary)] hover:underline cursor-pointer"
+                          className="text-[11px] font-semibold text-[#005756] hover:underline cursor-pointer"
                         >
                           استخدام نفس رقم الموبايل
                         </button>
                       )}
                   </div>
-                  <div className="flex items-center h-10 bg-white border border-slate-200 rounded-xl overflow-hidden focus-within:border-[var(--brand-primary)] focus-within:ring-2 focus-within:ring-[var(--brand-primary)] transition-colors">
+                  <div className="flex items-center h-10 bg-white border border-slate-200 rounded-xl overflow-hidden focus-within:border-[#005756] focus-within:ring-2 focus-within:ring-[#005756]/15 transition-colors">
                     <span className="h-full px-3 flex items-center justify-center text-slate-400 border-l border-slate-100 bg-slate-50/50 shrink-0">
                       <Smartphone size={14} />
                     </span>
@@ -573,7 +573,7 @@ export function NewCaseModal({ isOpen, onClose }: NewCaseModalProps) {
                 placeholder="ملخص الحالة، سبب الطلب، أو أي أوراق شفتها مبدئياً..."
                 value={intakeNotes}
                 onChange={(e) => setIntakeNotes(e.target.value)}
-                className="w-full p-3 border border-slate-200 rounded-xl text-xs bg-white text-slate-900 placeholder:text-slate-400 focus:border-[var(--brand-primary)] focus:ring-2 focus:ring-[var(--brand-primary)] focus:outline-hidden transition-colors"
+                className="w-full p-3 border border-slate-200 rounded-xl text-xs bg-white text-slate-900 placeholder:text-slate-400 focus:border-[#005756] focus:ring-2 focus:ring-[#005756]/15 focus:outline-hidden transition-colors"
               />
             </div>
           </div>
@@ -589,7 +589,7 @@ export function NewCaseModal({ isOpen, onClose }: NewCaseModalProps) {
             </button>
             <button
               type="submit"
-              className="h-10 px-5 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white font-bold rounded-xl transition-all shadow-xs flex items-center gap-2 cursor-pointer text-xs"
+              className="h-10 px-5 bg-[#005756] hover:bg-[#004241] text-white font-bold rounded-xl transition-all shadow-xs flex items-center gap-2 cursor-pointer text-xs"
             >
               <CheckCircle2 size={15} />
               <span>حفظ وإضافة لقائمة الانتظار</span>

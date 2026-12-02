@@ -33,7 +33,7 @@ function CircularProgressGauge({
   percentage,
   size = 48,
   strokeWidth = 4,
-  colorClass = 'text-[var(--brand-primary)]',
+  colorClass = 'text-[#005756]',
 }: {
   percentage: number;
   size?: number;
@@ -312,7 +312,7 @@ export function CaseReviewApprovalView() {
           <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
             <div
               style={{ width: `${attachmentCompletionRate}%` }}
-              className="h-full rounded-full bg-[var(--brand-primary)] transition-all duration-300"
+              className="h-full rounded-full bg-[#005756] transition-all duration-300"
             />
           </div>
         </div>
@@ -332,7 +332,7 @@ export function CaseReviewApprovalView() {
             <div
               style={{ width: `${overallSurveyCompleteness.percentage}%` }}
               className={`h-full rounded-full transition-all duration-300 ${
-                overallSurveyCompleteness.percentage === 100 ? 'bg-[var(--brand-primary)]' : 'bg-slate-500'
+                overallSurveyCompleteness.percentage === 100 ? 'bg-[#005756]' : 'bg-slate-500'
               }`}
             />
           </div>
@@ -349,7 +349,7 @@ export function CaseReviewApprovalView() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="ابحث بالاسم، الكود، أو الباحث..."
-              className="w-full h-10 pr-9 pl-3 py-2 text-xs font-medium bg-slate-50/70 border border-slate-200 rounded-lg text-slate-800 placeholder:text-slate-400 focus:border-[var(--brand-primary)] focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[var(--brand-primary)] transition"
+              className="w-full h-10 pr-9 pl-3 py-2 text-xs font-medium bg-slate-50/70 border border-slate-200 rounded-lg text-slate-800 placeholder:text-slate-400 focus:border-[#005756] focus:bg-white focus:outline-hidden focus:ring-1 focus:ring-[#005756] transition"
             />
           </div>
 
@@ -387,7 +387,7 @@ export function CaseReviewApprovalView() {
               onClick={() => setViewMode('table')}
               className={`px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                 viewMode === 'table'
-                  ? 'bg-white text-[var(--brand-primary)] shadow-2xs'
+                  ? 'bg-white text-[#005756] shadow-2xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
               title="عرض الجدول"
@@ -400,7 +400,7 @@ export function CaseReviewApprovalView() {
               onClick={() => setViewMode('cards')}
               className={`px-3 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                 viewMode === 'cards'
-                  ? 'bg-white text-[var(--brand-primary)] shadow-2xs'
+                  ? 'bg-white text-[#005756] shadow-2xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
               title="عرض الكروت"
@@ -461,7 +461,7 @@ export function CaseReviewApprovalView() {
                           {isFullyReady && (
                             <>
                               <span className="text-slate-300" aria-hidden="true">·</span>
-                              <span className="text-[var(--brand-primary)] font-semibold">جاهزة للاعتماد</span>
+                              <span className="text-[#005756] font-semibold">جاهزة للاعتماد</span>
                             </>
                           )}
                         </div>
@@ -474,7 +474,7 @@ export function CaseReviewApprovalView() {
                                 setAuditCase(c);
                                 setAuditInitialAction('none');
                               }}
-                              className="text-base sm:text-lg font-bold text-slate-900 hover:text-[var(--brand-primary)] transition-colors cursor-pointer"
+                              className="text-base sm:text-lg font-bold text-slate-900 hover:text-[#005756] transition-colors cursor-pointer"
                             >
                               {c.primaryName || c.fullName}
                             </h3>
@@ -549,7 +549,7 @@ export function CaseReviewApprovalView() {
                               percentage={surveyComp.percentage}
                               size={44}
                               strokeWidth={4}
-                              colorClass={surveyComp.percentage === 100 ? 'text-[var(--brand-primary)]' : 'text-slate-500'}
+                              colorClass={surveyComp.percentage === 100 ? 'text-[#005756]' : 'text-slate-500'}
                             />
                             <div className="space-y-0.5">
                               <span className="text-[11px] font-medium text-slate-500 block">
@@ -580,7 +580,7 @@ export function CaseReviewApprovalView() {
                               <div
                                 style={{ width: `${Math.min(100, (attCount / 4) * 100)}%` }}
                                 className={`h-full rounded-full transition-all duration-500 ${
-                                  isAttComplete ? 'bg-[var(--brand-primary)]' : 'bg-slate-500'
+                                  isAttComplete ? 'bg-[#005756]' : 'bg-slate-500'
                                 }`}
                               />
                             </div>
@@ -602,7 +602,7 @@ export function CaseReviewApprovalView() {
                               setAuditCase(c);
                               setAuditInitialAction('approve');
                             }}
-                            className="flex-1 xl:flex-initial min-h-[42px] py-2.5 px-4 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white rounded-lg font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                            className="flex-1 xl:flex-initial min-h-[42px] py-2.5 px-4 bg-[#005756] hover:bg-[#004241] text-white rounded-lg font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                           >
                             <CheckCircle2 size={15} />
                             <span>اعتماد الحالة</span>
@@ -629,7 +629,7 @@ export function CaseReviewApprovalView() {
                               setAuditCase(c);
                               setAuditInitialAction('none');
                             }}
-                            className="flex-1 xl:flex-initial min-h-[42px] py-2.5 px-4 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white rounded-lg font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                            className="flex-1 xl:flex-initial min-h-[42px] py-2.5 px-4 bg-[#005756] hover:bg-[#004241] text-white rounded-lg font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                           >
                             <Eye size={15} />
                             <span>فحص واعتماد</span>
@@ -803,7 +803,7 @@ export function CaseReviewApprovalView() {
                                       setAuditCase(c);
                                       setAuditInitialAction('approve');
                                     }}
-                                    className="px-3 py-1.5 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white rounded-lg font-semibold text-xs flex items-center gap-1 transition-colors cursor-pointer"
+                                    className="px-3 py-1.5 bg-[#005756] hover:bg-[#004241] text-white rounded-lg font-semibold text-xs flex items-center gap-1 transition-colors cursor-pointer"
                                     title="اعتماد الحالة"
                                   >
                                     <CheckCircle2 size={13} />
@@ -830,7 +830,7 @@ export function CaseReviewApprovalView() {
                                       setAuditCase(c);
                                       setAuditInitialAction('none');
                                     }}
-                                    className="px-3 py-1.5 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white rounded-lg font-semibold text-xs flex items-center gap-1 transition-colors cursor-pointer"
+                                    className="px-3 py-1.5 bg-[#005756] hover:bg-[#004241] text-white rounded-lg font-semibold text-xs flex items-center gap-1 transition-colors cursor-pointer"
                                     title="فحص واعتماد"
                                   >
                                     <Eye size={12} />

@@ -249,7 +249,7 @@ export function ResearcherVoicePlayer({
     <div
       className={`w-full max-w-full min-w-0 overflow-hidden rounded-2xl p-3 border transition-colors shadow-none flex flex-wrap md:flex-nowrap items-center justify-between gap-x-2.5 sm:gap-x-3 gap-y-2.5 text-right ${
         isPlaying
-          ? 'bg-[var(--brand-tint)] border-[var(--brand-tint-border)]'
+          ? 'bg-[#005756]/[0.025] border-[#005756]/25'
           : 'bg-slate-50/90 border-slate-200/80'
       } ${className}`}
       dir="rtl"
@@ -283,7 +283,7 @@ export function ResearcherVoicePlayer({
         <button
           type="button"
           onClick={togglePlay}
-          className="w-9 h-9 rounded-full bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+          className="w-9 h-9 rounded-full bg-[#005756] hover:bg-[#004241] text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer"
           title={isPlaying ? 'إيقاف مؤقت' : 'تشغيل التسجيل الصوتي'}
           aria-label={isPlaying ? 'إيقاف مؤقت للتسجيل الصوتي' : 'تشغيل التسجيل الصوتي'}
         >
@@ -292,7 +292,7 @@ export function ResearcherVoicePlayer({
 
         <div className="min-w-0 max-w-[125px] sm:max-w-[200px] leading-snug">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-800 truncate">
-            <Mic size={12} className="text-[var(--brand-primary)] shrink-0" aria-hidden="true" />
+            <Mic size={12} className="text-[#005756] shrink-0" aria-hidden="true" />
             <span className="truncate">تسجيل الباحث الصوتي</span>
             {formattedResearcher && (
               <>
@@ -347,7 +347,7 @@ export function ResearcherVoicePlayer({
                   style={{ height: `${heightPct}%` }}
                   className={`w-full max-w-[3px] min-w-[1.5px] shrink rounded-full transition-colors duration-150 ${
                     isPlayed
-                      ? 'bg-[var(--brand-primary)]'
+                      ? 'bg-[#005756]'
                       : 'bg-slate-300/90 group-hover:bg-slate-400/80'
                   }`}
                 />
@@ -372,8 +372,8 @@ export function ResearcherVoicePlayer({
               aria-label={`سرعة التشغيل الحالية ${playbackRate}x — اضغط للتغيير`}
               className={`h-7 px-2.5 rounded-lg border text-[11px] font-bold tabular-nums transition-colors cursor-pointer shrink-0 ${
                 playbackRate > 1
-                  ? 'bg-[var(--brand-primary)] text-white border-[var(--brand-primary)]'
-                  : 'bg-white hover:bg-slate-100 text-slate-700 hover:text-[var(--brand-primary)] border-slate-200/80'
+                  ? 'bg-[#005756] text-white border-[#005756]'
+                  : 'bg-white hover:bg-slate-100 text-slate-700 hover:text-[#005756] border-slate-200/80'
               }`}
             >
               {playbackRate}x
@@ -384,7 +384,7 @@ export function ResearcherVoicePlayer({
             <button
               type="button"
               onClick={onReRecord}
-              className="h-7 px-2 text-[11px] rounded-lg bg-white border border-slate-200/80 text-[var(--brand-primary)] hover:bg-slate-100 font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+              className="h-7 px-2 text-[11px] rounded-lg bg-white border border-slate-200/80 text-[#005756] hover:bg-slate-100 font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
               title="إعادة التسجيل"
             >
               <Mic size={12} className="shrink-0" />

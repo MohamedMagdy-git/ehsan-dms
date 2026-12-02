@@ -53,7 +53,7 @@ export function CaseSurveyQAList({
               {missingCount} غير مجاب
             </span>
           ) : (
-            <span className="text-[var(--brand-primary)] font-semibold">كل الأسئلة الإلزامية مجابة</span>
+            <span className="text-[#005756] font-semibold">كل الأسئلة الإلزامية مجابة</span>
           )}
         </div>
 
@@ -110,7 +110,7 @@ export function CaseSurveyQAList({
       {/* Empty state when filtering missing on a 100% complete survey */}
       {groupedSections.length === 0 ? (
         <div className="py-10 px-4 text-center border border-slate-200/80 rounded-xl bg-white space-y-2">
-          <CheckCircle2 size={28} className="text-[var(--brand-primary)] mx-auto" />
+          <CheckCircle2 size={28} className="text-[#005756] mx-auto" />
           <p className="text-xs font-bold text-slate-800">
             كل الأسئلة الإلزامية مجابة بالكامل
           </p>

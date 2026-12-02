@@ -4,7 +4,7 @@ import { ServiceWorkerRegister } from '@/components/common/service-worker-regist
 import { ToastProvider } from '@/context/toast-context';
 
 export const viewport: Viewport = {
-  themeColor: '#172532',
+  themeColor: '#005756',
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
@@ -41,7 +41,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="ar" dir="rtl" className="h-full overflow-x-hidden" suppressHydrationWarning>
-      <body className="h-full bg-[var(--app-canvas)] text-slate-900 antialiased selection:bg-[var(--brand-primary)] selection:text-white overflow-x-hidden w-full" suppressHydrationWarning>
+      <body className="h-full bg-slate-50 text-slate-900 antialiased selection:bg-teal-700 selection:text-white overflow-x-hidden w-full" suppressHydrationWarning>
         <ToastProvider>
           <ServiceWorkerRegister />
           {children}

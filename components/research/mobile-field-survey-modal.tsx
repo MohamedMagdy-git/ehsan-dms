@@ -1401,7 +1401,7 @@ export function MobileFieldSurveyModal() {
             <button
               type="button"
               onClick={handleGoToCasesNow}
-              className="w-full py-3.5 px-6 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white font-bold text-sm rounded-xl transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 cursor-pointer active:scale-98"
+              className="w-full py-3.5 px-6 bg-[#005756] hover:bg-[#004241] text-white font-bold text-sm rounded-xl transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 cursor-pointer active:scale-98"
             >
               <Users size={18} />
               <span>الذهاب إلى إدارة الحالات الآن</span>
@@ -1435,7 +1435,7 @@ export function MobileFieldSurveyModal() {
           </h2>
           <div className="flex items-center gap-2 mt-0.5 text-[11px] text-slate-500">
             <span className="inline-flex items-center gap-1.5">
-              <span className={`h-2 w-2 rounded-full ${isOnline ? 'bg-[var(--brand-primary)]' : 'bg-slate-400'}`} />
+              <span className={`h-2 w-2 rounded-full ${isOnline ? 'bg-[#005756]' : 'bg-slate-400'}`} />
               <span>{isOnline ? 'متصل · مزامنة مباشرة' : 'حفظ محلي (أوفلاين)'}</span>
             </span>
             {lastSavedTimestamp && (
@@ -1451,7 +1451,7 @@ export function MobileFieldSurveyModal() {
         <div className="flex items-center gap-2.5 shrink-0">
           <div className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1">
             <span className="text-[10px] text-slate-500 font-medium">خطوة</span>
-            <span className="tabular-nums text-xs text-[var(--brand-primary)]">{currentStep}/4</span>
+            <span className="tabular-nums text-xs text-[#005756]">{currentStep}/4</span>
           </div>
 
           <button
@@ -1470,7 +1470,7 @@ export function MobileFieldSurveyModal() {
       <div className="bg-white border-b border-slate-200 shrink-0">
         <div className="w-full bg-slate-100 h-1 overflow-hidden">
           <div
-            className="bg-[var(--brand-primary)] h-full transition-all duration-300"
+            className="bg-[#005756] h-full transition-all duration-300"
             style={{ width: `${(currentStep / 4) * 100}%` }}
           />
         </div>
@@ -1494,7 +1494,7 @@ export function MobileFieldSurveyModal() {
                 }}
                 className={`flex flex-col items-center gap-1 transition-all duration-150 ease-out active:scale-[0.96] cursor-pointer min-h-[44px] justify-center px-2 ${
                   isActive
-                    ? 'text-[var(--brand-primary)] font-bold'
+                    ? 'text-[#005756] font-bold'
                     : isDone
                     ? 'text-slate-700 font-medium'
                     : 'text-slate-400'
@@ -1503,9 +1503,9 @@ export function MobileFieldSurveyModal() {
                 <div
                   className={`w-8 h-8 rounded-full flex items-center justify-center text-xs transition-colors ${
                     isActive
-                      ? 'bg-[var(--brand-primary)] text-white'
+                      ? 'bg-[#005756] text-white'
                       : isDone
-                      ? 'bg-[var(--brand-tint)] text-[var(--brand-primary)] border border-teal-200'
+                      ? 'bg-teal-50 text-[#005756] border border-teal-200'
                       : 'bg-slate-100 text-slate-400'
                   }`}
                 >
@@ -1623,7 +1623,7 @@ export function MobileFieldSurveyModal() {
                     onClick={() => handleModeChange('update_existing')}
                     className={`py-3 px-4 rounded-xl text-xs font-bold border transition-all duration-200 active:scale-[0.96] hover:-translate-y-0.5 flex items-center justify-center gap-2 cursor-pointer ${
                       surveyMode === 'update_existing'
-                        ? 'bg-[var(--brand-primary)] text-white border-[var(--brand-primary)] shadow-sm ring-2 ring-emerald-500/30'
+                        ? 'bg-[#005756] text-white border-[#005756] shadow-sm ring-2 ring-emerald-500/30'
                         : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 hover:border-slate-300'
                     }`}
                   >
@@ -1635,7 +1635,7 @@ export function MobileFieldSurveyModal() {
                     onClick={() => handleModeChange('new_case')}
                     className={`py-3 px-4 rounded-xl text-xs font-bold border transition-all duration-200 active:scale-[0.96] hover:-translate-y-0.5 flex items-center justify-center gap-2 cursor-pointer ${
                       surveyMode === 'new_case'
-                        ? 'bg-[var(--brand-primary)] text-white border-[var(--brand-primary)] shadow-sm ring-2 ring-emerald-500/30'
+                        ? 'bg-[#005756] text-white border-[#005756] shadow-sm ring-2 ring-emerald-500/30'
                         : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 hover:border-slate-300'
                     }`}
                   >
@@ -2073,7 +2073,7 @@ export function MobileFieldSurveyModal() {
                             </div>
                           ) : (
                             <div className="flex items-center justify-between w-full">
-                              <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-teal-200 bg-[var(--brand-tint)] hover:bg-teal-100/80 text-[var(--brand-primary)] text-xs font-bold transition-all active:scale-98 shadow-2xs">
+                              <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-teal-200 bg-teal-50/70 hover:bg-teal-100/80 text-[#005756] text-xs font-bold transition-all active:scale-98 shadow-2xs">
                                 <input
                                   type="file"
                                   accept="image/*"
@@ -2114,7 +2114,7 @@ export function MobileFieldSurveyModal() {
                       onClick={() => setHousingCondition(h.val as any)}
                       className={`p-2.5 rounded-xl border text-center text-xs font-bold transition-all cursor-pointer ${
                         housingCondition === h.val
-                          ? 'bg-[var(--brand-primary)] text-white border-[var(--brand-primary)] shadow-xs'
+                          ? 'bg-[#005756] text-white border-[#005756] shadow-xs'
                           : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
                       }`}
                     >
@@ -2194,7 +2194,7 @@ export function MobileFieldSurveyModal() {
                     </div>
                   ) : (
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1">
-                      <label className="cursor-pointer inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-teal-300 bg-white hover:bg-[var(--brand-tint)] text-[var(--brand-primary)] text-xs font-bold transition-all shadow-2xs active:scale-98">
+                      <label className="cursor-pointer inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-teal-300 bg-white hover:bg-teal-50/70 text-[#005756] text-xs font-bold transition-all shadow-2xs active:scale-98">
                         <input
                           type="file"
                           accept="image/*"
@@ -2429,7 +2429,7 @@ export function MobileFieldSurveyModal() {
                 <div className="p-3.5 bg-white border border-slate-200 text-slate-800 rounded-xl flex items-center justify-between">
                   <div>
                     <span className="text-[11px] text-slate-500 block">العجز الشهري الصافي المحتسب:</span>
-                    <strong className="text-base tabular-nums text-[var(--brand-primary)]" suppressHydrationWarning>
+                    <strong className="text-base tabular-nums text-[#005756]" suppressHydrationWarning>
                       {netFinancialGap.toLocaleString('en-US')} ج.م / شهرياً
                     </strong>
                   </div>
@@ -2471,7 +2471,7 @@ export function MobileFieldSurveyModal() {
                     >
                       <div className="flex items-center justify-between pb-1.5 border-b border-slate-100">
                         <div className="flex items-center gap-2">
-                          <span className="w-5 h-5 rounded-full bg-teal-100 text-[var(--brand-primary)] text-[11px] font-bold flex items-center justify-center">
+                          <span className="w-5 h-5 rounded-full bg-teal-100 text-[#005756] text-[11px] font-bold flex items-center justify-center">
                             {idx + 1}
                           </span>
                           <span className="text-xs font-bold text-slate-800">
@@ -2642,7 +2642,7 @@ export function MobileFieldSurveyModal() {
                       onClick={() => setPriorityScoreLevel(p.lvl as any)}
                       className={`py-2 px-1 rounded-lg text-center font-bold text-[11px] transition-colors ${
                         priorityScoreLevel === p.lvl
-                          ? 'bg-[var(--brand-primary)] text-white shadow-xs'
+                          ? 'bg-[#005756] text-white shadow-xs'
                           : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
                       }`}
                     >
@@ -2663,12 +2663,12 @@ export function MobileFieldSurveyModal() {
               <div className="p-4 bg-slate-50 border border-slate-200 text-slate-800 rounded-2xl space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <div className={`w-2.5 h-2.5 rounded-full ${isRecording ? 'bg-rose-600 animate-ping' : 'bg-[var(--brand-primary)]'}`} />
+                    <div className={`w-2.5 h-2.5 rounded-full ${isRecording ? 'bg-rose-600 animate-ping' : 'bg-[#005756]'}`} />
                     <span className="font-bold text-xs text-slate-800">التسجيل الصوتي الشفهي للباحث</span>
                   </div>
 
                   {sttSupported && (
-                    <span className="text-[11px] text-[var(--brand-primary)] font-medium flex items-center gap-1">
+                    <span className="text-[11px] text-[#005756] font-medium flex items-center gap-1">
                       <span>تحدث بالصوت</span>
                     </span>
                   )}
@@ -2691,7 +2691,7 @@ export function MobileFieldSurveyModal() {
                     <button
                       type="button"
                       onClick={startRecording}
-                      className="px-4 py-2 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white font-bold rounded-xl flex items-center gap-2 text-xs transition-colors cursor-pointer"
+                      className="px-4 py-2 bg-[#005756] hover:bg-[#004342] text-white font-bold rounded-xl flex items-center gap-2 text-xs transition-colors cursor-pointer"
                     >
                       <Mic size={15} />
                       <span>{recordedAudioUrl ? 'إعادة تسجيل ملاحظة صوتية' : 'بدء التسجيل الصوتي'}</span>
@@ -2708,7 +2708,7 @@ export function MobileFieldSurveyModal() {
                   )}
 
                   {isTranscribing && (
-                    <span className="text-[11px] text-[var(--brand-primary)] font-medium flex items-center gap-1 animate-pulse">
+                    <span className="text-[11px] text-[#005756] font-medium flex items-center gap-1 animate-pulse">
                       <span>جاري الاستماع والتفريغ للنص...</span>
                     </span>
                   )}
@@ -2718,7 +2718,7 @@ export function MobileFieldSurveyModal() {
                 {recordedAudioUrl && !isRecording && (
                   <div className="p-3 bg-white rounded-xl border border-slate-200 space-y-2 pt-2">
                     <div className="flex items-center justify-between text-[11px]">
-                      <span className="flex items-center gap-1 text-[var(--brand-primary)] font-bold">
+                      <span className="flex items-center gap-1 text-[#005756] font-bold">
                         <CheckCircle2 size={13} />
                         <span>تم حفظ التسجيل الصوتي ({recordingSeconds} ث)</span>
                       </span>
@@ -2832,7 +2832,7 @@ export function MobileFieldSurveyModal() {
                 stopFieldDictation();
                 setCurrentStep((prev) => (prev + 1) as any);
               }}
-              className="px-6 py-2.5 min-h-[46px] bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white font-bold rounded-xl transition-all duration-150 ease-out active:scale-[0.96] hover:-translate-y-0.5 flex items-center gap-1.5 text-xs shadow-md cursor-pointer"
+              className="px-6 py-2.5 min-h-[46px] bg-[#005756] hover:bg-[#004241] text-white font-bold rounded-xl transition-all duration-150 ease-out active:scale-[0.96] hover:-translate-y-0.5 flex items-center gap-1.5 text-xs shadow-md cursor-pointer"
             >
               <span>التالي ({currentStep + 1}/4)</span>
               <ArrowLeft size={16} />
@@ -2950,7 +2950,7 @@ export function MobileFieldSurveyModal() {
               <button
                 type="button"
                 onClick={() => setShowExitConfirmModal(false)}
-                className="px-5 py-2 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-xs font-bold rounded-xl transition-colors cursor-pointer"
+                className="px-5 py-2 bg-[#005756] hover:bg-[#004241] text-white text-xs font-bold rounded-xl transition-colors cursor-pointer"
               >
                 متابعة الاستكمال
               </button>

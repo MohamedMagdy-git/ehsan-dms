@@ -107,15 +107,15 @@ export function formatDeliveryTimestamp(isoOrText: string): string {
 const SEED_RECEIPT_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="520" viewBox="0 0 720 520">
   <rect width="720" height="520" fill="#f8fafc"/>
   <rect x="44" y="28" width="632" height="464" rx="20" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
-  <rect x="44" y="28" width="632" height="84" rx="20" fill="#172532"/>
-  <rect x="44" y="92" width="632" height="20" fill="#172532"/>
+  <rect x="44" y="28" width="632" height="84" rx="20" fill="#005756"/>
+  <rect x="44" y="92" width="632" height="20" fill="#005756"/>
   <text x="360" y="68" text-anchor="middle" font-family="sans-serif" font-size="22" font-weight="bold" fill="#ffffff">إيصال تحويل محفظة إلكترونية معتمد</text>
-  <text x="360" y="96" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#BDE3E5">منظومة إحسان — توثيق صرف المساعدات الشهرية</text>
+  <text x="360" y="96" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#ccfbf1">منظومة إحسان — توثيق صرف المساعدات الشهرية</text>
 
-  <circle cx="360" cy="154" r="24" fill="#EAF7F7" stroke="#02757E" stroke-width="2"/>
-  <path d="M350 154 l7 7 l14 -14" fill="none" stroke="#02757E" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="360" cy="154" r="24" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+  <path d="M350 154 l7 7 l14 -14" fill="none" stroke="#16a34a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
   <text x="360" y="202" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="bold" fill="#0f172a">تم التحويل والاستلام بنجاح</text>
-  <text x="360" y="234" text-anchor="middle" font-family="monospace" font-size="28" font-weight="bold" fill="#02757E">4,000 EGP</text>
+  <text x="360" y="234" text-anchor="middle" font-family="monospace" font-size="28" font-weight="bold" fill="#005756">4,000 EGP</text>
 
   <line x1="88" y1="258" x2="632" y2="258" stroke="#e2e8f0" stroke-width="1.5" stroke-dasharray="6,6"/>
 
@@ -132,7 +132,7 @@ const SEED_RECEIPT_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="720" he
   <text x="104" y="408" text-anchor="start" font-family="monospace" font-size="15" font-weight="bold" fill="#334155">TXN-20261016-88412</text>
 
   <text x="616" y="446" text-anchor="end" font-family="sans-serif" font-size="15" fill="#64748b">الباحث الميداني المنفّذ:</text>
-  <text x="104" y="446" text-anchor="start" font-family="sans-serif" font-size="15" font-weight="bold" fill="#02757E">د. طارق المنشاوي</text>
+  <text x="104" y="446" text-anchor="start" font-family="sans-serif" font-size="15" font-weight="bold" fill="#005756">د. طارق المنشاوي</text>
 </svg>`;
 
 export const SEED_DELIVERY_PROOF_DATA_URL = `data:image/svg+xml;utf8,${encodeURIComponent(

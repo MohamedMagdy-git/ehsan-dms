@@ -212,7 +212,7 @@ export function ReportsView() {
               type="button"
               onClick={() => setIsQuickPrintModalOpen(true)}
               disabled={activeQuickItems.length === 0}
-              className="w-full sm:w-auto min-h-[44px] sm:min-h-0 sm:h-10 inline-flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none text-white text-xs font-bold rounded-xl shadow-xs shadow-teal-950/15 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="w-full sm:w-auto min-h-[44px] sm:min-h-0 sm:h-10 inline-flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 bg-[#005756] hover:bg-[#004241] active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none text-white text-xs font-bold rounded-xl shadow-xs shadow-teal-950/15 transition-colors cursor-pointer whitespace-nowrap shrink-0"
               title="طباعة كشف الصرف الميداني للباحث"
             >
               <Printer size={15} className="shrink-0" />
@@ -253,7 +253,7 @@ export function ReportsView() {
             {/* Batch Selector */}
             <div className="space-y-1">
               <label className="text-xs font-medium text-slate-500 mb-1 flex items-center gap-1.5 truncate">
-                <Calendar size={13} className="text-[var(--brand-primary)] shrink-0" />
+                <Calendar size={13} className="text-[#005756] shrink-0" />
                 <span className="truncate">الدفعة المعتمدة:</span>
               </label>
               <CustomSelect
@@ -279,7 +279,7 @@ export function ReportsView() {
             {/* Researcher Selector */}
             <div className="space-y-1">
               <label className="text-xs font-medium text-slate-500 mb-1 flex items-center gap-1.5 truncate">
-                <User size={13} className="text-[var(--brand-primary)] shrink-0" />
+                <User size={13} className="text-[#005756] shrink-0" />
                 <span className="truncate">الباحث المسؤول:</span>
               </label>
               <CustomSelect
@@ -410,15 +410,15 @@ export function ReportsView() {
                                   proof,
                                 })
                               }
-                              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap bg-[var(--brand-tint)] hover:bg-teal-100/70 text-[var(--brand-primary)] transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap bg-teal-50 hover:bg-teal-100/70 text-[#005756] transition-colors cursor-pointer"
                               title="اضغط لمعاينة صورة وتفاصيل إثبات التسليم"
                             >
-                              <FileCheck2 className="w-3.5 h-3.5 text-[var(--brand-primary)] shrink-0" />
+                              <FileCheck2 className="w-3.5 h-3.5 text-[#005756] shrink-0" />
                               <span>موثق بإثبات</span>
                             </button>
                           ) : isDelivered ? (
-                            <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap bg-[var(--brand-tint)] text-[var(--brand-primary)]">
-                              <CheckCircle2 className="w-3.5 h-3.5 text-[var(--brand-primary)] shrink-0" />
+                            <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap bg-teal-50 text-[#005756]">
+                              <CheckCircle2 className="w-3.5 h-3.5 text-[#005756] shrink-0" />
                               <span>تم التسليم</span>
                             </span>
                           ) : (
@@ -442,7 +442,7 @@ export function ReportsView() {
                               }));
                             }}
                             placeholder="ملاحظة تسليم اختيارية للباحث..."
-                            className="w-full h-10 px-3 py-2 bg-slate-50/70 hover:bg-white focus:bg-white border border-slate-200 focus:border-[var(--brand-primary)] rounded-xl text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-1 focus:ring-[var(--brand-primary)] transition"
+                            className="w-full h-10 px-3 py-2 bg-slate-50/70 hover:bg-white focus:bg-white border border-slate-200 focus:border-[#005756] rounded-xl text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-1 focus:ring-[#005756] transition"
                           />
                         </td>
                       </tr>
@@ -515,15 +515,15 @@ export function ReportsView() {
                                 proof,
                               })
                             }
-                            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap bg-[var(--brand-tint)] hover:bg-teal-100/70 text-[var(--brand-primary)] transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap bg-teal-50 hover:bg-teal-100/70 text-[#005756] transition-colors cursor-pointer"
                             title="اضغط لمعاينة صورة وتفاصيل إثبات التسليم"
                           >
-                            <FileCheck2 className="w-3.5 h-3.5 text-[var(--brand-primary)] shrink-0" />
+                            <FileCheck2 className="w-3.5 h-3.5 text-[#005756] shrink-0" />
                             <span>موثق بإثبات</span>
                           </button>
                         ) : isDelivered ? (
-                          <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap bg-[var(--brand-tint)] text-[var(--brand-primary)]">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-[var(--brand-primary)] shrink-0" />
+                          <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap bg-teal-50 text-[#005756]">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-[#005756] shrink-0" />
                             <span>تم التسليم</span>
                           </span>
                         ) : (
@@ -550,7 +550,7 @@ export function ReportsView() {
                           }));
                         }}
                         placeholder="ملاحظة تسليم اختيارية للباحث..."
-                        className="w-full h-9 px-2.5 py-1.5 bg-slate-50 hover:bg-white focus:bg-white border border-slate-200 rounded-lg text-xs sm:text-sm font-normal text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:border-[var(--brand-primary)] focus:ring-1 focus:ring-[var(--brand-primary)] transition"
+                        className="w-full h-9 px-2.5 py-1.5 bg-slate-50 hover:bg-white focus:bg-white border border-slate-200 rounded-lg text-xs sm:text-sm font-normal text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:border-[#005756] focus:ring-1 focus:ring-[#005756] transition"
                       />
                     </div>
                   </div>

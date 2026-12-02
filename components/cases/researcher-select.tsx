@@ -122,7 +122,7 @@ export function ResearcherSelect({
               labelClassName
             )}
           >
-            <UserCheck size={14} className="text-[var(--brand-primary)] shrink-0" />
+            <UserCheck size={14} className="text-[#005756] shrink-0" />
             <span>{label}</span>
             {required && <span className="text-rose-600">*</span>}
           </label>
@@ -135,7 +135,7 @@ export function ResearcherSelect({
                 setNewResearcherName('');
                 setInputError('');
               }}
-              className="text-xs font-semibold text-[var(--brand-primary)] hover:text-[var(--brand-primary-hover)] flex items-center gap-1 cursor-pointer transition-colors"
+              className="text-xs font-semibold text-[#005756] hover:text-[#004241] flex items-center gap-1 cursor-pointer transition-colors"
               title="إضافة باحث جديد للقائمة"
             >
               <Plus size={13} />
@@ -160,10 +160,10 @@ export function ResearcherSelect({
                 }}
                 onKeyDown={handleKeyDown}
                 placeholder="اكتب اسم الباحث الجديد (مثال: أ. أحمد صلاح)..."
-                className={`w-full h-10 px-3 py-2 text-sm font-medium bg-white border rounded-xl focus:ring-2 focus:ring-[var(--brand-primary)] focus:border-[var(--brand-primary)] focus:outline-hidden transition-all shadow-2xs ${
+                className={`w-full h-10 px-3 py-2 text-sm font-medium bg-white border rounded-xl focus:ring-2 focus:ring-[#005756]/20 focus:border-[#005756] focus:outline-hidden transition-all shadow-2xs ${
                   inputError
                     ? 'border-rose-300 focus:border-rose-500 focus:ring-rose-200'
-                    : 'border-slate-300 focus:border-[var(--brand-primary)]'
+                    : 'border-slate-300 focus:border-[#005756]'
                 }`}
               />
             </div>
@@ -171,7 +171,7 @@ export function ResearcherSelect({
             <button
               type="button"
               onClick={() => handleConfirmNew()}
-              className="h-10 px-3.5 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] active:bg-[var(--brand-primary-hover)] text-white rounded-xl text-xs font-bold transition-colors flex items-center gap-1 shadow-2xs shrink-0 cursor-pointer"
+              className="h-10 px-3.5 bg-[#005756] hover:bg-[#004241] active:bg-[#003534] text-white rounded-xl text-xs font-bold transition-colors flex items-center gap-1 shadow-2xs shrink-0 cursor-pointer"
               title="تأكيد إضافة الباحث"
             >
               <Check size={14} />

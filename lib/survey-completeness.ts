@@ -787,7 +787,7 @@ export function calculateFieldSurveyCompleteness(c: BeneficiaryCase): SurveyComp
       label: 'مكتملة',
       variant: 'complete',
       badgeClass: 'text-slate-700 font-semibold',
-      barClass: 'bg-[var(--brand-accent)]',
+      barClass: 'bg-[#005756]',
     };
   } else if (percentage >= 80) {
     statusBadge = {

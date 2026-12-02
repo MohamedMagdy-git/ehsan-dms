@@ -20,7 +20,6 @@ import { InfoTooltip } from '@/components/common/info-tooltip';
 import { RoleInspirationalCard } from '@/components/common/role-inspirational-card';
 import { MoneyDisplay } from '@/components/common/money-display';
 import { CASE_STATUS_META, normalizeCaseStatus } from '@/lib/case-status';
-import { DashboardAnalyticsCharts } from '@/components/dashboard/dashboard-analytics-charts';
 
 function describeDonutSector(
   cx: number,
@@ -1036,10 +1035,7 @@ export function DashboardView() {
         </div>
       </div>
 
-      {/* 5. Recharts Interactive Analytics: Monthly Spending Rates & Completed Cases */}
-      <DashboardAnalyticsCharts />
-
-      {/* 6. Interactive Visual Analytics Charts Grid (الرسوم البيانية التفاعلية) */}
+      {/* 5. Interactive Visual Analytics Charts Grid (الرسوم البيانية التفاعلية) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Chart 1: Monthly Deficit vs Approved Support (2 cols) */}
         <div className="lg:col-span-2 p-5 md:p-6 bg-white rounded-xl border border-slate-200/80 shadow-none space-y-4">

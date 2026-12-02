@@ -43,9 +43,9 @@ export const CASE_STATUS_META: Record<CanonicalCaseStatus, CaseStatusMeta> = {
     id: 'approved',
     label: 'معتمدة',
     description: 'حالة معتمدة رسمياً ومؤهلة للإدراج في كشوف الصرف والمساعدات.',
-    colorClassName: 'bg-[var(--brand-tint)] text-[var(--brand-primary)]',
+    colorClassName: 'bg-teal-50 text-[#005756]',
     badgeClassName:
-      'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[var(--brand-tint)] text-[var(--brand-primary)]',
+      'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-teal-50 text-[#005756]',
   },
   needs_update: {
     id: 'needs_update',

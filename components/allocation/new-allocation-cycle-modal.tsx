@@ -266,7 +266,7 @@ export function NewAllocationCycleModal({
                     onClick={() => handleCycleTypeSwitch('regular')}
                     className={`py-2.5 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer text-center ${
                       cycleType === 'regular'
-                        ? 'bg-white text-[var(--brand-primary)] shadow-xs border border-slate-200/80'
+                        ? 'bg-white text-[#005756] shadow-xs border border-slate-200/80'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
@@ -277,7 +277,7 @@ export function NewAllocationCycleModal({
                     onClick={() => handleCycleTypeSwitch('exceptional')}
                     className={`py-2.5 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer text-center ${
                       cycleType === 'exceptional'
-                        ? 'bg-white text-[var(--brand-primary)] shadow-xs border border-slate-200/80'
+                        ? 'bg-white text-[#005756] shadow-xs border border-slate-200/80'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
@@ -317,7 +317,7 @@ export function NewAllocationCycleModal({
                         ? 'مثال: كفالات شهر ديسمبر 2026'
                         : 'مثال: منحة دخول المدارس أو كسوة العيد'
                     }
-                    className="w-full h-10 px-3 bg-slate-50/60 focus:bg-white border border-slate-200/80 rounded-xl text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:border-[var(--brand-primary)] focus:ring-2 focus:ring-[var(--brand-primary)] transition-colors"
+                    className="w-full h-10 px-3 bg-slate-50/60 focus:bg-white border border-slate-200/80 rounded-xl text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:border-[#005756] focus:ring-2 focus:ring-[#005756]/15 transition-colors"
                   />
                 </div>
 
@@ -334,7 +334,7 @@ export function NewAllocationCycleModal({
                     type="date"
                     value={periodDate}
                     onChange={(e) => handleDateChange(e.target.value)}
-                    className="w-full h-10 px-3 bg-slate-50/60 focus:bg-white border border-slate-200/80 rounded-xl text-sm tabular-nums font-medium text-slate-900 focus:outline-hidden focus:border-[var(--brand-primary)] focus:ring-2 focus:ring-[var(--brand-primary)] transition-colors cursor-pointer"
+                    className="w-full h-10 px-3 bg-slate-50/60 focus:bg-white border border-slate-200/80 rounded-xl text-sm tabular-nums font-medium text-slate-900 focus:outline-hidden focus:border-[#005756] focus:ring-2 focus:ring-[#005756]/15 transition-colors cursor-pointer"
                   />
                 </div>
               </div>
@@ -354,7 +354,7 @@ export function NewAllocationCycleModal({
                       }}
                       className={`text-[11px] px-2.5 py-1 rounded-lg border transition-colors cursor-pointer ${
                         batchTitle === preset
-                          ? 'bg-[var(--brand-primary)] text-white border-[var(--brand-primary)]'
+                          ? 'bg-[#005756] text-white border-[#005756]'
                           : 'bg-white hover:bg-slate-50 text-slate-600 border-slate-200/80'
                       }`}
                     >
@@ -388,7 +388,7 @@ export function NewAllocationCycleModal({
                           onClick={() => setRegularBudget(p.val)}
                           className={`text-[11px] px-2.5 py-1 rounded-lg border transition-colors cursor-pointer ${
                             regularBudget === p.val
-                              ? 'bg-[var(--brand-primary)] text-white border-[var(--brand-primary)]'
+                              ? 'bg-[#005756] text-white border-[#005756]'
                               : 'bg-white hover:bg-slate-50 text-slate-600 border-slate-200/80'
                           }`}
                         >
@@ -415,7 +415,7 @@ export function NewAllocationCycleModal({
                           onClick={() => setCoverageMonths(opt.value)}
                           className={`h-10 px-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
                             coverageMonths === opt.value
-                              ? 'bg-[var(--brand-primary)] text-white border-[var(--brand-primary)]'
+                              ? 'bg-[#005756] text-white border-[#005756]'
                               : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200/80'
                           }`}
                         >
@@ -437,7 +437,7 @@ export function NewAllocationCycleModal({
                         onClick={() => setExceptionalMode('flat_per_case')}
                         className={`py-2 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                           exceptionalMode === 'flat_per_case'
-                            ? 'bg-white text-[var(--brand-primary)] shadow-xs border border-slate-200/80'
+                            ? 'bg-white text-[#005756] shadow-xs border border-slate-200/80'
                             : 'text-slate-600 hover:text-slate-900'
                         }`}
                       >
@@ -448,7 +448,7 @@ export function NewAllocationCycleModal({
                         onClick={() => setExceptionalMode('split_budget')}
                         className={`py-2 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                           exceptionalMode === 'split_budget'
-                            ? 'bg-white text-[var(--brand-primary)] shadow-xs border border-slate-200/80'
+                            ? 'bg-white text-[#005756] shadow-xs border border-slate-200/80'
                             : 'text-slate-600 hover:text-slate-900'
                         }`}
                       >
@@ -478,7 +478,7 @@ export function NewAllocationCycleModal({
                             onClick={() => setFlatAmountPerCase(amount)}
                             className={`text-[11px] px-2.5 py-1 rounded-lg border tabular-nums transition-colors cursor-pointer ${
                               flatAmountPerCase === amount
-                                ? 'bg-[var(--brand-primary)] text-white border-[var(--brand-primary)]'
+                                ? 'bg-[#005756] text-white border-[#005756]'
                                 : 'bg-white hover:bg-slate-50 text-slate-600 border-slate-200/80'
                             }`}
                           >
@@ -561,7 +561,7 @@ export function NewAllocationCycleModal({
                 </button>
                 <button
                   type="submit"
-                  className="px-5 h-10 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+                  className="px-5 h-10 bg-[#005756] hover:bg-[#004241] text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer"
                 >
                   فتح الدورة وتجهيز الكشف
                 </button>

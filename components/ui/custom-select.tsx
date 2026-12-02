@@ -258,15 +258,15 @@ export function CustomSelect({
                       option.disabled
                         ? 'text-slate-300 cursor-not-allowed'
                         : option.isAction
-                        ? 'text-[var(--brand-primary)] font-semibold hover:bg-[var(--brand-tint)] cursor-pointer'
+                        ? 'text-[#005756] font-semibold hover:bg-[#005756]/8 cursor-pointer'
                         : isSelected
-                        ? 'bg-[var(--brand-tint)] text-[var(--brand-primary)] font-medium cursor-pointer'
+                        ? 'bg-[#005756]/10 text-[#005756] font-medium cursor-pointer'
                         : 'text-slate-700 hover:bg-slate-50 font-normal cursor-pointer'
                     )}
                   >
                     <span className="truncate">{option.label}</span>
                     {isSelected && (
-                      <Check size={15} className="text-[var(--brand-primary)] shrink-0" />
+                      <Check size={15} className="text-[#005756] shrink-0" />
                     )}
                   </button>
                 </React.Fragment>
@@ -301,12 +301,12 @@ export function CustomSelect({
         disabled={disabled}
         onClick={handleToggle}
         className={cn(
-          'w-full flex items-center justify-between gap-2 bg-white border rounded-xl text-right transition-colors focus:outline-none focus:border-[var(--brand-primary)] focus:ring-2 focus:ring-[var(--brand-primary)]',
+          'w-full flex items-center justify-between gap-2 bg-white border rounded-xl text-right transition-colors focus:outline-none focus:border-[#005756] focus:ring-2 focus:ring-[#005756]/15',
           size === 'sm' ? 'h-9 px-3 text-xs' : 'min-h-[40px] px-3 py-2 text-xs sm:text-sm',
           disabled
             ? 'bg-slate-50 text-slate-400 border-slate-200/70 cursor-not-allowed'
             : isOpen
-            ? 'border-[var(--brand-primary)] ring-2 ring-[var(--brand-tint-border)] text-slate-900 cursor-pointer'
+            ? 'border-[#005756] ring-2 ring-[#005756]/15 text-slate-900 cursor-pointer'
             : 'border-slate-200 hover:border-slate-300 text-slate-900 cursor-pointer',
           triggerClassName
         )}
@@ -326,7 +326,7 @@ export function CustomSelect({
           size={size === 'sm' ? 14 : 16}
           className={cn(
             'shrink-0 transition-transform duration-200',
-            isOpen ? 'rotate-180 text-[var(--brand-primary)]' : 'text-slate-400'
+            isOpen ? 'rotate-180 text-[#005756]' : 'text-slate-400'
           )}
         />
       </button>
