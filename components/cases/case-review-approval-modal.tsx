@@ -195,7 +195,7 @@ export function CaseReviewApprovalModal({
             <button
               type="button"
               onClick={() => setPreviewDocument(null)}
-              className="w-full py-2.5 bg-[#005756] hover:bg-[#004241] text-white rounded-xl text-xs font-semibold cursor-pointer transition-colors"
+              className="w-full py-2.5 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white rounded-xl text-xs font-semibold cursor-pointer transition-colors"
             >
               إغلاق المعاينة
             </button>
@@ -255,7 +255,7 @@ export function CaseReviewApprovalModal({
                         const defaultTemplate = `يرجى استكمال وتعديل نواقص البحث الميداني:\n- ${surveyComp.missingItems.join('\n- ')}`;
                         setRevisionReason(defaultTemplate);
                       }}
-                      className="text-[#005756] hover:underline text-xs font-semibold cursor-pointer whitespace-nowrap"
+                      className="text-[var(--brand-primary)] hover:underline text-xs font-semibold cursor-pointer whitespace-nowrap"
                     >
                       إدراج الكل في الملاحظات
                     </button>
@@ -283,7 +283,7 @@ export function CaseReviewApprovalModal({
                   value={revisionReason}
                   onChange={(e) => setRevisionReason(e.target.value)}
                   placeholder="اكتب التوجيهات والنواقص المطلوب استكمالها من الباحث..."
-                  className="w-full p-3 text-xs bg-white border border-slate-200 rounded-xl font-medium focus:outline-hidden focus:ring-2 focus:ring-[#005756]/15 focus:border-[#005756] transition-all leading-relaxed"
+                  className="w-full p-3 text-xs bg-white border border-slate-200 rounded-xl font-medium focus:outline-hidden focus:ring-2 focus:ring-[var(--brand-primary)] focus:border-[var(--brand-primary)] transition-all leading-relaxed"
                 />
               </div>
             </div>
@@ -301,7 +301,7 @@ export function CaseReviewApprovalModal({
                 type="button"
                 onClick={handleConfirmReturn}
                 disabled={!revisionReason.trim()}
-                className="px-5 py-2 bg-[#005756] hover:bg-[#004241] disabled:opacity-50 text-white font-bold rounded-lg text-xs flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
+                className="px-5 py-2 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] disabled:opacity-50 text-white font-bold rounded-lg text-xs flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
               >
                 <RotateCcw size={14} />
                 <span>تأكيد الإعادة لاستكمال البيانات</span>
@@ -364,10 +364,10 @@ export function CaseReviewApprovalModal({
             aria-selected={activeTab === 'summary'}
             onClick={() => setActiveTab('summary')}
             className={`relative py-3 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-              activeTab === 'summary' ? 'text-[#005756]' : 'text-slate-500 hover:text-slate-800'
+              activeTab === 'summary' ? 'text-[var(--brand-primary)]' : 'text-slate-500 hover:text-slate-800'
             }`}
           >
-            <LayoutList size={14} className={activeTab === 'summary' ? 'text-[#005756]' : 'text-slate-400'} />
+            <LayoutList size={14} className={activeTab === 'summary' ? 'text-[var(--brand-primary)]' : 'text-slate-400'} />
             <span>الملخص التنفيذي</span>
             {activeTab === 'summary' && (
               <motion.span
@@ -378,7 +378,7 @@ export function CaseReviewApprovalModal({
                     ? { duration: 0 }
                     : { type: 'spring', stiffness: 420, damping: 34 }
                 }
-                className="absolute bottom-0 inset-x-0 h-0.5 bg-[#005756] rounded-full"
+                className="absolute bottom-0 inset-x-0 h-0.5 bg-[var(--brand-primary)] rounded-full"
               />
             )}
           </button>
@@ -389,12 +389,12 @@ export function CaseReviewApprovalModal({
             aria-selected={activeTab === 'full_survey'}
             onClick={() => setActiveTab('full_survey')}
             className={`relative py-3 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 tabular-nums ${
-              activeTab === 'full_survey' ? 'text-[#005756]' : 'text-slate-500 hover:text-slate-800'
+              activeTab === 'full_survey' ? 'text-[var(--brand-primary)]' : 'text-slate-500 hover:text-slate-800'
             }`}
           >
             <ClipboardList
               size={14}
-              className={activeTab === 'full_survey' ? 'text-[#005756]' : 'text-slate-400'}
+              className={activeTab === 'full_survey' ? 'text-[var(--brand-primary)]' : 'text-slate-400'}
             />
             <span>كامل الاستمارة ({surveyComp.totalFields} سؤال)</span>
             {missingCount > 0 && (
@@ -411,7 +411,7 @@ export function CaseReviewApprovalModal({
                     ? { duration: 0 }
                     : { type: 'spring', stiffness: 420, damping: 34 }
                 }
-                className="absolute bottom-0 inset-x-0 h-0.5 bg-[#005756] rounded-full"
+                className="absolute bottom-0 inset-x-0 h-0.5 bg-[var(--brand-primary)] rounded-full"
               />
             )}
           </button>
@@ -469,7 +469,7 @@ export function CaseReviewApprovalModal({
                 <button
                   type="button"
                   onClick={() => handleOpenFullSurvey('all')}
-                  className="p-3 bg-slate-50/80 hover:bg-slate-100/80 rounded-xl border border-slate-200/70 hover:border-[#005756]/40 flex flex-col justify-between text-right transition-colors cursor-pointer"
+                  className="p-3 bg-slate-50/80 hover:bg-slate-100/80 rounded-xl border border-slate-200/70 hover:border-[var(--brand-tint-border)] flex flex-col justify-between text-right transition-colors cursor-pointer"
                   title="اضغط لعرض إجابات الـ 24 سؤالاً كاملة"
                 >
                   <div className="flex items-center justify-between gap-1">
@@ -520,7 +520,7 @@ export function CaseReviewApprovalModal({
                       <button
                         type="button"
                         onClick={() => handleOpenFullSurvey('missing')}
-                        className="px-2.5 py-1 bg-white border border-slate-200 hover:bg-slate-100 text-[#005756] rounded-lg text-[11px] font-semibold transition-colors cursor-pointer"
+                        className="px-2.5 py-1 bg-white border border-slate-200 hover:bg-slate-100 text-[var(--brand-primary)] rounded-lg text-[11px] font-semibold transition-colors cursor-pointer"
                       >
                         عرض النواقص في الاستمارة
                       </button>
@@ -582,7 +582,7 @@ export function CaseReviewApprovalModal({
                 typeof caseItem.gpsLocation?.longitude === 'number' ? (
                   <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs gap-2 flex-wrap">
                     <div className="flex items-center gap-2 text-slate-700 font-medium">
-                      <MapPin size={15} className="text-[#005756] shrink-0" />
+                      <MapPin size={15} className="text-[var(--brand-primary)] shrink-0" />
                       <span className="tabular-nums">
                         موقع البيت على الخريطة ({caseItem.gpsLocation.latitude}, {caseItem.gpsLocation.longitude})
                       </span>
@@ -594,7 +594,7 @@ export function CaseReviewApprovalModal({
                       }
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#005756] hover:bg-[#004241] text-white rounded-lg text-[11px] font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white rounded-lg text-[11px] font-semibold cursor-pointer"
                     >
                       <span>افتح الخريطة</span>
                       <ExternalLink size={12} />
@@ -737,7 +737,7 @@ export function CaseReviewApprovalModal({
                             <span className="block text-[11px] text-slate-500">{att.fileSize || 'ملف مرفق'}</span>
                           </div>
                         </div>
-                        <Eye size={15} className="text-slate-400 group-hover:text-[#005756] shrink-0" />
+                        <Eye size={15} className="text-slate-400 group-hover:text-[var(--brand-primary)] shrink-0" />
                       </button>
                     ))
                   ) : (
@@ -752,7 +752,7 @@ export function CaseReviewApprovalModal({
               {(caseItem.caseSummary || caseItem.researcherRecommendation) && (
                 <div className="p-4 bg-white rounded-xl border border-slate-200/80 space-y-3 text-xs">
                   <h3 className="text-xs font-semibold text-slate-700 flex items-center gap-1.5 border-b border-slate-100 pb-2">
-                    <User size={15} className="text-[#005756]" />
+                    <User size={15} className="text-[var(--brand-primary)]" />
                     <span>معاينة وتوصية الباحث الميدانية</span>
                   </h3>
                   {caseItem.caseSummary && (
@@ -823,13 +823,13 @@ export function CaseReviewApprovalModal({
                 value={approvalNotes}
                 onChange={(e) => setApprovalNotes(e.target.value)}
                 placeholder="ملاحظات الاعتماد أو أي شروط (اختياري)..."
-                className="flex-1 p-2.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-hidden focus:border-[#005756] focus:ring-2 focus:ring-[#005756]/15"
+                className="flex-1 p-2.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-hidden focus:border-[var(--brand-primary)] focus:ring-2 focus:ring-[var(--brand-primary)]"
               />
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={handleConfirmApprove}
-                  className="flex-1 sm:flex-none px-4 py-2.5 bg-[#005756] hover:bg-[#004241] text-white rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap"
+                  className="flex-1 sm:flex-none px-4 py-2.5 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white rounded-lg text-xs font-semibold cursor-pointer whitespace-nowrap"
                 >
                   تأكيد الاعتماد النهائي
                 </button>
@@ -892,7 +892,7 @@ export function CaseReviewApprovalModal({
               <button
                 type="button"
                 onClick={() => setActiveAction('approve')}
-                className="px-4 sm:px-5 py-2 bg-[#005756] hover:bg-[#004241] text-white text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="px-4 sm:px-5 py-2 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <CheckCircle2 size={15} />
                 <span>اعتماد الحالة (مكتمل 100%)</span>
@@ -901,7 +901,7 @@ export function CaseReviewApprovalModal({
               <button
                 type="button"
                 onClick={() => setActiveAction('approve')}
-                className="px-4 py-2 bg-[#005756] hover:bg-[#004241] text-white text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="px-4 py-2 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
                 <CheckCircle2 size={15} />
                 <span>اعتماد الحالة</span>

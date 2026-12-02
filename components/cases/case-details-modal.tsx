@@ -651,7 +651,7 @@ export function CaseDetailsModal({ initialTab }: CaseDetailsModalProps = {}) {
                         proof: latestDeliveryProofEntry.deliveryProof!,
                       })
                     }
-                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-white hover:bg-slate-100 text-[#005756] border border-slate-200/90 text-[11px] font-bold transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-white hover:bg-slate-100 text-[var(--brand-primary)] border border-slate-200/90 text-[11px] font-bold transition-colors cursor-pointer"
                     title="معاينة إثبات التسليم المرفق"
                   >
                     <FileCheck2 size={12} className="shrink-0" />
@@ -709,7 +709,7 @@ export function CaseDetailsModal({ initialTab }: CaseDetailsModalProps = {}) {
             </span>
             <span className="flex items-center gap-1.5">
               {getEffectivePayoutMethod(currentCase.payoutMethod) === 'e_wallet' ? (
-                <Smartphone size={13} className="text-[#005756] shrink-0" />
+                <Smartphone size={13} className="text-[var(--brand-primary)] shrink-0" />
               ) : (
                 <Banknote size={13} className="text-slate-400 shrink-0" />
               )}
@@ -735,14 +735,14 @@ export function CaseDetailsModal({ initialTab }: CaseDetailsModalProps = {}) {
                             setTimeout(() => setCopiedWallet(false), 2000);
                           }
                         }}
-                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 hover:text-[#005756] text-[11px] font-semibold transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 hover:text-[var(--brand-primary)] text-[11px] font-semibold transition-colors cursor-pointer"
                         title="نسخ رقم المحفظة"
                         aria-label="نسخ رقم المحفظة الإلكترونية"
                       >
                         {copiedWallet ? (
                           <>
-                            <Check size={11} className="text-[#005756]" />
-                            <span className="text-[#005756]">تم النسخ</span>
+                            <Check size={11} className="text-[var(--brand-primary)]" />
+                            <span className="text-[var(--brand-primary)]">تم النسخ</span>
                           </>
                         ) : (
                           <>
@@ -769,7 +769,7 @@ export function CaseDetailsModal({ initialTab }: CaseDetailsModalProps = {}) {
                 className={`min-h-[44px] px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-150 flex items-center justify-center gap-2 shadow-xs cursor-pointer active:scale-[0.98] ${
                   normalizeCaseStatus(currentCase.status, currentCase.isVisitOverdue) === 'draft'
                     ? 'bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white shadow-amber-900/10'
-                    : 'bg-[#005756] hover:bg-[#004241] active:bg-[#003534] text-white shadow-teal-950/15'
+                    : 'bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] active:bg-[var(--brand-primary-hover)] text-white shadow-teal-950/15'
                 }`}
               >
                 <MapPin size={16} className="shrink-0" />
@@ -809,7 +809,7 @@ export function CaseDetailsModal({ initialTab }: CaseDetailsModalProps = {}) {
               <button
                 type="button"
                 onClick={() => setShowExceptionDialog(true)}
-                className="px-2.5 py-1 bg-[#005756] hover:bg-[#004241] text-white font-semibold rounded-lg transition-colors text-[11px] shrink-0 cursor-pointer"
+                className="px-2.5 py-1 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white font-semibold rounded-lg transition-colors text-[11px] shrink-0 cursor-pointer"
               >
                 موافقة استثنائية
               </button>
@@ -847,13 +847,13 @@ export function CaseDetailsModal({ initialTab }: CaseDetailsModalProps = {}) {
                     onClick={() => setActiveTab(tab.id)}
                     className={`relative min-h-[44px] px-3.5 py-2.5 whitespace-nowrap shrink-0 flex items-center gap-1.5 font-semibold transition-colors duration-150 cursor-pointer tabular-nums ${
                       isActive
-                        ? 'text-[#005756]'
+                        ? 'text-[var(--brand-primary)]'
                         : 'text-slate-500 hover:text-slate-800'
                     }`}
                   >
                     <Icon
                       className={`w-4 h-4 shrink-0 transition-colors duration-150 ${
-                        isActive ? 'text-[#005756]' : 'text-slate-400'
+                        isActive ? 'text-[var(--brand-primary)]' : 'text-slate-400'
                       }`}
                     />
                     <span>{tab.label}</span>
@@ -871,7 +871,7 @@ export function CaseDetailsModal({ initialTab }: CaseDetailsModalProps = {}) {
                     width: indicatorWidth,
                     opacity: indicatorOpacity,
                   }}
-                  className="block absolute top-0 left-0 h-full bg-[#005756] rounded-full will-change-transform"
+                  className="block absolute top-0 left-0 h-full bg-[var(--brand-primary)] rounded-full will-change-transform"
                 />
               </div>
             </div>
@@ -887,7 +887,7 @@ export function CaseDetailsModal({ initialTab }: CaseDetailsModalProps = {}) {
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-slate-900 text-sm">درجة الاحتياج:</span>
-                    <span className="tabular-nums text-base font-extrabold text-[#005756]">
+                    <span className="tabular-nums text-base font-extrabold text-[var(--brand-primary)]">
                       {assessment.totalScore} من 100
                     </span>
                     <span className="text-slate-600 font-semibold mr-1">
@@ -1002,9 +1002,9 @@ export function CaseDetailsModal({ initialTab }: CaseDetailsModalProps = {}) {
                         href={currentCase.gpsLocation.mapsUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-[11px] font-bold text-[#005756] bg-teal-50 px-2 py-0.5 rounded border border-teal-200 hover:underline"
+                        className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--brand-primary)] bg-teal-50 px-2 py-0.5 rounded border border-teal-200 hover:underline"
                       >
-                        <MapPin size={11} className="text-[#005756]" />
+                        <MapPin size={11} className="text-[var(--brand-primary)]" />
                         <span>موقع المنزل على خرائط جوجل (GPS)</span>
                       </a>
                     </div>
@@ -1020,7 +1020,7 @@ export function CaseDetailsModal({ initialTab }: CaseDetailsModalProps = {}) {
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span className="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-500 shrink-0">
                     {getEffectivePayoutMethod(currentCase.payoutMethod) === 'e_wallet' ? (
-                      <Smartphone size={15} className="text-[#005756]" />
+                      <Smartphone size={15} className="text-[var(--brand-primary)]" />
                     ) : (
                       <Banknote size={15} className="text-slate-500" />
                     )}
@@ -1035,7 +1035,7 @@ export function CaseDetailsModal({ initialTab }: CaseDetailsModalProps = {}) {
                         currentCase.walletNumber && (
                           <span
                             dir="ltr"
-                            className="tabular-nums text-xs font-semibold text-[#005756]"
+                            className="tabular-nums text-xs font-semibold text-[var(--brand-primary)]"
                           >
                             {permissions.canViewBeneficiaryPII
                               ? currentCase.walletNumber
@@ -1060,12 +1060,12 @@ export function CaseDetailsModal({ initialTab }: CaseDetailsModalProps = {}) {
                             setTimeout(() => setCopiedWallet(false), 2000);
                           }
                         }}
-                        className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 hover:text-[#005756] text-xs font-semibold transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 hover:text-[var(--brand-primary)] text-xs font-semibold transition-colors cursor-pointer"
                       >
                         {copiedWallet ? (
                           <>
-                            <Check size={13} className="text-[#005756]" />
-                            <span className="text-[#005756]">تم النسخ</span>
+                            <Check size={13} className="text-[var(--brand-primary)]" />
+                            <span className="text-[var(--brand-primary)]">تم النسخ</span>
                           </>
                         ) : (
                           <>
@@ -1138,7 +1138,7 @@ export function CaseDetailsModal({ initialTab }: CaseDetailsModalProps = {}) {
                   <button
                     type="button"
                     onClick={() => setActiveTab('notes')}
-                    className="px-3 py-1.5 bg-[#005756] hover:bg-[#004241] text-white rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 active:scale-95"
+                    className="px-3 py-1.5 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 active:scale-95"
                   >
                     <MessageSquare size={13} />
                     <span>عرض الملاحظات ({thisCaseNotes.length})</span>
@@ -1158,7 +1158,7 @@ export function CaseDetailsModal({ initialTab }: CaseDetailsModalProps = {}) {
                           setNewResearcherInput(currentCase.assignedResearcher || '');
                           setShowReassignDialog(true);
                         }}
-                        className="text-xs text-[#005756] underline hover:text-[#004241] font-semibold cursor-pointer"
+                        className="text-xs text-[var(--brand-primary)] underline hover:text-[var(--brand-primary-hover)] font-semibold cursor-pointer"
                       >
                         تغيير الباحث
                       </button>
@@ -1228,8 +1228,8 @@ export function CaseDetailsModal({ initialTab }: CaseDetailsModalProps = {}) {
                   </div>
 
                   <div className="p-3 bg-white border border-teal-200 rounded-xl">
-                    <span className="text-[#005756] font-semibold block text-xs">العجز الشهري (فرق الدخل عن المصاريف)</span>
-                    <span className="text-xl font-extrabold tabular-nums text-[#005756] mt-1 block">
+                    <span className="text-[var(--brand-primary)] font-semibold block text-xs">العجز الشهري (فرق الدخل عن المصاريف)</span>
+                    <span className="text-xl font-extrabold tabular-nums text-[var(--brand-primary)] mt-1 block">
                       {currentCase.financials.netFinancialGap.toLocaleString('en-US')} ج.م
                     </span>
                     <span className="text-[10px] text-slate-500">المبلغ المطلوب لتغطية احتياج الأسرة</span>
@@ -1484,7 +1484,7 @@ export function CaseDetailsModal({ initialTab }: CaseDetailsModalProps = {}) {
                                             proof: row.deliveryProof!,
                                           })
                                         }
-                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-50 hover:bg-slate-100 text-[#005756] border border-slate-200/90 text-[10px] font-bold transition-colors cursor-pointer"
+                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-50 hover:bg-slate-100 text-[var(--brand-primary)] border border-slate-200/90 text-[10px] font-bold transition-colors cursor-pointer"
                                         title="معاينة صورة وتفاصيل إثبات التسليم"
                                       >
                                         <FileCheck2 size={10} className="shrink-0" />
@@ -1694,7 +1694,7 @@ export function CaseDetailsModal({ initialTab }: CaseDetailsModalProps = {}) {
                 value={exceptionReasonInput}
                 onChange={(e) => setExceptionReasonInput(e.target.value)}
                 placeholder="مثال: حالة مرضية حرجة وسكن غير آمن، وجاري استكمال باقي الأوراق..."
-                className="w-full p-2.5 text-xs border border-slate-200 rounded-lg focus:outline-hidden focus:border-[#005756] focus:ring-2 focus:ring-[#005756]/15"
+                className="w-full p-2.5 text-xs border border-slate-200 rounded-lg focus:outline-hidden focus:border-[var(--brand-primary)] focus:ring-2 focus:ring-[var(--brand-primary)]"
               />
               <div className="flex justify-end gap-2 text-xs pt-2 border-t border-slate-100">
                 <button
@@ -1708,7 +1708,7 @@ export function CaseDetailsModal({ initialTab }: CaseDetailsModalProps = {}) {
                   type="button"
                   onClick={handleApproveException}
                   disabled={!exceptionReasonInput.trim()}
-                  className="px-4 py-2 bg-[#005756] hover:bg-[#004241] disabled:opacity-50 text-white font-bold rounded-lg cursor-pointer"
+                  className="px-4 py-2 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] disabled:opacity-50 text-white font-bold rounded-lg cursor-pointer"
                 >
                   تأكيد الموافقة
                 </button>
@@ -1754,7 +1754,7 @@ export function CaseDetailsModal({ initialTab }: CaseDetailsModalProps = {}) {
                   type="button"
                   onClick={handleReassign}
                   disabled={!newResearcherInput.trim()}
-                  className="px-4 py-2 bg-[#005756] hover:bg-[#004241] disabled:opacity-50 text-white font-bold rounded-lg cursor-pointer"
+                  className="px-4 py-2 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] disabled:opacity-50 text-white font-bold rounded-lg cursor-pointer"
                 >
                   حفظ الباحث
                 </button>
@@ -1790,7 +1790,7 @@ export function CaseDetailsModal({ initialTab }: CaseDetailsModalProps = {}) {
                     value={attachmentTitle}
                     onChange={(e) => setAttachmentTitle(e.target.value)}
                     placeholder="مثال: روشتة علاج الغسيل الكلوي لشهر أكتوبر"
-                    className="w-full p-2 border border-slate-200 rounded-lg text-xs focus:outline-hidden focus:border-[#005756] focus:ring-2 focus:ring-[#005756]/15"
+                    className="w-full p-2 border border-slate-200 rounded-lg text-xs focus:outline-hidden focus:border-[var(--brand-primary)] focus:ring-2 focus:ring-[var(--brand-primary)]"
                   />
                 </div>
 
@@ -1819,7 +1819,7 @@ export function CaseDetailsModal({ initialTab }: CaseDetailsModalProps = {}) {
                     value={attachmentFileName}
                     onChange={(e) => setAttachmentFileName(e.target.value)}
                     placeholder="october_medical_report.pdf"
-                    className="w-full p-2 border border-slate-200 rounded-lg tabular-nums text-xs focus:outline-hidden focus:border-[#005756] focus:ring-2 focus:ring-[#005756]/15"
+                    className="w-full p-2 border border-slate-200 rounded-lg tabular-nums text-xs focus:outline-hidden focus:border-[var(--brand-primary)] focus:ring-2 focus:ring-[var(--brand-primary)]"
                   />
                 </div>
               </div>
@@ -1848,7 +1848,7 @@ export function CaseDetailsModal({ initialTab }: CaseDetailsModalProps = {}) {
                     setAttachmentFileName('');
                   }}
                   disabled={!attachmentTitle.trim()}
-                  className="px-4 py-2 bg-[#005756] hover:bg-[#004241] disabled:opacity-50 text-white font-bold rounded-lg cursor-pointer"
+                  className="px-4 py-2 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] disabled:opacity-50 text-white font-bold rounded-lg cursor-pointer"
                 >
                   حفظ المستند
                 </button>

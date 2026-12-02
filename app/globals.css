@@ -8,9 +8,19 @@
 
 @layer base {
   :root {
-    --primary-teal: #005756;
-    --primary-teal-hover: #004241;
-    --primary-teal-light: #e6f1f0;
+    --brand-sidebar: #172532;
+    --brand-sidebar-active: rgba(2, 136, 146, 0.22);
+    --brand-sidebar-icon-active: #3CC3CD;
+    --brand-primary: #02757E;
+    --brand-primary-hover: #025E65;
+    --brand-accent: #028892;
+    --brand-tint: #EAF7F7;
+    --brand-tint-border: #BDE3E5;
+    --app-canvas: #F8FAFC;
+
+    --primary-teal: var(--brand-primary);
+    --primary-teal-hover: var(--brand-primary-hover);
+    --primary-teal-light: var(--brand-tint);
     --secondary-green: #76B837;
     --secondary-green-hover: #639c2e;
     --secondary-green-light: #f1f8eb;
@@ -31,7 +41,7 @@
   body {
     direction: rtl;
     text-align: right;
-    background-color: #f8fafc;
+    background-color: var(--app-canvas);
     color: #0f172a;
     -webkit-font-smoothing: antialiased;
     letter-spacing: -0.01em;

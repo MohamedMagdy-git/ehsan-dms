@@ -298,7 +298,7 @@ export function SettingsView() {
             role="tab"
             aria-selected={activeTab === 'rules'}
             onClick={() => setActiveTab('rules')}
-            className={`flex items-center justify-center gap-1.5 sm:gap-2 py-2 px-2 sm:px-4 text-xs font-medium sm:font-semibold rounded-xl transition-all cursor-pointer whitespace-nowrap min-w-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#005756]/40 ${
+            className={`flex items-center justify-center gap-1.5 sm:gap-2 py-2 px-2 sm:px-4 text-xs font-medium sm:font-semibold rounded-xl transition-all cursor-pointer whitespace-nowrap min-w-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] ${
               activeTab === 'rules'
                 ? 'bg-white text-slate-900 shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
@@ -306,7 +306,7 @@ export function SettingsView() {
           >
             <Sliders
               className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${
-                activeTab === 'rules' ? 'text-[#005756]' : 'text-slate-400'
+                activeTab === 'rules' ? 'text-[var(--brand-primary)]' : 'text-slate-400'
               }`}
             />
             <span className="sm:hidden truncate">قواعد التقييم</span>
@@ -319,7 +319,7 @@ export function SettingsView() {
               role="tab"
               aria-selected={activeTab === 'sharia'}
               onClick={() => setActiveTab('sharia')}
-              className={`flex items-center justify-center gap-1.5 sm:gap-2 py-2 px-2 sm:px-4 text-xs font-medium sm:font-semibold rounded-xl transition-all cursor-pointer whitespace-nowrap min-w-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#005756]/40 ${
+              className={`flex items-center justify-center gap-1.5 sm:gap-2 py-2 px-2 sm:px-4 text-xs font-medium sm:font-semibold rounded-xl transition-all cursor-pointer whitespace-nowrap min-w-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] ${
                 activeTab === 'sharia'
                   ? 'bg-white text-slate-900 shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
@@ -327,7 +327,7 @@ export function SettingsView() {
             >
               <Tag
                 className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${
-                  activeTab === 'sharia' ? 'text-[#005756]' : 'text-slate-400'
+                  activeTab === 'sharia' ? 'text-[var(--brand-primary)]' : 'text-slate-400'
                 }`}
               />
               <span className="truncate">المصارف الشرعية</span>
@@ -342,7 +342,7 @@ export function SettingsView() {
             role="tab"
             aria-selected={activeTab === 'chronic_diseases'}
             onClick={() => setActiveTab('chronic_diseases')}
-            className={`flex items-center justify-center gap-1.5 sm:gap-2 py-2 px-2 sm:px-4 text-xs font-medium sm:font-semibold rounded-xl transition-all cursor-pointer whitespace-nowrap min-w-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#005756]/40 ${
+            className={`flex items-center justify-center gap-1.5 sm:gap-2 py-2 px-2 sm:px-4 text-xs font-medium sm:font-semibold rounded-xl transition-all cursor-pointer whitespace-nowrap min-w-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] ${
               activeTab === 'chronic_diseases'
                 ? 'bg-white text-slate-900 shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
@@ -350,7 +350,7 @@ export function SettingsView() {
           >
             <Activity
               className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${
-                activeTab === 'chronic_diseases' ? 'text-[#005756]' : 'text-slate-400'
+                activeTab === 'chronic_diseases' ? 'text-[var(--brand-primary)]' : 'text-slate-400'
               }`}
             />
             <span className="sm:hidden truncate">الأمراض المزمنة</span>
@@ -412,7 +412,7 @@ export function SettingsView() {
                       {criterion.label}
                     </label>
 
-                    <div className="w-20 h-8 flex items-center bg-white border border-slate-200 rounded-lg px-2 focus-within:border-[#005756] focus-within:ring-1 focus-within:ring-teal-700/20 transition-colors shrink-0">
+                    <div className="w-20 h-8 flex items-center bg-white border border-slate-200 rounded-lg px-2 focus-within:border-[var(--brand-primary)] focus-within:ring-1 focus-within:ring-teal-700/20 transition-colors shrink-0">
                       <input
                         id={criterion.id}
                         type="number"
@@ -441,7 +441,7 @@ export function SettingsView() {
                     value={criterion.value}
                     aria-label={criterion.label}
                     onChange={(e) => criterion.onChange(Number(e.target.value))}
-                    className="w-full accent-[#005756] cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-teal-700 rounded"
+                    className="w-full accent-[var(--brand-primary)] cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-teal-700 rounded"
                   />
 
                   <p className="text-xs text-slate-500 leading-relaxed">
@@ -473,11 +473,11 @@ export function SettingsView() {
                   >
                     مدة تحديث البيانات الدورية (بالأيام)
                   </label>
-                  <span className="text-[11px] font-semibold text-[#005756] tabular-nums">
+                  <span className="text-[11px] font-semibold text-[var(--brand-primary)] tabular-nums">
                     {dataUpdateDays} يوم ({overdueMonths} {overdueMonths >= 3 && overdueMonths <= 10 ? 'أشهر' : 'شهر'})
                   </span>
                 </div>
-                <div className="flex items-center bg-white border border-slate-200 rounded-lg focus-within:border-[#005756] focus-within:ring-1 focus-within:ring-teal-700/20 transition-colors">
+                <div className="flex items-center bg-white border border-slate-200 rounded-lg focus-within:border-[var(--brand-primary)] focus-within:ring-1 focus-within:ring-teal-700/20 transition-colors">
                   <input
                     id="data-update-days-input"
                     type="number"
@@ -505,7 +505,7 @@ export function SettingsView() {
                   value={dataUpdateDays}
                   aria-label="مدة تحديث البيانات الدورية (بالأيام)"
                   onChange={(e) => setDataUpdateDays(Number(e.target.value))}
-                  className="w-full accent-[#005756] cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-teal-700 rounded"
+                  className="w-full accent-[var(--brand-primary)] cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-teal-700 rounded"
                 />
                 <p className="text-xs text-slate-500 leading-relaxed pt-0.5">
                   بعد مرور {dataUpdateDays} يوماً ({overdueMonths} أشهر) على آخر بحث ميداني، تتحول الحالة تلقائياً إلى «تحديث البيانات» لحين مراجعتها ميدانياً.
@@ -568,7 +568,7 @@ export function SettingsView() {
               {previewOverdueCases.length > 0 ? (
                 <AlertTriangle size={16} className="text-rose-600 shrink-0 mt-0.5" />
               ) : (
-                <CheckCircle2 size={16} className="text-[#005756] shrink-0 mt-0.5" />
+                <CheckCircle2 size={16} className="text-[var(--brand-primary)] shrink-0 mt-0.5" />
               )}
 
               <div className="space-y-1">
@@ -600,7 +600,7 @@ export function SettingsView() {
             {/* Save Footer */}
             <div className="pt-2 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3">
               {savedSuccess ? (
-                <span className="text-xs text-[#005756] font-semibold flex items-center gap-1.5">
+                <span className="text-xs text-[var(--brand-primary)] font-semibold flex items-center gap-1.5">
                   <CheckCircle2 size={15} className="shrink-0" />
                   <span>تم حفظ الإعدادات وتحديث تقييم الحالات</span>
                 </span>
@@ -610,7 +610,7 @@ export function SettingsView() {
 
               <button
                 type="submit"
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 h-10 px-5 bg-[#005756] hover:bg-[#004746] text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 h-10 px-5 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2"
               >
                 <Save size={15} className="shrink-0" />
                 <span>حفظ الإعدادات</span>
@@ -637,7 +637,7 @@ export function SettingsView() {
             <button
               type="button"
               onClick={openNewCategoryModal}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 h-10 px-4 bg-[#005756] hover:bg-[#004746] text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 h-10 px-4 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2"
             >
               <Plus size={16} className="shrink-0" />
               <span>إضافة مصرف جديد</span>
@@ -667,7 +667,7 @@ export function SettingsView() {
                 </div>
                 <p className="text-[11px] text-slate-400 mt-0.5">متاحة للاختيار عند تسجيل تبرع</p>
               </div>
-              <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-center text-[#005756] shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-center text-[var(--brand-primary)] shrink-0">
                 <CheckCircle2 size={18} />
               </div>
             </div>
@@ -730,7 +730,7 @@ export function SettingsView() {
                         >
                           <span
                             className={`relative inline-flex h-5 w-9 shrink-0 items-center justify-start p-0.5 rounded-full transition-colors duration-150 ${
-                              cat.isActive ? 'bg-[#005756]' : 'bg-slate-200'
+                              cat.isActive ? 'bg-[var(--brand-primary)]' : 'bg-slate-200'
                             }`}
                           >
                             <span
@@ -785,7 +785,7 @@ export function SettingsView() {
             <button
               type="button"
               onClick={openNewDiseaseModal}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 h-10 px-4 bg-[#005756] hover:bg-[#004746] text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 h-10 px-4 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer shrink-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2"
             >
               <Plus size={16} className="shrink-0" />
               <span>إضافة مرض مزمن</span>
@@ -814,7 +814,7 @@ export function SettingsView() {
                 </div>
                 <p className="text-[11px] text-slate-400 mt-0.5">متاحة للاختيار الفوري للباحثين</p>
               </div>
-              <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-center text-[#005756] shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-center text-[var(--brand-primary)] shrink-0">
                 <CheckCircle2 size={18} />
               </div>
             </div>
@@ -857,7 +857,7 @@ export function SettingsView() {
                       <td className="py-3.5 px-5 font-semibold text-slate-900 whitespace-nowrap">
                         {d.name}
                       </td>
-                      <td className="py-3.5 px-4 font-bold tabular-nums text-[#005756] whitespace-nowrap">
+                      <td className="py-3.5 px-4 font-bold tabular-nums text-[var(--brand-primary)] whitespace-nowrap">
                         {d.defaultMonthlyCost.toLocaleString('en-US')} ج.م / شهر
                       </td>
                       <td className="py-3.5 px-4 whitespace-nowrap">
@@ -873,7 +873,7 @@ export function SettingsView() {
                         >
                           <span
                             className={`relative inline-flex h-5 w-9 shrink-0 items-center justify-start p-0.5 rounded-full transition-colors duration-150 ${
-                              d.isActive ? 'bg-[#005756]' : 'bg-slate-200'
+                              d.isActive ? 'bg-[var(--brand-primary)]' : 'bg-slate-200'
                             }`}
                           >
                             <span
@@ -980,7 +980,7 @@ export function SettingsView() {
                     setCategoryError('');
                   }}
                   placeholder="مثال: زكاة فطر / كفالة طالب علم / كفارة يمين"
-                  className="w-full h-10 px-3 py-2 text-xs text-slate-900 bg-white border border-slate-200 rounded-xl focus:outline-hidden focus:border-[#005756] focus:ring-1 focus:ring-teal-700/20"
+                  className="w-full h-10 px-3 py-2 text-xs text-slate-900 bg-white border border-slate-200 rounded-xl focus:outline-hidden focus:border-[var(--brand-primary)] focus:ring-1 focus:ring-teal-700/20"
                 />
               </div>
 
@@ -998,7 +998,7 @@ export function SettingsView() {
                   value={categoryDesc}
                   onChange={(e) => setCategoryDesc(e.target.value)}
                   placeholder="اكتب باختصار شروط الصرف والأسر المستهدفة من هذا البند..."
-                  className="w-full px-3 py-2 text-xs text-slate-900 bg-white border border-slate-200 rounded-xl focus:outline-hidden focus:border-[#005756] focus:ring-1 focus:ring-teal-700/20 resize-none"
+                  className="w-full px-3 py-2 text-xs text-slate-900 bg-white border border-slate-200 rounded-xl focus:outline-hidden focus:border-[var(--brand-primary)] focus:ring-1 focus:ring-teal-700/20 resize-none"
                 />
               </div>
 
@@ -1013,7 +1013,7 @@ export function SettingsView() {
                 </button>
                 <button
                   type="submit"
-                  className="h-9 px-5 bg-[#005756] hover:bg-[#004746] text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2"
+                  className="h-9 px-5 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2"
                 >
                   {editingCategory ? 'حفظ التعديلات' : 'إضافة المصرف'}
                 </button>
@@ -1076,7 +1076,7 @@ export function SettingsView() {
                     setDiseaseError('');
                   }}
                   placeholder="مثال: ضمور عضلات / غسيل كلى / سكري مزمن"
-                  className="w-full h-10 px-3 py-2 text-xs text-slate-900 bg-white border border-slate-200 rounded-xl focus:outline-hidden focus:border-[#005756] focus:ring-1 focus:ring-teal-700/20"
+                  className="w-full h-10 px-3 py-2 text-xs text-slate-900 bg-white border border-slate-200 rounded-xl focus:outline-hidden focus:border-[var(--brand-primary)] focus:ring-1 focus:ring-teal-700/20"
                 />
               </div>
 
@@ -1114,7 +1114,7 @@ export function SettingsView() {
                 </button>
                 <button
                   type="submit"
-                  className="h-9 px-5 bg-[#005756] hover:bg-[#004746] text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+                  className="h-9 px-5 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
                 >
                   {editingDisease ? 'حفظ التعديلات' : 'إضافة للقائمة'}
                 </button>

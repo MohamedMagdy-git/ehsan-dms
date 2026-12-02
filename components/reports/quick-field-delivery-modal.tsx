@@ -222,7 +222,7 @@ export function QuickFieldDeliveryModal({
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="w-full sm:w-auto min-h-[44px] sm:min-h-0 px-4 py-2 bg-[#005756] hover:bg-[#004241] text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                className="w-full sm:w-auto min-h-[44px] sm:min-h-0 px-4 py-2 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Printer size={15} className="shrink-0" />
                 <span>

@@ -360,7 +360,7 @@ export function StepDocumentsReview({
                     onClick={() => setRecommendedAssistanceType(opt.id)}
                     className={`w-full p-2.5 sm:p-3 rounded-xl border text-right transition-colors cursor-pointer flex items-center justify-between gap-2.5 ${
                       isSelected
-                        ? 'bg-teal-50/80 border-[#005756] text-teal-950'
+                        ? 'bg-[var(--brand-tint)]/80 border-[var(--brand-primary)] text-teal-950'
                         : 'bg-slate-50/70 border-slate-200/80 text-slate-700 hover:border-slate-300'
                     }`}
                   >
@@ -371,7 +371,7 @@ export function StepDocumentsReview({
                     <span
                       className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
                         isSelected
-                          ? 'border-[#005756] bg-[#005756] text-white'
+                          ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white'
                           : 'border-slate-300 bg-white'
                       }`}
                     >
@@ -394,7 +394,7 @@ export function StepDocumentsReview({
                   <button
                     type="button"
                     onClick={() => setRecommendedAmountOverride(null)}
-                    className="text-[11px] font-semibold text-[#005756] hover:underline cursor-pointer"
+                    className="text-[11px] font-semibold text-[var(--brand-primary)] hover:underline cursor-pointer"
                   >
                     استخدام العجز ({netFinancialGap.toLocaleString('en-US')} ج.م)
                   </button>
@@ -417,7 +417,7 @@ export function StepDocumentsReview({
                     Number.isFinite(parsed) && parsed >= 0 ? parsed : 0
                   );
                 }}
-                className="w-full p-3 pl-14 text-sm font-bold tabular-nums bg-slate-50 border border-slate-200 rounded-xl focus:border-[#005756] focus:bg-white focus:outline-hidden text-slate-900"
+                className="w-full p-3 pl-14 text-sm font-bold tabular-nums bg-slate-50 border border-slate-200 rounded-xl focus:border-[var(--brand-primary)] focus:bg-white focus:outline-hidden text-slate-900"
               />
               <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-500 pointer-events-none">
                 ج.م
@@ -443,7 +443,7 @@ export function StepDocumentsReview({
                 value={additionalNotesAndRemarks}
                 onChange={(e) => setAdditionalNotesAndRemarks(e.target.value)}
                 placeholder="اكتب هنا سبب ترشيح الدعم ده وأي تفاصيل شفتها على الطبيعة تساعد الإدارة في القرار..."
-                className="w-full p-3 pl-10 text-xs font-medium leading-relaxed bg-slate-50 border border-slate-200 rounded-xl focus:border-[#005756] focus:bg-white focus:outline-hidden text-slate-800 resize-none"
+                className="w-full p-3 pl-10 text-xs font-medium leading-relaxed bg-slate-50 border border-slate-200 rounded-xl focus:border-[var(--brand-primary)] focus:bg-white focus:outline-hidden text-slate-800 resize-none"
               />
               <button
                 type="button"
@@ -451,7 +451,7 @@ export function StepDocumentsReview({
                 className={`absolute left-2.5 top-2.5 p-1.5 rounded-lg transition-colors cursor-pointer ${
                   isListening && activeVoiceField === 'remarks'
                     ? 'bg-rose-600 text-white animate-pulse'
-                    : 'text-slate-500 hover:text-[#005756] hover:bg-slate-200/60'
+                    : 'text-slate-500 hover:text-[var(--brand-primary)] hover:bg-slate-200/60'
                 }`}
                 title="إملاء صوتي سريع للنص"
               >
@@ -524,7 +524,7 @@ export function StepDocumentsReview({
               <button
                 type="button"
                 onClick={startFullAudioRecording}
-                className="px-3.5 py-2 bg-[#005756] hover:bg-[#004241] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+                className="px-3.5 py-2 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
               >
                 <Mic size={14} />
                 <span>ابدأ التسجيل</span>
@@ -615,7 +615,7 @@ export function StepDocumentsReview({
               </div>
               <div className="flex justify-between items-center gap-2">
                 <span className="text-slate-500">المبلغ المقترح شهرياً:</span>
-                <span className="font-black text-[#005756] tabular-nums">
+                <span className="font-black text-[var(--brand-primary)] tabular-nums">
                   {effectiveRecommendedAmount.toLocaleString('en-US')} ج.م
                 </span>
               </div>

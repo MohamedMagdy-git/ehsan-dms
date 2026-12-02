@@ -37,8 +37,8 @@ const VARIANT_META: Record<
 > = {
   success: {
     icon: CheckCircle2,
-    iconWrapClass: 'bg-[#005756]/10',
-    iconClass: 'text-[#005756]',
+    iconWrapClass: 'bg-[var(--brand-tint)]',
+    iconClass: 'text-[var(--brand-primary)]',
     role: 'status',
   },
   info: {
@@ -139,7 +139,7 @@ function ToastCard({ item, onDismiss }: ToastCardProps) {
                 item.action?.onClick();
                 onDismiss(item.id);
               }}
-              className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-lg bg-[#005756]/10 hover:bg-[#005756]/15 active:scale-[0.98] text-[#005756] text-xs font-semibold transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-lg bg-[var(--brand-tint)] hover:bg-[var(--brand-tint)] active:scale-[0.98] text-[var(--brand-primary)] text-xs font-semibold transition-all cursor-pointer"
             >
               <span>{item.action.label}</span>
               <ArrowLeft size={13} className="shrink-0" aria-hidden="true" />

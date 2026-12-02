@@ -53,7 +53,7 @@ export function CaseStudyStatusBanners({
             <button
               type="button"
               onClick={onRestoreDraft}
-              className="px-2.5 py-1 bg-[#005756] hover:bg-[#004342] text-white rounded-lg text-[10px] font-bold cursor-pointer transition-colors"
+              className="px-2.5 py-1 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white rounded-lg text-[10px] font-bold cursor-pointer transition-colors"
             >
               استرجاع
             </button>
@@ -150,7 +150,7 @@ export function CaseStudyVoiceHeaderBar({
           <button
             type="button"
             onClick={onStartRecording}
-            className="px-3 py-1.5 bg-[#005756] hover:bg-[#004342] active:scale-95 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 cursor-pointer"
+            className="px-3 py-1.5 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] active:scale-95 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 cursor-pointer"
           >
             <Mic size={14} />
             <span>ابدأ التسجيل</span>
@@ -196,7 +196,7 @@ export function CaseStudyVoiceHeaderBar({
             <button
               type="button"
               onClick={onTogglePlayAudio}
-              className="px-2.5 py-1.5 rounded-xl bg-[#005756] hover:bg-[#004342] text-white flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors text-xs font-bold"
+              className="px-2.5 py-1.5 rounded-xl bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors text-xs font-bold"
               title={isPlayingAudio ? 'إيقاف مؤقت' : 'استمع للتسجيل'}
             >
               {isPlayingAudio ? <Pause size={13} /> : <Play size={13} className="mr-0.5" />}
@@ -223,7 +223,7 @@ export function CaseStudyVoiceHeaderBar({
                 type="button"
                 onClick={onExtractWithAI}
                 disabled={isExtractingWithAI}
-                className="px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer bg-[#005756] hover:bg-[#004342] text-white"
+                className="px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white"
               >
                 <Sparkles size={13} />
                 <span>تفريغ وتعبئة الاستمارة آلياً</span>
@@ -281,10 +281,10 @@ export function CaseStudySuccessView({
         {/* Calm UI Gratitude & Dua Card for Field Researcher */}
         <div className="px-4 py-3 bg-teal-50/60 border border-teal-200/70 rounded-2xl text-center">
           <p className="text-xs sm:text-sm font-semibold text-teal-900 leading-relaxed flex items-center justify-center gap-2">
-            <HeartHandshake size={16} className="text-[#005756] shrink-0" />
+            <HeartHandshake size={16} className="text-[var(--brand-primary)] shrink-0" />
             <span>
               جزاك الله خيراً{' '}
-              <span className="font-bold text-[#005756]">
+              <span className="font-bold text-[var(--brand-primary)]">
                 {submittedSummary?.researcher || visitorName || 'أ. هبة الشامي'}
               </span>{' '}
               على جهدك الميداني المبارك، كُتب سعيك في ميزان حسناتك.
@@ -323,7 +323,7 @@ export function CaseStudySuccessView({
       <button
         type="button"
         onClick={onFinishAndNavigate}
-        className="w-full py-3.5 bg-[#005756] hover:bg-[#004241] text-white rounded-2xl font-bold text-xs shadow-sm transition-all cursor-pointer"
+        className="w-full py-3.5 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white rounded-2xl font-bold text-xs shadow-sm transition-all cursor-pointer"
       >
         {isResearcherPOV ? 'العودة إلى حالاتي وزياراتي' : 'الانتقال لجدول الحالات والمراجعة'}
       </button>
@@ -392,7 +392,7 @@ export function CaseStudyFooterNav({
         <button
           type="button"
           onClick={onNext}
-          className="flex-1 h-14 bg-[#005756] hover:bg-[#004342] active:scale-[0.98] text-white rounded-xl text-sm sm:text-base font-bold shadow-none transition-all flex items-center justify-center gap-2 cursor-pointer"
+          className="flex-1 h-14 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] active:scale-[0.98] text-white rounded-xl text-sm sm:text-base font-bold shadow-none transition-all flex items-center justify-center gap-2 cursor-pointer"
         >
           <span>حفظ ومتابعة</span>
           <ArrowLeft size={18} />
@@ -456,7 +456,7 @@ export function CaseStudyCloseConfirmModal({
           <button
             type="button"
             onClick={onConfirmSaveAndClose}
-            className="w-full h-10 bg-[#005756] hover:bg-[#004342] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            className="w-full h-10 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
             <Save size={15} />
             <span>حفظ المسودة والخروج</span>

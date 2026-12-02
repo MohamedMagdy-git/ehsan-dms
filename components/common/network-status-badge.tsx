@@ -30,7 +30,7 @@ export function NetworkStatusBadge({
           type="button"
           onClick={onTriggerSync}
           disabled={isSyncing}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#005756] hover:bg-[#004241] text-white text-[11px] font-semibold shadow-xs shadow-teal-950/15 transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-[11px] font-semibold shadow-xs shadow-teal-950/15 transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
           title="يوجد استمارات وبحوث ميدانية مسجلة محلياً بانتظار المزامنة مع الخادم"
         >
           <CloudUpload size={13} className={isSyncing ? 'animate-bounce text-teal-200' : 'text-teal-200'} />

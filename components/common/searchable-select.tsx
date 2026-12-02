@@ -180,9 +180,9 @@ export function SearchableSelect({
         aria-label={ariaLabel}
         className={cn(
           'w-full h-10 px-3 bg-white border border-slate-200 rounded-xl text-xs font-medium flex items-center justify-between gap-2 transition-colors cursor-pointer text-right',
-          'focus:outline-hidden focus:border-[#005756] focus:ring-2 focus:ring-[#005756]/15',
+          'focus:outline-hidden focus:border-[var(--brand-primary)] focus:ring-2 focus:ring-[var(--brand-primary)]',
           'disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed',
-          isOpen && 'border-[#005756] ring-2 ring-[#005756]/15',
+          isOpen && 'border-[var(--brand-primary)] ring-2 ring-[var(--brand-tint-border)]',
           displayLabel ? 'text-slate-800' : 'text-slate-400'
         )}
       >
@@ -207,7 +207,7 @@ export function SearchableSelect({
             size={15}
             className={cn(
               'text-slate-400 transition-transform duration-150',
-              isOpen && 'rotate-180 text-[#005756]'
+              isOpen && 'rotate-180 text-[var(--brand-primary)]'
             )}
           />
         </span>
@@ -222,7 +222,7 @@ export function SearchableSelect({
         >
           {/* Sticky Search Bar */}
           <div className="p-2 border-b border-slate-100 bg-slate-50/70">
-            <div className="flex items-center h-9 px-2.5 bg-white border border-slate-200 rounded-lg gap-2 focus-within:border-[#005756] focus-within:ring-1 focus-within:ring-[#005756]/20 transition-colors">
+            <div className="flex items-center h-9 px-2.5 bg-white border border-slate-200 rounded-lg gap-2 focus-within:border-[var(--brand-primary)] focus-within:ring-1 focus-within:ring-[var(--brand-primary)] transition-colors">
               <Search size={14} className="text-slate-400 shrink-0" />
               <input
                 ref={searchInputRef}
@@ -255,7 +255,7 @@ export function SearchableSelect({
               <button
                 type="button"
                 onClick={() => handleSelect(trimmedQuery)}
-                className="w-full px-2.5 py-2 rounded-lg text-xs text-right flex items-center gap-2 bg-[#005756]/8 text-[#005756] hover:bg-[#005756]/15 font-bold transition-colors cursor-pointer"
+                className="w-full px-2.5 py-2 rounded-lg text-xs text-right flex items-center gap-2 bg-[var(--brand-tint)] text-[var(--brand-primary)] hover:bg-[var(--brand-tint)] font-bold transition-colors cursor-pointer"
               >
                 <Plus size={14} className="shrink-0" />
                 <span className="truncate">
@@ -277,12 +277,12 @@ export function SearchableSelect({
                     className={cn(
                       'w-full px-2.5 py-2 rounded-lg text-xs text-right flex items-center justify-between gap-2 transition-colors cursor-pointer',
                       isSelected
-                        ? 'bg-[#005756]/10 text-[#005756] font-bold'
+                        ? 'bg-[var(--brand-tint)] text-[var(--brand-primary)] font-bold'
                         : 'text-slate-700 hover:bg-slate-50 font-medium'
                     )}
                   >
                     <span className="truncate">{opt.label}</span>
-                    {isSelected && <Check size={14} className="text-[#005756] shrink-0" />}
+                    {isSelected && <Check size={14} className="text-[var(--brand-primary)] shrink-0" />}
                   </button>
                 );
               })

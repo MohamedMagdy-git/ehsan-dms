@@ -127,7 +127,7 @@ export function StepIdentity({
       {currentQuestion === 2 && (
         <div className="space-y-3">
           <div className="space-y-1">
-            <span className="text-xs font-bold text-[#005756] flex items-center gap-1.5">
+            <span className="text-xs font-bold text-[var(--brand-primary)] flex items-center gap-1.5">
               <ShieldCheck size={15} />
               <span>التكليف الميداني</span>
             </span>
@@ -326,7 +326,7 @@ export function StepIdentity({
                   <span
                     className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
                       isSelected
-                        ? 'border-[#005756] bg-[#005756] text-white'
+                        ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white'
                         : 'border-slate-300 bg-white'
                     }`}
                   >
@@ -349,7 +349,7 @@ export function StepIdentity({
                   value={otherReferralSource}
                   onChange={(e) => setOtherReferralSource(e.target.value)}
                   placeholder="اكتب مصدر وصول الحالة (مثال: ترشيح إمام مسجد / جيران / مستشفى)..."
-                  className="w-full h-11 px-3.5 pl-12 text-xs sm:text-sm font-semibold bg-white border-2 border-[#005756] rounded-xl focus:outline-hidden text-slate-900 shadow-xs"
+                  className="w-full h-11 px-3.5 pl-12 text-xs sm:text-sm font-semibold bg-white border-2 border-[var(--brand-primary)] rounded-xl focus:outline-hidden text-slate-900 shadow-xs"
                 />
                 <button
                   type="button"
@@ -399,8 +399,8 @@ export function StepIdentity({
               {
                 level: 'medium' as PriorityLevel,
                 label: 'أولوية متوسطة (دعم جزئي)',
-                badge: 'bg-teal-50 text-teal-950 border-[#005756] ring-1 ring-[#005756]',
-                activeDot: 'border-[#005756] bg-[#005756]',
+                badge: 'bg-[var(--brand-tint)] text-teal-950 border-[var(--brand-primary)] ring-1 ring-[var(--brand-primary)]',
+                activeDot: 'border-[var(--brand-primary)] bg-[var(--brand-primary)]',
               },
               {
                 level: 'low' as PriorityLevel,

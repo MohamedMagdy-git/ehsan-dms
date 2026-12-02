@@ -166,7 +166,7 @@ export function UrgentVoucherPrintModal({
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="w-full sm:w-auto min-h-[42px] sm:min-h-0 inline-flex items-center justify-center gap-2 px-4 py-2 bg-[#005756] hover:bg-[#004342] text-white rounded-xl text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+                className="w-full sm:w-auto min-h-[42px] sm:min-h-0 inline-flex items-center justify-center gap-2 px-4 py-2 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white rounded-xl text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Printer size={15} className="shrink-0" />
                 <span>طباعة الإذن (A4)</span>
@@ -201,8 +201,8 @@ export function UrgentVoucherPrintModal({
                 مشهرة برقم 4829 لسنة 2018 - وزارة التضامن الاجتماعي
               </p>
             </div>
-            <div className="text-[11px] text-teal-900 font-bold flex items-center gap-1.5 pt-0.5">
-              <ShieldCheck className="w-3.5 h-3.5 text-teal-700" />
+            <div className="text-[11px] text-[#172532] font-bold flex items-center gap-1.5 pt-0.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#02757E]" />
               <span>إدارة المساعدات الاجتماعية والإغاثة العاجلة · وحدة التبرعات المقيدة</span>
             </div>
           </div>
@@ -257,7 +257,7 @@ export function UrgentVoucherPrintModal({
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-slate-700 mt-1 font-medium">
             <span>
               مصرف الصرف الشرعي:{' '}
-              <strong className="text-teal-900 font-bold">{order.shariaCategoryName}</strong>
+              <strong className="text-[#02757E] font-bold">{order.shariaCategoryName}</strong>
             </span>
             <span className="text-slate-400">·</span>
             <span>
@@ -295,7 +295,7 @@ export function UrgentVoucherPrintModal({
           {/* Tafqeet in safe, enclosed financial strip */}
           <div className="bg-white border-2 border-slate-800 px-3 py-2 rounded-lg flex items-center justify-between text-xs sm:text-sm font-bold text-slate-950">
             <span className="text-slate-600 text-xs shrink-0 font-medium">التفقيط المالي الرسمي:</span>
-            <span className="text-teal-950 font-black text-center flex-1 px-2">
+            <span className="text-[#172532] font-black text-center flex-1 px-2">
               {tafqeetText}
             </span>
           </div>
@@ -324,7 +324,7 @@ export function UrgentVoucherPrintModal({
               {/* Alias / Secondary */}
               <div className="flex items-start gap-1.5">
                 <span className="text-slate-500 min-w-[110px] font-medium shrink-0">اسم الشهرة / البديل:</span>
-                <span className="font-bold text-teal-900">
+                <span className="font-bold text-[#02757E]">
                   {order.beneficiarySecondaryName || 'لا يوجد (المستفيد الأصيل)'}
                 </span>
               </div>
@@ -367,7 +367,7 @@ export function UrgentVoucherPrintModal({
                 </div>
                 <div>
                   <span>الباحث الميداني المكلف بالتسليم: </span>
-                  <strong className="text-teal-900">{order.assignedResearcher}</strong>
+                  <strong className="text-[#02757E]">{order.assignedResearcher}</strong>
                 </div>
               </div>
             </div>
@@ -469,8 +469,8 @@ export function UrgentVoucherPrintModal({
               <div className="space-y-1 text-center">
                 <div className="text-[10px] text-slate-700">التوقيع: ....................</div>
                 {/* Official Oval Stamp Area */}
-                <div className="border-2 border-dashed border-teal-800/80 rounded-full py-1 px-2 mx-auto w-24 bg-white print:border-slate-800">
-                  <span className="text-[8.5px] font-bold text-teal-950 print:text-slate-900 block leading-tight">
+                <div className="border-2 border-dashed border-[#02757E]/80 rounded-full py-1 px-2 mx-auto w-24 bg-white print:border-[#172532]">
+                  <span className="text-[8.5px] font-bold text-[#172532] print:text-[#172532] block leading-tight">
                     خاتم الجمعية
                   </span>
                   <span className="text-[7.5px] text-slate-500 block">إحسان المشهرة</span>

@@ -1244,12 +1244,12 @@ export function CaseStudyModal() {
                 تقرير بحث حالة
               </h3>
               <div className="flex items-center gap-1.5 mt-0.5 text-[11px] text-slate-500">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#005756]" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[var(--brand-primary)]" />
                 <span>متصل · حفظ تلقائي</span>
                 {lastSavedTime && (
                   <>
                     <span className="text-slate-300">·</span>
-                    <span className="text-[#005756] font-medium">حُفظ {lastSavedTime}</span>
+                    <span className="text-[var(--brand-primary)] font-medium">حُفظ {lastSavedTime}</span>
                   </>
                 )}
               </div>
@@ -1281,7 +1281,7 @@ export function CaseStudyModal() {
           <div className="px-5 pt-3 pb-2.5 bg-white">
             <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden flex">
               <div
-                className="bg-[#005756] h-full rounded-full transition-all duration-300"
+                className="bg-[var(--brand-primary)] h-full rounded-full transition-all duration-300"
                 style={{ width: `${completionPercentage}%` }}
               />
             </div>
@@ -1289,7 +1289,7 @@ export function CaseStudyModal() {
               <span className="text-slate-700">
                 سؤال {currentQuestion} من {totalQuestions}
               </span>
-              <span className="text-[#005756] tabular-nums bg-slate-50 px-2 py-0.5 rounded-md border border-slate-200">
+              <span className="text-[var(--brand-primary)] tabular-nums bg-slate-50 px-2 py-0.5 rounded-md border border-slate-200">
                 {completionPercentage}%
               </span>
             </div>

@@ -24,7 +24,7 @@ export function Footer() {
         <div className="max-w-7xl mx-auto flex flex-col lg:flex-row items-center justify-between gap-3 text-center lg:text-right">
           {/* Right Side: Identity & Activity */}
           <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2 text-slate-700 font-medium order-1 lg:order-1">
-            <span className="w-2 h-2 rounded-full bg-[#005756] shrink-0" />
+            <span className="w-2 h-2 rounded-full bg-[var(--brand-primary)] shrink-0" />
             <span>منظومة إدارة المساعدات الإنسانية · إحسان</span>
             <span className="px-1.5 py-0.5 rounded-md text-[10px] tabular-nums font-semibold bg-slate-100 text-slate-500 border border-slate-200/80">
               v0.9.5-beta
@@ -41,8 +41,8 @@ export function Footer() {
 
             {/* Success notification if just reset */}
             {resetSuccess && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-medium animate-in fade-in">
-                <CheckCircle2 size={13} className="text-emerald-600" />
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[var(--brand-tint)] text-[var(--brand-primary)] border border-[var(--brand-tint-border)] text-[11px] font-medium animate-in fade-in">
+                <CheckCircle2 size={13} className="text-[var(--brand-primary)]" />
                 <span>تمت استعادة البيانات بنجاح</span>
               </span>
             )}
@@ -54,7 +54,7 @@ export function Footer() {
               className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 hover:text-slate-900 text-[11px] font-semibold transition-all hover:border-slate-400 active:scale-98 shadow-2xs cursor-pointer"
               title="استعادة قاعدة البيانات الافتراضية للنظام"
             >
-              <RotateCcw size={12} className="text-teal-700" />
+              <RotateCcw size={12} className="text-[var(--brand-primary)]" />
               <span>استعادة البيانات الافتراضية</span>
             </button>
           </div>
@@ -123,7 +123,7 @@ export function Footer() {
               <button
                 type="button"
                 onClick={handleConfirmReset}
-                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[#005756] hover:bg-[#004443] text-white text-xs font-bold transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-xs font-bold transition-colors cursor-pointer"
               >
                 <RotateCcw size={13} />
                 <span>نعم، إعادة الضبط الآن</span>

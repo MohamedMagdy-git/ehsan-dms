@@ -73,7 +73,7 @@ export function FieldFaqAccordion() {
               key={item.id}
               className={`rounded-2xl border transition-all duration-200 overflow-hidden ${
                 isOpen
-                  ? 'bg-white border-[#005756]/35 ring-1 ring-[#005756]/10 shadow-2xs'
+                  ? 'bg-white border-[var(--brand-tint-border)] ring-1 ring-[var(--brand-tint-border)] shadow-2xs'
                   : 'bg-slate-100/75 hover:bg-slate-100 border-slate-200/85'
               }`}
             >
@@ -81,13 +81,13 @@ export function FieldFaqAccordion() {
                 type="button"
                 aria-expanded={isOpen}
                 onClick={() => toggleFaq(item.id)}
-                className="w-full px-4 py-3.5 sm:px-5 sm:py-4 flex items-center justify-between gap-3 text-right cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[#005756]/30 rounded-2xl"
+                className="w-full px-4 py-3.5 sm:px-5 sm:py-4 flex items-center justify-between gap-3 text-right cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] rounded-2xl"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <span
                     className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold tabular-nums shrink-0 border transition-colors duration-200 ${
                       isOpen
-                        ? 'bg-[#005756]/10 text-[#005756] border-[#005756]/20'
+                        ? 'bg-[var(--brand-tint)] text-[var(--brand-primary)] border-[var(--brand-tint-border)]'
                         : 'bg-white text-slate-700 border-slate-200/90'
                     }`}
                   >
@@ -106,8 +106,8 @@ export function FieldFaqAccordion() {
                   aria-hidden="true"
                   className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 border transition-colors duration-200 ${
                     isOpen
-                      ? 'bg-white text-[#005756] border-[#005756]/30'
-                      : 'bg-[#005756] text-white border-[#005756]'
+                      ? 'bg-white text-[var(--brand-primary)] border-[var(--brand-tint-border)]'
+                      : 'bg-[var(--brand-primary)] text-white border-[var(--brand-primary)]'
                   }`}
                 >
                   <motion.span

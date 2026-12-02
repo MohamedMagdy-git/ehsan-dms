@@ -86,11 +86,11 @@ export function PWAInstallWidget({ collapsed = false }: PWAInstallWidgetProps) {
         <button
           type="button"
           onClick={handleInstallClick}
-          className="w-11 h-11 rounded-xl bg-gradient-to-b from-[#003833] to-[#004d40] border border-teal-500/40 text-white hover:border-teal-300 active:scale-95 transition-all shadow-md flex items-center justify-center cursor-pointer group"
+          className="w-11 h-11 rounded-xl bg-white/10 border border-white/15 text-white hover:bg-white/15 active:scale-95 transition-all flex items-center justify-center cursor-pointer group"
           title="تثبيت تطبيق إحسان"
           aria-label="تثبيت تطبيق إحسان"
         >
-          <HandHeart size={19} className="text-teal-300 group-hover:text-white transition-colors" />
+          <HandHeart size={19} className="text-[var(--brand-sidebar-icon-active)] group-hover:text-white transition-colors" />
         </button>
 
         {/* iOS Instruction Modal */}
@@ -138,7 +138,7 @@ export function PWAInstallWidget({ collapsed = false }: PWAInstallWidgetProps) {
                 <button
                   type="button"
                   onClick={() => setShowIOSModal(false)}
-                  className="w-full py-2.5 bg-[#005756] hover:bg-[#004241] text-white font-bold rounded-xl text-xs cursor-pointer transition-colors"
+                  className="w-full py-2.5 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white font-bold rounded-xl text-xs cursor-pointer transition-colors"
                 >
                   فهمت ذلك
                 </button>
@@ -153,49 +153,17 @@ export function PWAInstallWidget({ collapsed = false }: PWAInstallWidgetProps) {
   // Full Expanded Bento Card (Matching User Attachment)
   return (
     <>
-      <div className="relative overflow-hidden rounded-2xl p-4 mx-3 my-2 text-white bg-gradient-to-b from-[#003833] via-[#003e38] to-[#004d40] border border-teal-500/30 shadow-xl shadow-teal-950/40 shrink-0 select-none animate-in fade-in duration-200">
-        {/* Subtle abstract green wave lines background (faithful to attachment) */}
-        <svg
-          className="absolute inset-0 w-full h-full pointer-events-none opacity-30"
-          viewBox="0 0 200 160"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          preserveAspectRatio="none"
-        >
-          <path
-            d="M-20 40 C 40 10, 80 90, 150 30 C 190 -10, 220 50, 240 80"
-            stroke="#34d399"
-            strokeWidth="1.2"
-            strokeLinecap="round"
-            opacity="0.6"
-          />
-          <path
-            d="M-10 80 C 60 50, 100 120, 180 60 C 210 35, 230 90, 250 120"
-            stroke="#10b981"
-            strokeWidth="1"
-            strokeLinecap="round"
-            opacity="0.4"
-          />
-          <path
-            d="M10 120 C 70 80, 120 140, 200 90"
-            stroke="#6ee7b7"
-            strokeWidth="0.8"
-            strokeLinecap="round"
-            opacity="0.3"
-          />
-          <circle cx="160" cy="20" r="50" fill="#10b981" opacity="0.08" />
-        </svg>
-
+      <div className="relative overflow-hidden rounded-2xl p-4 mx-3 my-2 text-white bg-white/[0.07] border border-white/15 shrink-0 select-none animate-in fade-in duration-200">
         {/* Top Header: Official HandHeart Logo + Subtle Close Button */}
         <div className="relative z-10 flex items-center justify-between">
-          <div className="w-8 h-8 rounded-xl bg-teal-500/20 border border-teal-400/30 flex items-center justify-center text-teal-300 shadow-xs shrink-0">
-            <HandHeart size={18} className="text-teal-300" />
+          <div className="w-8 h-8 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-[var(--brand-sidebar-icon-active)] shrink-0">
+            <HandHeart size={18} className="text-[var(--brand-sidebar-icon-active)]" />
           </div>
 
           <button
             type="button"
             onClick={handleDismiss}
-            className="w-6 h-6 rounded-full flex items-center justify-center text-teal-200/70 hover:text-white hover:bg-white/15 active:scale-90 transition-all cursor-pointer"
+            className="w-6 h-6 rounded-full flex items-center justify-center text-white/70 hover:text-white hover:bg-white/15 active:scale-90 transition-all cursor-pointer"
             title="إخفاء التنبيه"
             aria-label="إخفاء التنبيه"
           >
@@ -208,7 +176,7 @@ export function PWAInstallWidget({ collapsed = false }: PWAInstallWidgetProps) {
           <h4 className="text-white font-bold text-sm tracking-tight leading-snug">
             تثبيت تطبيق إحسان
           </h4>
-          <p className="text-teal-200/80 text-[11.5px] mt-0.5 leading-normal">
+          <p className="text-white/75 text-[11.5px] mt-0.5 leading-normal">
             لتشغيل أسرع وإشعارات مباشرة
           </p>
         </div>
@@ -218,7 +186,7 @@ export function PWAInstallWidget({ collapsed = false }: PWAInstallWidgetProps) {
           <button
             type="button"
             onClick={handleInstallClick}
-            className="w-full py-2 rounded-xl font-bold text-xs bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white shadow-xs transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer hover:scale-[1.01] active:scale-[0.98]"
+            className="w-full py-2 rounded-xl font-bold text-xs bg-[var(--brand-accent)] hover:opacity-90 text-white transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]"
           >
             <Download size={14} className="shrink-0" />
             <span>تثبيت الآن</span>
@@ -271,7 +239,7 @@ export function PWAInstallWidget({ collapsed = false }: PWAInstallWidgetProps) {
               <button
                 type="button"
                 onClick={() => setShowIOSModal(false)}
-                className="w-full py-2.5 bg-[#005756] hover:bg-[#004241] text-white font-bold rounded-xl text-xs cursor-pointer transition-colors"
+                className="w-full py-2.5 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white font-bold rounded-xl text-xs cursor-pointer transition-colors"
               >
                 فهمت ذلك
               </button>

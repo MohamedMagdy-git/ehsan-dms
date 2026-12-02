@@ -101,9 +101,9 @@ export function MobileBottomNav() {
                 }}
                 whileTap={prefersReducedMotion ? undefined : { scale: 0.93 }}
                 transition={tapTransition}
-                className={`relative flex flex-col items-center justify-center h-[52px] min-h-[44px] py-1 px-1 rounded-xl cursor-pointer select-none transition-colors duration-200 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[#005756]/30 ${
+                className={`relative flex flex-col items-center justify-center h-[52px] min-h-[44px] py-1 px-1 rounded-xl cursor-pointer select-none transition-colors duration-200 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] ${
                   isActive
-                    ? 'text-[#005756]'
+                    ? 'text-[var(--brand-primary)]'
                     : 'text-slate-500 hover:bg-slate-100/80 hover:text-slate-800'
                 }`}
               >
@@ -112,7 +112,7 @@ export function MobileBottomNav() {
                     layoutId="activeMobileNavIndicator"
                     initial={false}
                     transition={indicatorTransition}
-                    className="pointer-events-none absolute inset-0 rounded-xl bg-[#005756]/10 border border-[#005756]/15"
+                    className="pointer-events-none absolute inset-0 rounded-xl bg-[var(--brand-tint)] border border-[var(--brand-tint-border)]"
                     aria-hidden="true"
                   />
                 )}
@@ -129,7 +129,7 @@ export function MobileBottomNav() {
                         className={`absolute -top-1.5 -left-2.5 min-w-[16px] h-4 px-1 rounded-full text-[9px] font-bold tabular-nums flex items-center justify-center ring-2 ring-white ${
                           item.isUrgentBadge
                             ? 'bg-rose-600 text-white'
-                            : 'bg-[#005756] text-white'
+                            : 'bg-[var(--brand-primary)] text-white'
                         }`}
                       >
                         {item.badge}

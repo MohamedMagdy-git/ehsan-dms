@@ -115,7 +115,7 @@ export function StepFinancials({
                   value={basicIncomeSources}
                   onChange={(e) => setBasicIncomeSources(e.target.value)}
                   placeholder="مثال: معاش تكافل وكرامة، معاش تأميني، راتب شهري..."
-                  className="w-full h-10 px-3 pl-11 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-medium focus:border-[#005756] focus:bg-white focus:outline-hidden"
+                  className="w-full h-10 px-3 pl-11 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-medium focus:border-[var(--brand-primary)] focus:bg-white focus:outline-hidden"
                 />
                 <button
                   type="button"
@@ -189,7 +189,7 @@ export function StepFinancials({
                   value={additionalIncomeSources}
                   onChange={(e) => setAdditionalIncomeSources(e.target.value)}
                   placeholder="مثال: يوميات عمالة غير منتظمة، خياطة، مساعدة أهل..."
-                  className="w-full h-10 px-3 pl-11 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-medium focus:border-[#005756] focus:bg-white focus:outline-hidden"
+                  className="w-full h-10 px-3 pl-11 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-800 font-medium focus:border-[var(--brand-primary)] focus:bg-white focus:outline-hidden"
                 />
                 <button
                   type="button"
@@ -443,7 +443,7 @@ export function StepFinancials({
               <span className="text-xs text-slate-500 font-semibold block mb-1">
                 صافي العجز الشهري المقترح للتغطية
               </span>
-              <span className="text-3xl sm:text-4xl font-black text-[#005756] tabular-nums tracking-tight">
+              <span className="text-3xl sm:text-4xl font-black text-[var(--brand-primary)] tabular-nums tracking-tight">
                 {netFinancialGap.toLocaleString('en-US')} ج.م
               </span>
             </div>

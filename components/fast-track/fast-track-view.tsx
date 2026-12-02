@@ -492,7 +492,7 @@ export function FastTrackView() {
           onClick={() => setActiveTab('funds')}
           className={`px-4 py-2 text-xs font-bold rounded-xl transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'funds'
-              ? 'bg-[#005756] text-white shadow-xs'
+              ? 'bg-[var(--brand-primary)] text-white shadow-xs'
               : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
           }`}
         >
@@ -505,7 +505,7 @@ export function FastTrackView() {
           onClick={() => setActiveTab('orders')}
           className={`px-4 py-2 text-xs font-bold rounded-xl transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'orders'
-              ? 'bg-[#005756] text-white shadow-xs'
+              ? 'bg-[var(--brand-primary)] text-white shadow-xs'
               : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
           }`}
         >
@@ -1180,7 +1180,7 @@ export function FastTrackView() {
                   <span className="font-bold text-sm text-slate-900">
                     {orderModalCase.primaryName || orderModalCase.fullName}
                     {orderModalCase.secondaryName && (
-                      <span className="text-[#005756] mr-1.5 font-semibold">
+                      <span className="text-[var(--brand-primary)] mr-1.5 font-semibold">
                         ({orderModalCase.secondaryName})
                       </span>
                     )}
@@ -1216,7 +1216,7 @@ export function FastTrackView() {
                     max={activeFundBalance}
                     value={orderAmount || ''}
                     onChange={(e) => setOrderAmount(Number(e.target.value))}
-                    className="w-full text-base font-black px-4 py-2.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#005756]/15 focus:border-[#005756] focus:outline-hidden text-slate-900 transition-colors"
+                    className="w-full text-base font-black px-4 py-2.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-[var(--brand-primary)] focus:border-[var(--brand-primary)] focus:outline-hidden text-slate-900 transition-colors"
                   />
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
                     ج.م
@@ -1255,7 +1255,7 @@ export function FastTrackView() {
                       setOrderDeadline(e.target.value);
                       setDeadlineReason('تاريخ محدد يدوياً');
                     }}
-                    className="w-full pl-3 pr-9 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-[#005756]/15 focus:border-[#005756] focus:outline-hidden text-slate-900 transition-colors"
+                    className="w-full pl-3 pr-9 py-2.5 bg-white border border-slate-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-[var(--brand-primary)] focus:border-[var(--brand-primary)] focus:outline-hidden text-slate-900 transition-colors"
                   />
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px] text-slate-500">
@@ -1280,7 +1280,7 @@ export function FastTrackView() {
                         }}
                         className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border transition-colors cursor-pointer ${
                           isSelected
-                            ? 'bg-[#005756] text-white border-[#005756]'
+                            ? 'bg-[var(--brand-primary)] text-white border-[var(--brand-primary)]'
                             : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
                         }`}
                       >
@@ -1299,7 +1299,7 @@ export function FastTrackView() {
                   value={orderPurpose}
                   onChange={(e) => setOrderPurpose(e.target.value)}
                   placeholder="مثال: شراء أدوية وفلاتر جلسات الغسيل الكلوي وفق روشتة معتمدة..."
-                  className="w-full p-3 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-[#005756]/15 focus:border-[#005756] focus:outline-hidden text-slate-900 resize-none transition-colors"
+                  className="w-full p-3 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-[var(--brand-primary)] focus:border-[var(--brand-primary)] focus:outline-hidden text-slate-900 resize-none transition-colors"
                 />
               </div>
 
@@ -1324,7 +1324,7 @@ export function FastTrackView() {
               <button
                 type="button"
                 onClick={handleConfirmDisbursement}
-                className="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#005756] text-white hover:bg-[#004342] transition-colors flex items-center gap-1.5 active:scale-95 cursor-pointer"
+                className="px-5 py-2.5 rounded-xl text-xs font-bold bg-[var(--brand-primary)] text-white hover:bg-[var(--brand-primary-hover)] transition-colors flex items-center gap-1.5 active:scale-95 cursor-pointer"
               >
                 <Check className="w-4 h-4 stroke-[2.5]" />
                 اعتماد وإصدار إذن الصرف فوراً
@@ -1381,7 +1381,7 @@ export function FastTrackView() {
                   <span className="font-bold text-sm text-slate-900">
                     {fulfillmentOrder.beneficiaryPrimaryName}
                     {fulfillmentOrder.beneficiarySecondaryName && (
-                      <span className="text-[#005756] mr-1.5 font-semibold">
+                      <span className="text-[var(--brand-primary)] mr-1.5 font-semibold">
                         ({fulfillmentOrder.beneficiarySecondaryName})
                       </span>
                     )}
@@ -1415,7 +1415,7 @@ export function FastTrackView() {
                   value={deliveryReceiptNo}
                   onChange={(e) => setDeliveryReceiptNo(e.target.value)}
                   placeholder="مثال: إيصال استلام ص-304 / سند تسليم يدوي رقم 892"
-                  className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs tabular-nums focus:ring-2 focus:ring-[#005756]/15 focus:border-[#005756] focus:outline-hidden text-slate-900 transition-colors"
+                  className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs tabular-nums focus:ring-2 focus:ring-[var(--brand-primary)] focus:border-[var(--brand-primary)] focus:outline-hidden text-slate-900 transition-colors"
                 />
                 <p className="text-[11px] text-slate-500">
                   رقم إيصال الاستلام الموقّع والمبصوم من المستحق في الميدان لتسهيل المطابقة أثناء المراجعة.
@@ -1426,14 +1426,14 @@ export function FastTrackView() {
               <div className="space-y-1.5">
                 <label className="font-bold text-slate-700">طريقة الاستلام والتسليم المعتمدة:</label>
                 <div className="grid grid-cols-1 gap-2">
-                  <label className={`p-2.5 rounded-xl border flex items-center gap-2.5 cursor-pointer transition-colors ${deliveryMethod === 'cash_signed' ? 'bg-teal-50/50 border-[#005756] text-slate-900 font-bold' : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'}`}>
+                  <label className={`p-2.5 rounded-xl border flex items-center gap-2.5 cursor-pointer transition-colors ${deliveryMethod === 'cash_signed' ? 'bg-[var(--brand-tint)] border-[var(--brand-primary)] text-slate-900 font-bold' : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'}`}>
                     <input
                       type="radio"
                       name="deliveryMethod"
                       value="cash_signed"
                       checked={deliveryMethod === 'cash_signed'}
                       onChange={() => setDeliveryMethod('cash_signed')}
-                      className="text-[#005756] focus:ring-[#005756]"
+                      className="text-[var(--brand-primary)] focus:ring-[var(--brand-primary)]"
                     />
                     <div>
                       <span>نقداً باليد بموجب إيصال موقّع ومبصوم</span>
@@ -1441,14 +1441,14 @@ export function FastTrackView() {
                     </div>
                   </label>
 
-                  <label className={`p-2.5 rounded-xl border flex items-center gap-2.5 cursor-pointer transition-colors ${deliveryMethod === 'postal_transfer' ? 'bg-teal-50/50 border-[#005756] text-slate-900 font-bold' : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'}`}>
+                  <label className={`p-2.5 rounded-xl border flex items-center gap-2.5 cursor-pointer transition-colors ${deliveryMethod === 'postal_transfer' ? 'bg-[var(--brand-tint)] border-[var(--brand-primary)] text-slate-900 font-bold' : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'}`}>
                     <input
                       type="radio"
                       name="deliveryMethod"
                       value="postal_transfer"
                       checked={deliveryMethod === 'postal_transfer'}
                       onChange={() => setDeliveryMethod('postal_transfer')}
-                      className="text-[#005756] focus:ring-[#005756]"
+                      className="text-[var(--brand-primary)] focus:ring-[var(--brand-primary)]"
                     />
                     <div>
                       <span>حوالة بريدية رسمية (مكتب البريد المصري)</span>
@@ -1456,14 +1456,14 @@ export function FastTrackView() {
                     </div>
                   </label>
 
-                  <label className={`p-2.5 rounded-xl border flex items-center gap-2.5 cursor-pointer transition-colors ${deliveryMethod === 'direct_vendor_payment' ? 'bg-teal-50/50 border-[#005756] text-slate-900 font-bold' : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'}`}>
+                  <label className={`p-2.5 rounded-xl border flex items-center gap-2.5 cursor-pointer transition-colors ${deliveryMethod === 'direct_vendor_payment' ? 'bg-[var(--brand-tint)] border-[var(--brand-primary)] text-slate-900 font-bold' : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'}`}>
                     <input
                       type="radio"
                       name="deliveryMethod"
                       value="direct_vendor_payment"
                       checked={deliveryMethod === 'direct_vendor_payment'}
                       onChange={() => setDeliveryMethod('direct_vendor_payment')}
-                      className="text-[#005756] focus:ring-[#005756]"
+                      className="text-[var(--brand-primary)] focus:ring-[var(--brand-primary)]"
                     />
                     <div>
                       <span>سداد مباشر لفاتورة علاج أو مورد أو دائن</span>
@@ -1481,7 +1481,7 @@ export function FastTrackView() {
                   value={deliveryNotes}
                   onChange={(e) => setDeliveryNotes(e.target.value)}
                   placeholder="مثال: تم تسليم المساعدة لرب الأسرة بمقر السكن بحضور باحث المنطقة، مع التأكد من سلامة الصرف..."
-                  className="w-full p-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-[#005756]/15 focus:border-[#005756] focus:outline-hidden text-slate-900 resize-none transition-colors"
+                  className="w-full p-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-[var(--brand-primary)] focus:border-[var(--brand-primary)] focus:outline-hidden text-slate-900 resize-none transition-colors"
                 />
               </div>
 
@@ -1506,7 +1506,7 @@ export function FastTrackView() {
               <button
                 type="button"
                 onClick={handleConfirmFulfillment}
-                className="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#005756] text-white hover:bg-[#004342] transition-colors flex items-center gap-1.5 cursor-pointer active:scale-95"
+                className="px-5 py-2.5 rounded-xl text-xs font-bold bg-[var(--brand-primary)] text-white hover:bg-[var(--brand-primary-hover)] transition-colors flex items-center gap-1.5 cursor-pointer active:scale-95"
               >
                 <Check className="w-4 h-4 stroke-[2.5]" />
                 تأكيد التسليم
