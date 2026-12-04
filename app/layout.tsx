@@ -4,7 +4,8 @@ import { ServiceWorkerRegister } from '@/components/common/service-worker-regist
 import { ToastProvider } from '@/context/toast-context';
 
 export const viewport: Viewport = {
-  themeColor: '#172532',
+  themeColor: '#ffffff',
+  colorScheme: 'light',
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
@@ -41,6 +42,11 @@ export default function RootLayout({
 }) {
   return (
     <html lang="ar" dir="rtl" className="h-full overflow-x-hidden" suppressHydrationWarning>
+      <head>
+        <meta name="theme-color" content="#ffffff" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+        <meta name="color-scheme" content="light" />
+      </head>
       <body className="h-full bg-[var(--app-canvas)] text-slate-900 antialiased selection:bg-[var(--brand-primary)] selection:text-white overflow-x-hidden w-full" suppressHydrationWarning>
         <ToastProvider>
           <ServiceWorkerRegister />

@@ -119,7 +119,7 @@ export function QuickFieldDeliveryModal({
                     <span>{displayName}</span>
                   </div>
                   {noteText && noteText.trim() && (
-                    <div className="text-[10px] text-slate-800 font-semibold bg-amber-50/90 print:bg-transparent p-1 rounded mt-0.5 border border-amber-200 print:border-none print:p-0 print:text-black leading-tight">
+                    <div className="text-xs text-slate-700 font-medium bg-amber-50/90 print:bg-transparent p-1 rounded mt-0.5 border border-amber-200 print:border-none print:p-0 print:text-black leading-tight">
                       📌 {noteText}
                     </div>
                   )}

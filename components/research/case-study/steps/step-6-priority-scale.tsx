@@ -64,14 +64,14 @@ export function Step6PriorityScale({
           <button
             type="button"
             onClick={handleApplySuggested}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#005756]/10 hover:bg-[#005756]/15 border border-[#005756]/25 text-[#005756] text-xs font-semibold transition-colors cursor-pointer shrink-0 tabular-nums"
+            className="h-8 px-3 rounded-xl inline-flex items-center justify-center gap-1.5 select-none transition-all text-xs font-semibold tabular-nums shrink-0 w-full sm:w-auto bg-[#005756]/10 hover:bg-[#005756]/15 border border-[#005756]/25 text-[#005756] cursor-pointer"
           >
-            <Sparkles size={13} className="shrink-0" />
+            <Sparkles className="w-3.5 h-3.5 shrink-0" />
             <span>تطبيق المقترح ({suggestedPriority})</span>
           </button>
         ) : (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200/80 text-emerald-700 text-[11px] font-semibold shrink-0 tabular-nums">
-            <Check size={12} strokeWidth={2.5} className="shrink-0" />
+          <span className="h-8 px-3 rounded-xl inline-flex items-center justify-center gap-1.5 select-none transition-all text-xs font-semibold tabular-nums shrink-0 w-full sm:w-auto bg-emerald-50 border border-emerald-200/80 text-emerald-700 cursor-default">
+            <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={2.5} />
             <span>
               {appliedViaButton
                 ? `تم اعتماد المقترح (${suggestedPriority})`

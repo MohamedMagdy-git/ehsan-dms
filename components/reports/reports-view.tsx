@@ -442,7 +442,7 @@ export function ReportsView() {
                               }));
                             }}
                             placeholder="ملاحظة تسليم اختيارية للباحث..."
-                            className="w-full h-10 px-3 py-2 bg-slate-50/70 hover:bg-white focus:bg-white border border-slate-200 focus:border-[var(--brand-primary)] rounded-xl text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-1 focus:ring-[var(--brand-primary)] transition"
+                            className="h-8 px-2.5 py-1 w-full rounded-lg bg-slate-50/60 hover:bg-slate-50 focus:bg-white border border-slate-200/90 focus:border-[#005756] text-xs font-medium text-slate-700 placeholder:text-xs placeholder:text-slate-400 transition-colors outline-none"
                           />
                         </td>
                       </tr>
@@ -550,7 +550,7 @@ export function ReportsView() {
                           }));
                         }}
                         placeholder="ملاحظة تسليم اختيارية للباحث..."
-                        className="w-full h-9 px-2.5 py-1.5 bg-slate-50 hover:bg-white focus:bg-white border border-slate-200 rounded-lg text-xs sm:text-sm font-normal text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:border-[var(--brand-primary)] focus:ring-1 focus:ring-[var(--brand-primary)] transition"
+                        className="h-8 px-2.5 py-1 w-full rounded-lg bg-slate-50/60 hover:bg-slate-50 focus:bg-white border border-slate-200/90 focus:border-[#005756] text-xs font-medium text-slate-700 placeholder:text-xs placeholder:text-slate-400 transition-colors outline-none"
                       />
                     </div>
                   </div>
