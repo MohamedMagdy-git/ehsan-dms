@@ -311,7 +311,7 @@ export function ResearcherFormModal({
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="مثال: أ. محمد عبد الرحمن"
-                      className="w-full h-10 px-3 bg-white border border-slate-200/80 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#005756] focus-visible:border-[#005756]"
+                      className="w-full h-10 px-3 bg-white border border-slate-200/80 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:border-[var(--brand-primary)]"
                     />
                   </div>
 
@@ -329,7 +329,7 @@ export function ResearcherFormModal({
                       value={roleTitle}
                       onChange={(e) => setRoleTitle(e.target.value)}
                       placeholder="مثال: باحث ميداني معتمد"
-                      className="w-full h-10 px-3 bg-white border border-slate-200/80 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#005756] focus-visible:border-[#005756]"
+                      className="w-full h-10 px-3 bg-white border border-slate-200/80 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:border-[var(--brand-primary)]"
                     />
                   </div>
                 </div>
@@ -348,7 +348,7 @@ export function ResearcherFormModal({
                         onClick={() => setRoleTitle(title)}
                         className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors cursor-pointer ${
                           isSelected
-                            ? 'bg-[#005756] text-white'
+                            ? 'bg-[var(--brand-primary)] text-white'
                             : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
                         }`}
                       >
@@ -376,7 +376,7 @@ export function ResearcherFormModal({
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="01012345678"
-                  className="w-full h-10 px-3 bg-white border border-slate-200/80 rounded-xl text-xs text-slate-900 text-right placeholder:text-slate-400 tabular-nums focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#005756] focus-visible:border-[#005756]"
+                  className="w-full h-10 px-3 bg-white border border-slate-200/80 rounded-xl text-xs text-slate-900 text-right placeholder:text-slate-400 tabular-nums focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:border-[var(--brand-primary)]"
                 />
               </div>
 
@@ -397,7 +397,7 @@ export function ResearcherFormModal({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@ehsan-initiative.org"
-                  className="w-full h-10 px-3 bg-white border border-slate-200/80 rounded-xl text-xs text-slate-900 text-right placeholder:text-slate-400 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#005756] focus-visible:border-[#005756]"
+                  className="w-full h-10 px-3 bg-white border border-slate-200/80 rounded-xl text-xs text-slate-900 text-right placeholder:text-slate-400 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:border-[var(--brand-primary)]"
                 />
               </div>
             </div>
@@ -425,7 +425,7 @@ export function ResearcherFormModal({
                     }
                   }}
                   placeholder="اكتب اسم الحي أو المنطقة واضغط إضافة..."
-                  className="flex-1 h-9 px-3 bg-white border border-slate-200/80 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#005756] focus-visible:border-[#005756]"
+                  className="flex-1 h-9 px-3 bg-white border border-slate-200/80 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:border-[var(--brand-primary)]"
                 />
                 <button
                   type="button"
@@ -503,7 +503,7 @@ export function ResearcherFormModal({
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
                 placeholder="مثال: متطوع متخصص في المعاينات الميدانية ومتابعة الأسر الأولى بالرعاية..."
-                className="w-full p-3 bg-white border border-slate-200/80 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 leading-relaxed focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#005756] focus-visible:border-[#005756] resize-none"
+                className="w-full p-3 bg-white border border-slate-200/80 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 leading-relaxed focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:border-[var(--brand-primary)] resize-none"
               />
             </div>
           </div>
@@ -519,7 +519,7 @@ export function ResearcherFormModal({
             </button>
             <button
               type="submit"
-              className="h-10 px-5 rounded-xl bg-[#005756] hover:bg-[#004746] text-white text-xs font-semibold transition-colors cursor-pointer"
+              className="h-10 px-5 rounded-xl bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-xs font-semibold transition-colors cursor-pointer"
             >
               {submitButtonLabel}
             </button>

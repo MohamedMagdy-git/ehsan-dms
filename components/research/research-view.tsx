@@ -32,6 +32,8 @@ import {
   Users,
   DoorOpen,
   AlertCircle,
+  BookOpen,
+  Scale,
 } from 'lucide-react';
 import { CustomSelect } from '@/components/ui/custom-select';
 
@@ -47,7 +49,7 @@ function getCasePrimaryCategoryTag(c: BeneficiaryCase): string {
   const intakeMatch = c.notes?.match(/\[طلب جديد - الاحتياج:\s*([^\]]+)\]/u);
   const rawType = [
     c.recommendedAssistanceType,
-    c.surveyAnswers?.recommendedAssistanceType,
+    c.surveyAnswers?.mobileSurvey?.section6?.needDescription,
     intakeMatch?.[1],
   ]
     .filter(Boolean)
@@ -174,7 +176,7 @@ function FieldResearchTaskCard({
             <button
               type="button"
               onClick={() => onOpenDetails(c.id)}
-              className="font-bold text-base text-slate-900 hover:text-[#005756] transition-colors text-right cursor-pointer leading-snug min-w-0 truncate"
+              className="font-bold text-base text-slate-900 hover:text-[var(--brand-primary)] transition-colors text-right cursor-pointer leading-snug min-w-0 truncate"
             >
               {c.fullName}
             </button>
@@ -250,7 +252,7 @@ function FieldResearchTaskCard({
             type="button"
             onClick={() => onOpenNotes(c.id)}
             title="فتح ملاحظات الحالة"
-            className="inline-flex items-center gap-1.5 hover:text-[#005756] transition-colors cursor-pointer tabular-nums"
+            className="inline-flex items-center gap-1.5 hover:text-[var(--brand-primary)] transition-colors cursor-pointer tabular-nums"
           >
             <MessageSquare size={13} className="text-slate-400 shrink-0" />
             <span>
@@ -321,7 +323,7 @@ function FieldResearchTaskCard({
           <button
             type="button"
             onClick={() => onStartSurvey(c.id)}
-            className="px-3.5 h-9 bg-[#005756] hover:bg-[#004241] text-white font-semibold rounded-xl transition-colors inline-flex items-center gap-1.5 text-xs whitespace-nowrap cursor-pointer"
+            className="px-3.5 h-9 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white font-semibold rounded-xl transition-colors inline-flex items-center gap-1.5 text-xs whitespace-nowrap cursor-pointer"
           >
             <MapPin size={13} className="shrink-0" />
             <span>{primaryCtaLabel}</span>
@@ -474,7 +476,7 @@ export function ResearchView() {
             {isResearcherPOV ? 'حالاتي وزياراتي' : 'ملخص المتابعة'}
           </span>
           <span className="text-slate-300" aria-hidden="true">·</span>
-          <span className={firstVisitCases.length > 0 ? 'font-medium text-[#005756]' : ''}>
+          <span className={firstVisitCases.length > 0 ? 'font-medium text-[var(--brand-primary)]' : ''}>
             مسودات (زيارة أولى): {firstVisitCases.length}
           </span>
           <span className="text-slate-300" aria-hidden="true">·</span>
@@ -493,7 +495,7 @@ export function ResearchView() {
           <button
             type="button"
             onClick={() => openFieldSurvey()}
-            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[40px] bg-[#005756] hover:bg-[#004241] text-white text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[40px] bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <MapPin size={15} />
             <span>ابدأ بحث حالة</span>
@@ -511,19 +513,30 @@ export function ResearchView() {
 
       {/* Compact Dismissible Quranic Reminder Banner */}
       {!isReminderDismissed && (
-        <div className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 space-y-1.5">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <p className="text-xs sm:text-sm font-semibold text-slate-800 leading-relaxed">
-              ﴿ يَا أَيُّهَا الَّذِينَ آمَنُوا إِن جَاءَكُمْ فَاسِقٌ بِنَبَإٍ فَتَبَيَّنُوا أَن تُصِيبُوا قَوْمًا بِجَهَالَةٍ ﴾
-            </p>
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 shrink-0">
+        <div className="bg-white border border-slate-200 rounded-2xl px-6 py-4 shadow-none space-y-3">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <div className="flex items-center gap-2 flex-wrap">
+              <BookOpen size={16} className="text-[var(--brand-primary)] shrink-0" />
+              <span className="font-semibold text-slate-800 text-xs sm:text-sm">تذكرة الباحث الميداني</span>
+            </div>
+            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200/80 shrink-0">
               سورة الحجرات · الآية 6
             </span>
           </div>
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-xs text-slate-500 leading-relaxed">
-              تذكرة الباحث الميداني: المعاينة الميدانية الواقعية وفحص المستندات بتجرد يحمي حقوق الأسر الأشد احتياجاً ويضمن وصول الدعم لمستحقيه.
-            </p>
+
+          <div className="py-1">
+            <blockquote className="font-quran leading-loose text-slate-900 text-base sm:text-lg text-right">
+              <span className="text-amber-600 font-serif font-normal select-none ml-1.5">﴿</span>
+              يَا أَيُّهَا الَّذِينَ آمَنُوا إِن جَاءَكُمْ فَاسِقٌ بِنَبَإٍ فَتَبَيَّنُوا أَن تُصِيبُوا قَوْمًا بِجَهَالَةٍ
+              <span className="text-amber-600 font-serif font-normal select-none mr-1.5">﴾</span>
+            </blockquote>
+          </div>
+
+          <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-3 flex-wrap">
+            <div className="flex items-center gap-2 text-xs text-slate-600 leading-relaxed min-w-0">
+              <Scale size={14} className="text-slate-400 shrink-0" />
+              <span>المعاينة الميدانية الواقعية وفحص المستندات بتجرد يحمي حقوق الأسر الأشد احتياجاً ويضمن وصول الدعم لمستحقيه.</span>
+            </div>
             <button
               type="button"
               onClick={handleDismissReminder}
@@ -579,14 +592,14 @@ export function ResearchView() {
                 onClick={() => setActiveTab(tab.id)}
                 className={`relative min-h-[44px] py-2.5 px-4 transition-colors duration-200 flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer tabular-nums ${
                   isActive
-                    ? 'text-[#005756]'
+                    ? 'text-[var(--brand-primary)]'
                     : 'text-slate-500 hover:text-slate-800'
                 }`}
               >
                 <Icon
                   size={15}
                   className={`transition-colors duration-200 ${
-                    isActive ? 'text-[#005756]' : 'text-slate-400'
+                    isActive ? 'text-[var(--brand-primary)]' : 'text-slate-400'
                   }`}
                 />
                 <span>{tab.label}</span>
@@ -600,7 +613,7 @@ export function ResearchView() {
                       damping: 36,
                       mass: 0.7,
                     }}
-                    className="pointer-events-none absolute bottom-0 inset-x-0 h-[2px] bg-[#005756] rounded-full"
+                    className="pointer-events-none absolute bottom-0 inset-x-0 h-[2px] bg-[var(--brand-primary)] rounded-full"
                   />
                 )}
               </button>
@@ -618,9 +631,9 @@ export function ResearchView() {
           transition={sectionTransition}
           className="space-y-4"
         >
-          <div className="bg-[#005756]/[0.03] border border-[#005756]/15 rounded-2xl p-4 shadow-none">
+          <div className="bg-[var(--brand-primary)]/[0.03] border border-[var(--brand-tint-border)] rounded-2xl p-4 shadow-none">
             <div className="flex items-center gap-2.5">
-              <span className="w-7 h-7 rounded-lg bg-[#005756]/10 text-[#005756] flex items-center justify-center shrink-0">
+              <span className="w-7 h-7 rounded-lg bg-[var(--brand-tint)] text-[var(--brand-primary)] flex items-center justify-center shrink-0">
                 <UserPlus size={15} className="shrink-0" />
               </span>
               <h3 className="text-sm font-bold text-slate-800">
@@ -844,7 +857,7 @@ export function ResearchView() {
                           href={v.gpsLocation.mapsUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-[#005756] hover:underline"
+                          className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-[var(--brand-primary)] hover:underline"
                         >
                           <MapPin size={13} className="text-slate-400" />
                           <span>موقع موثق على الخريطة</span>
@@ -868,7 +881,7 @@ export function ResearchView() {
                     <button
                       type="button"
                       onClick={() => setSelectedCaseId(v.caseId)}
-                      className="text-xs font-semibold text-[#005756] hover:underline flex items-center gap-1 shrink-0 self-end sm:self-center cursor-pointer"
+                      className="text-xs font-semibold text-[var(--brand-primary)] hover:underline flex items-center gap-1 shrink-0 self-end sm:self-center cursor-pointer"
                     >
                       <span>فتح الملف</span>
                       <Eye size={13} />
@@ -928,7 +941,7 @@ export function ResearchView() {
                     required
                     value={visitDate}
                     onChange={(e) => setVisitDate(e.target.value)}
-                    className="w-full p-2.5 border border-slate-200 rounded-lg tabular-nums text-xs text-slate-800 focus:outline-hidden focus:border-[#005756] focus:ring-2 focus:ring-[#005756]/15"
+                    className="w-full p-2.5 border border-slate-200 rounded-lg tabular-nums text-xs text-slate-800 focus:outline-hidden focus:border-[var(--brand-primary)] focus:ring-2 focus:ring-[var(--brand-primary)]"
                   />
                 </div>
 
@@ -945,7 +958,7 @@ export function ResearchView() {
                       required
                       value={researcherName}
                       onChange={(e) => setResearcherName(e.target.value)}
-                      className="w-full p-2.5 border border-slate-200 rounded-lg text-xs text-slate-800 focus:outline-hidden focus:border-[#005756] focus:ring-2 focus:ring-[#005756]/15"
+                      className="w-full p-2.5 border border-slate-200 rounded-lg text-xs text-slate-800 focus:outline-hidden focus:border-[var(--brand-primary)] focus:ring-2 focus:ring-[var(--brand-primary)]"
                     />
                   )}
                 </div>
@@ -961,7 +974,7 @@ export function ResearchView() {
                   value={observations}
                   onChange={(e) => setObservations(e.target.value)}
                   placeholder="اوصف حالة السكن، شغل الأسرة باليومية، ومصاريف العلاج الفعلية..."
-                  className="w-full p-2.5 border border-slate-200 rounded-lg text-xs text-slate-800 placeholder:text-slate-400 focus:outline-hidden focus:border-[#005756] focus:ring-2 focus:ring-[#005756]/15"
+                  className="w-full p-2.5 border border-slate-200 rounded-lg text-xs text-slate-800 placeholder:text-slate-400 focus:outline-hidden focus:border-[var(--brand-primary)] focus:ring-2 focus:ring-[var(--brand-primary)]"
                 />
               </div>
 
@@ -972,7 +985,7 @@ export function ResearchView() {
                   value={recommendedChanges}
                   onChange={(e) => setRecommendedChanges(e.target.value)}
                   placeholder="مثال: زيادة المساعدة لـ 3,000 ج.م عشان مصاريف العلاج، مع كرتونة مواد غذائية..."
-                  className="w-full p-2.5 border border-slate-200 rounded-lg text-xs text-slate-800 placeholder:text-slate-400 focus:outline-hidden focus:border-[#005756] focus:ring-2 focus:ring-[#005756]/15"
+                  className="w-full p-2.5 border border-slate-200 rounded-lg text-xs text-slate-800 placeholder:text-slate-400 focus:outline-hidden focus:border-[var(--brand-primary)] focus:ring-2 focus:ring-[var(--brand-primary)]"
                 />
               </div>
 
@@ -994,7 +1007,7 @@ export function ResearchView() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-[#005756] hover:bg-[#004241] text-white rounded-lg font-semibold cursor-pointer"
+                  className="px-5 py-2 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white rounded-lg font-semibold cursor-pointer"
                 >
                   حفظ وتجديد ({updateIntervalDays} يوم)
                 </button>

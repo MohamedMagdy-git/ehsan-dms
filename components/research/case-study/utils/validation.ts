@@ -1,100 +1,177 @@
-import { CaseStudyFamilyMember } from '@/types';
-import { AttachmentItem } from '../types';
+import type { UnifiedMobileSurveyData } from '@/types';
+import type { SurveyStepNumber } from '@/lib/survey-constants';
 
-export interface ValidationInput {
-  caseName: string;
-  isResearcherPOV: boolean;
-  authUserName: string;
-  visitorName: string;
-  contactPhone: string;
-  address: string;
-  referralSource: string;
-  otherReferralSource: string;
-  priorityLevel: string;
-  housingStatus: string;
-  caseSummary: string;
-  currentMember?: CaseStudyFamilyMember;
-  basicIncomeAmount: number;
-  additionalIncomeAmount: number;
-  familyAssets: string;
-  monthlyBasicExpenses: number;
-  debtsAndObligations: string;
-  monthlyDebtsInstallments: number;
-  medicalConditionDescription: string;
-  chronicVerification: string;
-  stateHealthInsurance: string;
-  monthlyMedicalCosts: number;
-  uploadedDocs: AttachmentItem[];
-  recommendedAssistanceType: string;
-  effectiveRecommendedAmount: number;
+export function isSectionStepValid(
+  stepIndex: number,
+  survey: UnifiedMobileSurveyData
+): { valid: boolean; message?: string } {
+  switch (stepIndex) {
+    case 1: {
+      if (survey.section1.needReasons.length === 0) {
+        return { valid: false, message: 'يرجى اختيار سبب واحد على الأقل من أسباب احتياج الأسرة' };
+      }
+      if (!survey.section1.caseManagerName.trim()) {
+        return { valid: false, message: 'يرجى تحديد مسؤول الحالة' };
+      }
+      if (!survey.section1.visitDate.trim()) {
+        return { valid: false, message: 'يرجى تحديد تاريخ الزيارة' };
+      }
+      if (!survey.section1.referralMethod.trim()) {
+        return { valid: false, message: 'يرجى تحديد طريقة وصول الحالة' };
+      }
+      return { valid: true };
+    }
+    case 2: {
+      if (!survey.section2.fullName.trim()) {
+        return { valid: false, message: 'يرجى إدخال اسم عائل الأسرة' };
+      }
+      if (!survey.section2.phone.trim()) {
+        return { valid: false, message: 'يرجى إدخال رقم التليفون للتواصل' };
+      }
+      if (!survey.section2.maritalStatus.trim()) {
+        return { valid: false, message: 'يرجى اختيار الحالة الاجتماعية لعائل الأسرة' };
+      }
+      return { valid: true };
+    }
+    case 3:
+    case 4:
+      return { valid: true };
+    case 5: {
+      if (!survey.section5.detailedAddress.trim()) {
+        return { valid: false, message: 'يرجى كتابة العنوان بالتفصيل' };
+      }
+      if (!survey.section5.housingType.trim()) {
+        return { valid: false, message: 'يرجى تحديد نوع السكن' };
+      }
+      return { valid: true };
+    }
+    case 6: {
+      if (!survey.section6.caseSummaryDescription.trim()) {
+        return { valid: false, message: 'يرجى كتابة ملخص وصف الحالة قبل الحفظ' };
+      }
+      return { valid: true };
+    }
+    default:
+      return { valid: true };
+  }
 }
 
-export function isQuestionAnswered(qIndex: number, data: ValidationInput): boolean {
-  switch (qIndex) {
+export function isSurveySectionCompleted(
+  step: SurveyStepNumber,
+  survey: UnifiedMobileSurveyData
+): boolean {
+  switch (step) {
     case 1:
-      return data.caseName.trim().length > 0;
+      return (
+        survey.section1.needReasons.length > 0 &&
+        Boolean(survey.section1.caseManagerName.trim()) &&
+        Boolean(survey.section1.visitDate.trim()) &&
+        Boolean(survey.section1.referralMethod.trim())
+      );
     case 2:
-      return data.isResearcherPOV
-        ? data.authUserName.trim().length > 0
-        : data.visitorName.trim().length > 0;
+      return (
+        Boolean(survey.section2.fullName.trim()) &&
+        Boolean(survey.section2.phone.trim()) &&
+        Boolean(survey.section2.maritalStatus.trim())
+      );
     case 3:
-      return data.contactPhone.trim().length > 0;
+      return (
+        !survey.section3.hasChildren ||
+        survey.section3.children.some((c) => Boolean(c.name.trim()))
+      );
     case 4:
-      return true; // Secondary phone optional
+      return (
+        !survey.section4.hasOtherRelatives ||
+        survey.section4.relatives.some((r) => Boolean(r.fullNameQuad.trim()))
+      );
     case 5:
-      return data.address.trim().length > 0;
+      return (
+        Boolean(survey.section5.detailedAddress.trim()) &&
+        Boolean(survey.section5.housingType.trim())
+      );
     case 6:
-      if (data.referralSource === 'أخرى (مصدر آخر)') {
-        return data.otherReferralSource.trim().length > 0;
-      }
-      return data.referralSource.trim().length > 0;
-    case 7:
-      return data.priorityLevel.trim().length > 0;
-    case 8:
-      return data.housingStatus.trim().length > 0;
-    case 9:
-      return data.caseSummary.trim().length > 0;
-    case 10:
-      return true; // Landmark optional
-    case 11:
-      // Family Member sub-flow: check current member
-      return (data.currentMember?.name?.trim().length ?? 0) > 0 || data.caseName.trim().length > 0;
-    case 12:
-      return data.basicIncomeAmount >= 0;
-    case 13:
-      return data.additionalIncomeAmount >= 0;
-    case 14:
-      return (
-        data.familyAssets.trim().length > 0 &&
-        data.familyAssets.trim() !== 'أصول أخرى (اذكرها)'
-      );
-    case 15:
-      return data.monthlyBasicExpenses > 0;
-    case 16:
-      return data.debtsAndObligations.trim().length > 0 || data.monthlyDebtsInstallments >= 0;
-    case 17:
-      return true; // Gap review
-    case 18:
-      return data.medicalConditionDescription.trim().length > 0;
-    case 19:
-      return (
-        data.chronicVerification.trim().length > 0 &&
-        data.chronicVerification.trim() !== 'سند آخر (اذكره)'
-      );
-    case 20:
-      return data.stateHealthInsurance.trim().length > 0;
-    case 21:
-      return data.monthlyMedicalCosts >= 0;
-    case 22:
-      return data.uploadedDocs.length > 0; // Attachments
-    case 23:
-      return (
-        data.recommendedAssistanceType.trim().length > 0 &&
-        data.effectiveRecommendedAmount >= 0
-      );
-    case 24:
-      return true; // Final review slide
+      return Boolean(survey.section6.caseSummaryDescription.trim());
     default:
-      return true;
+      return false;
   }
+}
+
+export function computeSurveyFinancialSummary(
+  survey: Pick<UnifiedMobileSurveyData, 'section2' | 'section3' | 'section4' | 'section5'>
+): {
+  totalIncome: number;
+  totalExpenses: number;
+  totalMedicalCosts: number;
+  netFinancialGap: number;
+} {
+  const memberMedicalCosts =
+    (survey.section2.medical.hasIllness
+      ? Number(survey.section2.medical.monthlyTreatmentCost) || 0
+      : 0) +
+    (survey.section3.hasChildren
+      ? survey.section3.children.reduce(
+          (acc, c) =>
+            acc + (c.medical.hasIllness ? Number(c.medical.monthlyTreatmentCost) || 0 : 0),
+          0
+        )
+      : 0) +
+    (survey.section4.hasOtherRelatives
+      ? survey.section4.relatives.reduce(
+          (acc, r) =>
+            acc + (r.medical.hasIllness ? Number(r.medical.monthlyTreatmentCost) || 0 : 0),
+          0
+        )
+      : 0);
+
+  const incomeItems = survey.section5.incomeSourceItems;
+  const totalIncome =
+    Array.isArray(incomeItems) && incomeItems.length > 0
+      ? incomeItems.reduce((sum, item) => sum + Math.max(0, Number(item.monthlyAmount) || 0), 0)
+      : Math.max(0, Number(survey.section5.basicMonthlyIncome) || 0) +
+        Math.max(0, Number(survey.section5.additionalMonthlyIncome) || 0);
+
+  const isRentHousing =
+    survey.section5.housingType === 'إيجار قديم' ||
+    survey.section5.housingType === 'إيجار جديد';
+  const expenseItems = survey.section5.expenseItems;
+  const findExpense = (kind: string) =>
+    Array.isArray(expenseItems) ? expenseItems.find((item) => item.kind === kind) : undefined;
+
+  const rentEntry = findExpense('إيجار السكن الشهري');
+  const medEntry = findExpense('تكلفة العلاج والأدوية');
+  const debtsEntry = findExpense('أقساط وديون معيشية');
+  const eduEntry = findExpense('مصاريف تعليم ومدارس');
+  const livingEntry = findExpense('فواتير ومصاريف معيشة');
+
+  const rentExpense = rentEntry
+    ? Math.max(0, Number(rentEntry.monthlyAmount) || 0)
+    : isRentHousing
+      ? Math.max(0, Number(survey.section5.monthlyRentAmount) || 0)
+      : 0;
+  const totalMedicalCosts = medEntry
+    ? Math.max(0, Number(medEntry.monthlyAmount) || 0)
+    : memberMedicalCosts;
+  const debtsExpense = debtsEntry
+    ? Math.max(0, Number(debtsEntry.monthlyAmount) || 0)
+    : Math.max(0, Number(survey.section5.monthlyDebtsAmount) || 0);
+  const eduExpense = Math.max(0, Number(eduEntry?.monthlyAmount) || 0);
+  const livingExpense = Math.max(0, Number(livingEntry?.monthlyAmount) || 0);
+
+  const totalExpenses =
+    rentExpense + totalMedicalCosts + debtsExpense + eduExpense + livingExpense;
+
+  return {
+    totalIncome,
+    totalExpenses,
+    totalMedicalCosts,
+    netFinancialGap: Math.max(0, totalExpenses - totalIncome),
+  };
+}
+
+export function computeSurveyMedicalAndGap(survey: UnifiedMobileSurveyData): {
+  totalMedicalCosts: number;
+  netFinancialGap: number;
+} {
+  const { totalMedicalCosts, netFinancialGap } = computeSurveyFinancialSummary(survey);
+  return { totalMedicalCosts, netFinancialGap };
 }

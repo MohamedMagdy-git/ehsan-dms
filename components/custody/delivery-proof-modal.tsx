@@ -186,14 +186,14 @@ export function DeliveryProofCaptureModal({
               <span className="font-bold text-sm text-slate-900 truncate">
                 {item.caseName}
               </span>
-              <span className="text-sm sm:text-base font-bold text-[#005756] tabular-nums whitespace-nowrap">
+              <span className="text-sm sm:text-base font-bold text-[var(--brand-primary)] tabular-nums whitespace-nowrap">
                 {item.amount.toLocaleString('en-US')} ج.م
               </span>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/70 text-slate-600">
               <span className="inline-flex items-center gap-1.5 font-medium">
                 {isEWallet ? (
-                  <Smartphone size={14} className="text-[#005756] shrink-0" />
+                  <Smartphone size={14} className="text-[var(--brand-primary)] shrink-0" />
                 ) : (
                   <Banknote size={14} className="text-slate-400 shrink-0" />
                 )}
@@ -220,7 +220,7 @@ export function DeliveryProofCaptureModal({
                 </span>
               </label>
               {compressedSizeKb !== null && (
-                <span className="text-[11px] tabular-nums text-[#005756]">
+                <span className="text-[11px] tabular-nums text-[var(--brand-primary)]">
                   مضغوطة تلقائياً ({compressedSizeKb} KB)
                 </span>
               )}
@@ -255,7 +255,7 @@ export function DeliveryProofCaptureModal({
                     type="button"
                     disabled={isCompressing}
                     onClick={() => cameraInputRef.current?.click()}
-                    className="min-h-[44px] px-3 py-2 rounded-xl bg-[#005756] hover:bg-[#004241] disabled:opacity-50 text-white font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    className="min-h-[44px] px-3 py-2 rounded-xl bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] disabled:opacity-50 text-white font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                   >
                     {isCompressing ? (
                       <Loader2 size={15} className="animate-spin shrink-0" />
@@ -318,7 +318,7 @@ export function DeliveryProofCaptureModal({
           <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
             <div className="space-y-0.5 min-w-0">
               <div className="font-bold text-slate-800 flex items-center gap-1.5">
-                <MapPin size={14} className="text-[#005756] shrink-0" />
+                <MapPin size={14} className="text-[var(--brand-primary)] shrink-0" />
                 <span>الموقع الجغرافي للتسليم (GPS — اختياري)</span>
               </div>
               <p className="text-[11px] text-slate-500">
@@ -351,12 +351,12 @@ export function DeliveryProofCaptureModal({
                 >
                   {gpsStatus === 'locating' ? (
                     <>
-                      <Loader2 size={13} className="animate-spin text-[#005756]" />
+                      <Loader2 size={13} className="animate-spin text-[var(--brand-primary)]" />
                       <span>جارٍ التحديد...</span>
                     </>
                   ) : (
                     <>
-                      <MapPin size={13} className="text-[#005756]" />
+                      <MapPin size={13} className="text-[var(--brand-primary)]" />
                       <span>التقاط الموقع</span>
                     </>
                   )}
@@ -384,7 +384,7 @@ export function DeliveryProofCaptureModal({
                   ? 'مثال: تم التحويل على محفظة المستحق وتأكيد الاستلام...'
                   : 'مثال: تم التسليم نقداً يداً بيد لرب الأسرة...'
               }
-              className="w-full h-10 px-3 py-2 bg-white border border-slate-200 focus:border-[#005756] rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-1 focus:ring-[#005756]"
+              className="w-full h-10 px-3 py-2 bg-white border border-slate-200 focus:border-[var(--brand-primary)] rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-1 focus:ring-[var(--brand-primary)]"
             />
           </div>
 
@@ -400,7 +400,7 @@ export function DeliveryProofCaptureModal({
             <button
               type="submit"
               disabled={isCompressing}
-              className="min-h-[42px] px-4 py-2 rounded-xl bg-[#005756] hover:bg-[#004241] disabled:opacity-50 text-white font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              className="min-h-[42px] px-4 py-2 rounded-xl bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] disabled:opacity-50 text-white font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             >
               <CheckCircle2 size={15} className="shrink-0" />
               <span>حفظ وتأكيد التسليم</span>
@@ -459,7 +459,7 @@ export function DeliveryProofPreviewModal({
         <div className="px-4 sm:px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3 shrink-0">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <FileCheck2 size={16} className="text-[#005756] shrink-0" />
+              <FileCheck2 size={16} className="text-[var(--brand-primary)] shrink-0" />
               <h3
                 id="pod-preview-title"
                 className="text-sm sm:text-base font-bold text-slate-900 truncate"
@@ -503,7 +503,7 @@ export function DeliveryProofPreviewModal({
           <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
             <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200/70">
               <span className="text-slate-500">المبلغ المُسلّم:</span>
-              <strong className="text-sm font-bold text-[#005756] tabular-nums">
+              <strong className="text-sm font-bold text-[var(--brand-primary)] tabular-nums">
                 {target.amount.toLocaleString('en-US')} ج.م
               </strong>
             </div>
@@ -559,7 +559,7 @@ export function DeliveryProofPreviewModal({
                   href={mapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-[#005756] border border-slate-200 font-bold text-xs transition-colors"
+                  className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-[var(--brand-primary)] border border-slate-200 font-bold text-xs transition-colors"
                 >
                   <MapPin size={13} className="shrink-0" />
                   <span>فتح الموقع على الخريطة</span>

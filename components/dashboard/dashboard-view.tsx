@@ -20,6 +20,7 @@ import { InfoTooltip } from '@/components/common/info-tooltip';
 import { RoleInspirationalCard } from '@/components/common/role-inspirational-card';
 import { MoneyDisplay } from '@/components/common/money-display';
 import { CASE_STATUS_META, normalizeCaseStatus } from '@/lib/case-status';
+import { DashboardAnalyticsCharts } from '@/components/dashboard/dashboard-analytics-charts';
 
 function describeDonutSector(
   cx: number,
@@ -591,8 +592,8 @@ export function DashboardView() {
       <div className="p-5 bg-white rounded-xl border border-slate-200/80 shadow-none space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <span className="p-2 rounded-xl bg-slate-50 text-slate-700 border border-slate-200/80 shrink-0">
-              <Users size={16} />
+            <span className="p-2 rounded-xl bg-slate-50 text-slate-400 border border-slate-200/80 shrink-0">
+              <Users className="w-4 h-4 text-slate-400 shrink-0" />
             </span>
             <div>
               <div className="flex items-center gap-2">
@@ -1035,7 +1036,10 @@ export function DashboardView() {
         </div>
       </div>
 
-      {/* 5. Interactive Visual Analytics Charts Grid (الرسوم البيانية التفاعلية) */}
+      {/* 5. Recharts Interactive Analytics: Monthly Spending Rates & Completed Cases */}
+      <DashboardAnalyticsCharts />
+
+      {/* 6. Interactive Visual Analytics Charts Grid (الرسوم البيانية التفاعلية) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Chart 1: Monthly Deficit vs Approved Support (2 cols) */}
         <div className="lg:col-span-2 p-5 md:p-6 bg-white rounded-xl border border-slate-200/80 shadow-none space-y-4">

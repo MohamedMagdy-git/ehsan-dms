@@ -7,7 +7,7 @@ export default function NotFound() {
       <p className="text-sm text-slate-600 mb-4">عذراً، لم نتمكن من العثور على الصفحة المطلوبة.</p>
       <Link
         href="/"
-        className="px-4 py-2 bg-[#005756] text-white text-xs font-bold rounded-lg hover:bg-[#004241] transition-colors"
+        className="px-4 py-2 bg-[var(--brand-primary)] text-white text-xs font-bold rounded-lg hover:bg-[var(--brand-primary-hover)] transition-colors"
       >
         العودة للرئيسية
       </Link>

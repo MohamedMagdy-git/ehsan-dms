@@ -84,7 +84,7 @@ export function NewDonationModal({ isOpen, onClose }: NewDonationModalProps) {
   };
 
   const inputClass =
-    'w-full px-3 py-2 bg-white border border-slate-200/80 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#005756] focus:ring-2 focus:ring-[#005756]/15 transition-colors';
+    'w-full px-3 py-2 bg-white border border-slate-200/80 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[var(--brand-primary)] focus:ring-2 focus:ring-[var(--brand-primary)] transition-colors';
 
   return (
     <div
@@ -225,7 +225,7 @@ export function NewDonationModal({ isOpen, onClose }: NewDonationModalProps) {
             </button>
             <button
               type="submit"
-              className="px-5 py-2.5 bg-[#005756] hover:bg-[#004746] text-white rounded-xl font-bold transition-colors cursor-pointer"
+              className="px-5 py-2.5 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white rounded-xl font-bold transition-colors cursor-pointer"
             >
               حفظ التبرع
             </button>

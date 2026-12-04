@@ -6,22 +6,31 @@ import {
   ScoringRulesConfig,
   ShariaDonationCategory,
   ChronicDiseaseConfig,
+  NeedReasonConfig,
+  ReferralSourceConfig,
 } from '@/types';
 import {
   calculateCaseAssessment,
   derivePriorityLevel,
   getDataUpdateIntervalDays,
+  calculateSuggestedPriority,
+  mapLegacyPriorityToNumeric,
 } from '@/services/scoring-engine';
 import {
   generateMonthlyAllocationProposal,
   formatPeriodLabelFromDate,
 } from '@/services/allocation-engine';
 import { normalizeCaseWithLifecycle } from '@/context/app-context.helpers';
+import { useIntakeOptionsActions } from '@/context/slices/use-intake-options-actions';
 
 export interface UseSettingsActionsParams {
   setShariaCategories: React.Dispatch<React.SetStateAction<ShariaDonationCategory[]>>;
   chronicDiseases: ChronicDiseaseConfig[];
   setChronicDiseases: React.Dispatch<React.SetStateAction<ChronicDiseaseConfig[]>>;
+  needReasons: NeedReasonConfig[];
+  setNeedReasons: React.Dispatch<React.SetStateAction<NeedReasonConfig[]>>;
+  referralSources: ReferralSourceConfig[];
+  setReferralSources: React.Dispatch<React.SetStateAction<ReferralSourceConfig[]>>;
   scoringConfig: ScoringRulesConfig;
   setScoringConfig: React.Dispatch<React.SetStateAction<ScoringRulesConfig>>;
   cases: BeneficiaryCase[];
@@ -42,6 +51,10 @@ export function useSettingsActions({
   setShariaCategories,
   chronicDiseases,
   setChronicDiseases,
+  needReasons,
+  setNeedReasons,
+  referralSources,
+  setReferralSources,
   scoringConfig,
   setScoringConfig,
   cases,
@@ -53,6 +66,14 @@ export function useSettingsActions({
   addAuditLog,
   syncDraftAllocationsWithCases,
 }: UseSettingsActionsParams) {
+  const intakeOptionsActions = useIntakeOptionsActions({
+    needReasons,
+    setNeedReasons,
+    referralSources,
+    setReferralSources,
+    addAuditLog,
+  });
+
   const addShariaCategory = (categoryData: Omit<ShariaDonationCategory, 'id'>) => {
     const newCat: ShariaDonationCategory = {
       ...categoryData,
@@ -133,21 +154,28 @@ export function useSettingsActions({
     const intervalDays = getDataUpdateIntervalDays(mergedConfig);
     setScoringConfig(mergedConfig);
 
-    // 1. إعادة احتساب درجات الأولوية وحالة التحديث الدوري (needs_update / approved) لكافة الحالات فورياً
     const updatedCases = cases.map((c) => {
       const normalized = normalizeCaseWithLifecycle(c, mergedConfig);
-      const assessment = calculateCaseAssessment(normalized, mergedConfig);
-      const newPriority = derivePriorityLevel(assessment.totalScore);
+      const assessmentFactors = calculateCaseAssessment(normalized, mergedConfig);
+      const newPriority = derivePriorityLevel(assessmentFactors.totalScore);
+      const suggestedNumeric = calculateSuggestedPriority(normalized);
+      const numericPriority = mapLegacyPriorityToNumeric(newPriority);
       return {
         ...normalized,
-        priorityScore: assessment.totalScore,
+        priorityScore: assessmentFactors.totalScore,
         priority: newPriority,
-        assessmentFactors: assessment,
+        assessmentFactors,
+        assessment: normalized.assessment
+          ? {
+              ...normalized.assessment,
+              suggestedPriorityLevel: suggestedNumeric,
+              priorityLevel: numericPriority,
+            }
+          : undefined,
       };
     });
     setCases(updatedCases);
 
-    // 2. مزامنة جميع مسودات التخصيص المفتوحة (draft) بالإعدادات والحالات المحدثة مع الحفاظ على التعديلات اليدوية
     syncDraftAllocationsWithCases(updatedCases, mergedConfig);
     if (Object.keys(allocations).length === 0) {
       const periodLabel = formatPeriodLabelFromDate(currentPeriod, currentPeriod);
@@ -172,6 +200,7 @@ export function useSettingsActions({
   };
 
   return {
+    ...intakeOptionsActions,
     addShariaCategory,
     updateShariaCategory,
     toggleShariaCategory,

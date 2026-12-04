@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React from 'react';
 import {
   BeneficiaryCase,
   ScoringRulesConfig,
@@ -7,16 +7,15 @@ import {
   MockAttachment,
   CaseNote,
 } from '@/types';
-import {
-  calculateCaseAssessment,
-  derivePriorityLevel,
-} from '@/services/scoring-engine';
 import { resolveResearcherId } from '@/lib/researcher-relations';
 import { normalizeCaseStatus } from '@/lib/case-status';
+import { normalizeCaseWithLifecycle } from '@/context/app-context.helpers';
 import {
-  normalizeCaseWithLifecycle,
-  ROLE_PROFILES,
-} from '@/context/app-context.helpers';
+  recalculateCaseAssessmentScores,
+  syncCaseFromMobileSurvey,
+} from '@/context/case-sync-helpers';
+import { useCaseReviewActions } from './use-case-review-actions';
+import { useCaseNotesActions } from './use-case-notes-actions';
 
 export interface UseCasesActionsParams {
   cases: BeneficiaryCase[];
@@ -52,12 +51,15 @@ export function useCasesActions({
   const addCase = (
     caseData: Omit<BeneficiaryCase, 'id' | 'code' | 'historicalAssistanceTotal' | 'isVisitOverdue'>
   ) => {
-    const duplicate = cases.find((c) => c.nationalId === caseData.nationalId);
-    if (duplicate) {
-      return {
-        success: false,
-        error: `الرقم القومي مسجل مسبقاً للحالة (${duplicate.fullName} - كود ${duplicate.code})`,
-      };
+    const cleanNationalId = (caseData.nationalId || '').trim();
+    if (cleanNationalId) {
+      const duplicate = cases.find((c) => (c.nationalId || '').trim() === cleanNationalId);
+      if (duplicate) {
+        return {
+          success: false,
+          error: `الرقم القومي مسجل مسبقاً للحالة (${duplicate.fullName} - كود ${duplicate.code})`,
+        };
+      }
     }
 
     const primary = (caseData.primaryName || caseData.fullName || '').trim();
@@ -74,20 +76,23 @@ export function useCasesActions({
     const normalizedInitialStatus: CaseStatus = caseData.status
       ? normalizeCaseStatus(caseData.status, false)
       : 'draft';
-    const newCase: BeneficiaryCase = normalizeCaseWithLifecycle(
-      {
-        ...caseData,
-        status: normalizedInitialStatus,
-        assignedResearcher: assignedResearcherName || caseData.assignedResearcher,
-        researcherId: resolvedResearcherId,
-        primaryName: primary,
-        secondaryName: secondary,
-        fullName: primary,
-        id: `case-${Date.now()}`,
-        code: `EHS-${nextNumber}`,
-        historicalAssistanceTotal: 0,
-        isVisitOverdue: false,
-      },
+    const newCase: BeneficiaryCase = recalculateCaseAssessmentScores(
+      normalizeCaseWithLifecycle(
+        {
+          ...caseData,
+          status: normalizedInitialStatus,
+          assignedResearcher: assignedResearcherName || caseData.assignedResearcher,
+          researcherId: resolvedResearcherId,
+          primaryName: primary,
+          secondaryName: secondary,
+          fullName: primary,
+          id: `case-${Date.now()}`,
+          code: `EHS-${nextNumber}`,
+          historicalAssistanceTotal: 0,
+          isVisitOverdue: false,
+        },
+        scoringConfig
+      ),
       scoringConfig
     );
 
@@ -112,7 +117,7 @@ export function useCasesActions({
     let updatedCaseName = id;
     const nextCases = cases.map((c) => {
       if (c.id === id) {
-        const merged: BeneficiaryCase = { ...c, ...updates };
+        let merged: BeneficiaryCase = { ...c, ...updates };
         if (updates.primaryName) {
           merged.primaryName = updates.primaryName.trim();
           merged.fullName = merged.primaryName;
@@ -120,15 +125,21 @@ export function useCasesActions({
         if (updates.secondaryName !== undefined) {
           merged.secondaryName = updates.secondaryName.trim() || undefined;
         }
+        if (merged.surveyAnswers?.mobileSurvey) {
+          merged = syncCaseFromMobileSurvey(merged, merged.surveyAnswers.mobileSurvey);
+          if (updates.status) merged.status = updates.status;
+          if (updates.secondaryName !== undefined) {
+            merged.secondaryName = updates.secondaryName.trim() || undefined;
+          }
+          if (updates.governorate) merged.governorate = updates.governorate;
+          if (updates.district) merged.district = updates.district;
+          if (updates.payoutMethod) merged.payoutMethod = updates.payoutMethod;
+          if (updates.walletNumber !== undefined) merged.walletNumber = updates.walletNumber;
+        }
         const normalizedMerged = normalizeCaseWithLifecycle(merged, scoringConfig);
-        const assessment = calculateCaseAssessment(normalizedMerged, scoringConfig);
-        updatedCaseName = `${normalizedMerged.fullName} (${normalizedMerged.code})`;
-        return {
-          ...normalizedMerged,
-          priorityScore: assessment.totalScore,
-          priority: derivePriorityLevel(assessment.totalScore),
-          assessmentFactors: assessment,
-        };
+        const scoredCase = recalculateCaseAssessmentScores(normalizedMerged, scoringConfig);
+        updatedCaseName = `${scoredCase.fullName} (${scoredCase.code})`;
+        return scoredCase;
       }
       return c;
     });
@@ -143,221 +154,37 @@ export function useCasesActions({
       id: `att-${Date.now()}`,
     };
     setCases((prev) =>
-      prev.map((c) => {
-        if (c.id === caseId) {
-          return {
-            ...c,
-            attachments: [...c.attachments, newAtt],
-          };
-        }
-        return c;
-      })
+      prev.map((c) => (c.id === caseId ? { ...c, attachments: [...c.attachments, newAtt] } : c))
     );
     addAuditLog('إرفاق مستند للحالة', `تم حفظ المرفق "${attachment.title}" لملف الحالة (${caseId})`);
   };
 
-  const changeCaseStatus = (id: string, status: CaseStatus, reason?: string) => {
-    const canonicalStatus = normalizeCaseStatus(status, status === 'needs_update');
-    const nextCases = cases.map((c) =>
-      c.id === id
-        ? {
-            ...c,
-            status: canonicalStatus,
-            isVisitOverdue: canonicalStatus === 'needs_update',
-          }
-        : c
-    );
-    setCases(nextCases);
-    syncDraftAllocationsWithCases(nextCases);
-    addAuditLog(
-      'تغيير حالة الملف',
-      `تغيير حالة الملف (${id}) إلى ${canonicalStatus}${reason ? ` - السبب: ${reason}` : ''}`
-    );
-  };
+  const reviewActions = useCaseReviewActions({
+    cases,
+    setCases,
+    scoringConfig,
+    addAuditLog,
+    syncDraftAllocationsWithCases,
+  });
 
-  const approveCaseReview = (id: string, notes?: string) => {
-    let caseTitle = id;
-    const now = new Date().toISOString().split('T')[0];
-
-    const nextCases = cases.map((c) => {
-      if (c.id === id) {
-        caseTitle = `${c.primaryName || c.fullName} (${c.code})`;
-        const entry = `[${now}] تم الاعتماد الإداري لبحث الحالة رسمياً بواسطة مدير النظام وإدراجها فوراً ضمن الحالات المعتمدة للصرف.${notes ? ` [ملاحظة: ${notes}]` : ''}`;
-        return {
-          ...c,
-          status: 'approved' as CaseStatus,
-          adminRevisionNote: undefined,
-          lastAssessmentDate: now,
-          lastVisitDate: c.lastVisitDate || c.lastAssessmentDate || now,
-          isVisitOverdue: false,
-          notes: c.notes ? `${entry}\n\n${c.notes}` : entry,
-        };
-      }
-      return c;
-    });
-
-    setCases(nextCases);
-    // مزامنة فورية وحتمية لجميع مسودات الميزانية المفتوحة (الحالية والمستقبلية) مع الحفاظ على التعديلات اليدوية
-    syncDraftAllocationsWithCases(nextCases);
-
-    addAuditLog('اعتماد رسمي لبحث حالة', `تم اعتماد بحث الحالة (${caseTitle}) رسمياً ونقلها للحالات المعتمدة للصرف`);
-  };
-
-  const returnCaseForRevision = (id: string, revisionReason: string) => {
-    let caseTitle = id;
-    const now = new Date().toISOString().split('T')[0];
-    const cleanReason = revisionReason.trim();
-    const nextCases = cases.map((c) => {
-      if (c.id === id) {
-        caseTitle = `${c.primaryName || c.fullName} (${c.code})`;
-        const entry = `[${now}] إعادة للباحث الميداني (${c.assignedResearcher}) للاستيفاء والتعديل: "${cleanReason}"`;
-        return {
-          ...c,
-          status: 'needs_revision' as CaseStatus,
-          adminRevisionNote: cleanReason,
-          isVisitOverdue: false,
-          notes: c.notes ? `${entry}\n\n${c.notes}` : entry,
-        };
-      }
-      return c;
-    });
-    setCases(nextCases);
-    syncDraftAllocationsWithCases(nextCases);
-    addAuditLog('إعادة بحث حالة للاستيفاء', `تمت إعادة الحالة (${caseTitle}) للباحث للاستيفاء والتعديل: ${cleanReason}`);
-  };
-
-  const rejectCaseReview = (id: string, rejectionReason: string) => {
-    let caseTitle = id;
-    const now = new Date().toISOString().split('T')[0];
-    const nextCases = cases.map((c) => {
-      if (c.id === id) {
-        caseTitle = `${c.primaryName || c.fullName} (${c.code})`;
-        const entry = `[${now}] حذف / استبعاد ملف الحالة بقرار إداري. السبب: "${rejectionReason}"`;
-        return {
-          ...c,
-          status: 'deleted' as CaseStatus,
-          adminRevisionNote: undefined,
-          isVisitOverdue: false,
-          notes: c.notes ? `${entry}\n\n${c.notes}` : entry,
-        };
-      }
-      return c;
-    });
-    setCases(nextCases);
-    syncDraftAllocationsWithCases(nextCases);
-    addAuditLog('حذف / استبعاد ملف حالة', `تم حذف / استبعاد ملف الحالة (${caseTitle}) بقرار إداري: ${rejectionReason}`);
-  };
-
-  const approveCaseException = (id: string, approvedBy: string, reason: string) => {
-    const now = new Date().toISOString().split('T')[0];
-    const nextCases = cases.map((c) => {
-      if (c.id === id) {
-        return {
-          ...c,
-          status: 'approved' as CaseStatus,
-          adminRevisionNote: undefined,
-          lastVisitDate: c.lastVisitDate || c.lastAssessmentDate || now,
-          isVisitOverdue: false,
-          vulnerability: {
-            ...c.vulnerability,
-            exceptionApproved: true,
-            exceptionApprovedBy: approvedBy,
-            exceptionReason: reason,
-          },
-        };
-      }
-      return c;
-    });
-    setCases(nextCases);
-    syncDraftAllocationsWithCases(nextCases);
-    addAuditLog('اعتماد استثناء إداري', `تم اعتماد الحالة (${id}) كاستثناء إنساني بواسطة ${approvedBy}: ${reason}`);
-  };
-
-  const reassignResearcher = (caseId: string, newResearcher: string, reason?: string) => {
-    const nextResearcherId = resolveResearcherId(newResearcher);
-    setCases((prev) =>
-      prev.map((c) => {
-        if (c.id === caseId) {
-          return {
-            ...c,
-            assignedResearcher: newResearcher,
-            researcherId: nextResearcherId,
-          };
-        }
-        return c;
-      })
-    );
-    addAuditLog(
-      'إعادة تعيين باحث ميداني',
-      `تكليف الباحث ${newResearcher} بمسؤولية الحالة (${caseId})${reason ? ` - ${reason}` : ''}`
-    );
-  };
-
-  const addCaseNote = useCallback(
-    (noteData: {
-      caseId: string;
-      content: string;
-      isPrivate: boolean;
-      category?: 'general' | 'followup' | 'warning' | 'urgent';
-      authorName?: string;
-      authorRole?: string;
-    }) => {
-      const now = new Date();
-      const dateFormatted = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-        hour: 'numeric',
-        minute: 'numeric',
-        hour12: true,
-      }).format(now);
-
-      const profile = ROLE_PROFILES[currentUserRole];
-      const newNote: CaseNote = {
-        id: `note-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-        caseId: noteData.caseId,
-        authorName: noteData.authorName || authUser.name || profile?.name || 'مستخدم النظام',
-        authorRole: noteData.authorRole || authUser.title || profile?.title || profile?.badgeLabel || 'عضو الفريق',
-        authorId: currentUserRole,
-        authorUserId: authUser.id,
-        isPrivate: noteData.isPrivate,
-        content: noteData.content.trim(),
-        createdAt: dateFormatted,
-        timestamp: Date.now(),
-        category: noteData.category || 'general',
-      };
-
-      setCaseNotes((prev) => [newNote, ...prev]);
-
-      addAuditLog(
-        'إضافة ملاحظة على حالة',
-        `تم تسجيل ملاحظة (${noteData.isPrivate ? 'خاصة بي' : 'عامة للفريق'}) للحالة (${noteData.caseId})`
-      );
-
-      return newNote;
-    },
-    [currentUserRole, authUser.id, authUser.name, authUser.title, setCaseNotes, addAuditLog]
-  );
-
-  const deleteCaseNote = useCallback(
-    (noteId: string) => {
-      setCaseNotes((prev) => prev.filter((n) => n.id !== noteId));
-      addAuditLog('حذف ملاحظة حالة', `تم حذف الملاحظة رقم (${noteId})`);
-    },
-    [setCaseNotes, addAuditLog]
-  );
+  const notesActions = useCaseNotesActions({
+    setCaseNotes,
+    currentUserRole,
+    authUser,
+    addAuditLog,
+  });
 
   return {
     addCase,
     updateCase,
     addCaseAttachment,
-    changeCaseStatus,
-    approveCaseReview,
-    returnCaseForRevision,
-    rejectCaseReview,
-    approveCaseException,
-    reassignResearcher,
-    addCaseNote,
-    deleteCaseNote,
+    changeCaseStatus: reviewActions.changeCaseStatus,
+    approveCaseReview: reviewActions.approveCaseReview,
+    returnCaseForRevision: reviewActions.returnCaseForRevision,
+    rejectCaseReview: reviewActions.rejectCaseReview,
+    approveCaseException: reviewActions.approveCaseException,
+    reassignResearcher: reviewActions.reassignResearcher,
+    addCaseNote: notesActions.addCaseNote,
+    deleteCaseNote: notesActions.deleteCaseNote,
   };
 }

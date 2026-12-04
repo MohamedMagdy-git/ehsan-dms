@@ -115,7 +115,7 @@ export function ResearcherVoicePlayer({
   audioUrl,
   durationSeconds = 16,
   researcherName,
-  fileName: _fileName = 'تسجيل_صوتي_للباحث.webm',
+  fileName: _fileName = 'تسجيل_صوتي_للباحث',
   transcriptHint,
   compact = false,
   hideSpeed = false,
@@ -247,9 +247,9 @@ export function ResearcherVoicePlayer({
 
   return (
     <div
-      className={`w-full max-w-full min-w-0 overflow-hidden rounded-2xl p-3 border transition-colors shadow-none flex flex-wrap md:flex-nowrap items-center justify-between gap-x-2.5 sm:gap-x-3 gap-y-2.5 text-right ${
+      className={`w-full max-w-full min-w-0 overflow-hidden rounded-2xl p-3 border transition-colors shadow-none flex flex-wrap lg:flex-nowrap items-center justify-between gap-x-3 gap-y-2.5 text-right ${
         isPlaying
-          ? 'bg-[#005756]/[0.025] border-[#005756]/25'
+          ? 'bg-[var(--brand-tint)] border-[var(--brand-tint-border)]'
           : 'bg-slate-50/90 border-slate-200/80'
       } ${className}`}
       dir="rtl"
@@ -279,40 +279,44 @@ export function ResearcherVoicePlayer({
       />
 
       {/* 1. Right Zone: Circular Play/Pause Button + Researcher Identity */}
-      <div className="flex items-center gap-2.5 min-w-0 shrink-0">
+      <div className="flex items-center gap-2.5 min-w-0 flex-initial">
         <button
           type="button"
           onClick={togglePlay}
-          className="w-9 h-9 rounded-full bg-[#005756] hover:bg-[#004241] text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+          className="w-9 h-9 rounded-full bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer"
           title={isPlaying ? 'إيقاف مؤقت' : 'تشغيل التسجيل الصوتي'}
           aria-label={isPlaying ? 'إيقاف مؤقت للتسجيل الصوتي' : 'تشغيل التسجيل الصوتي'}
         >
           {isPlaying ? <Pause size={15} /> : <Play size={15} className="mr-0.5" />}
         </button>
 
-        <div className="min-w-0 max-w-[125px] sm:max-w-[200px] leading-snug">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-800 truncate">
-            <Mic size={12} className="text-[#005756] shrink-0" aria-hidden="true" />
-            <span className="truncate">تسجيل الباحث الصوتي</span>
+        <div
+          className={`min-w-0 leading-snug ${
+            isCompactMode ? 'max-w-[160px] sm:max-w-[210px]' : 'max-w-full'
+          }`}
+        >
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-semibold text-slate-800">
+            <Mic size={12} className="text-[var(--brand-primary)] shrink-0" aria-hidden="true" />
+            <span>تسجيل الباحث الصوتي</span>
             {formattedResearcher && (
               <>
                 <span className="text-slate-300 shrink-0" aria-hidden="true">
                   ·
                 </span>
-                <span className="text-slate-600 font-medium truncate">
+                <span className="text-slate-600 font-medium">
                   {formattedResearcher}
                 </span>
               </>
             )}
           </div>
-          <p className="text-[11px] text-slate-500 truncate mt-0.5">
+          <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
             ملخص صوتي عن وضع الأسرة
           </p>
         </div>
       </div>
 
       {/* 2. Center Zone: Elapsed Time + Fluid Audio Waveform Bars + Total Duration */}
-      <div className="order-3 md:order-2 w-full md:w-auto flex-1 min-w-0 overflow-hidden flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-white/80 border border-slate-200/60">
+      <div className="order-3 lg:order-2 w-full lg:w-auto lg:flex-1 min-w-[200px] overflow-hidden flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-white/80 border border-slate-200/60">
         <span className="text-[11px] text-slate-700 font-semibold shrink-0 tabular-nums">
           {formatAudioTime(currentTime)}
         </span>
@@ -347,7 +351,7 @@ export function ResearcherVoicePlayer({
                   style={{ height: `${heightPct}%` }}
                   className={`w-full max-w-[3px] min-w-[1.5px] shrink rounded-full transition-colors duration-150 ${
                     isPlayed
-                      ? 'bg-[#005756]'
+                      ? 'bg-[var(--brand-primary)]'
                       : 'bg-slate-300/90 group-hover:bg-slate-400/80'
                   }`}
                 />
@@ -363,7 +367,7 @@ export function ResearcherVoicePlayer({
 
       {/* 3. Left Zone: Playback Speed Toggle & Optional Record Actions */}
       {(!shouldHideSpeed || onReRecord || onDelete) && (
-        <div className="order-2 md:order-3 flex items-center gap-1.5 shrink-0">
+        <div className="order-2 lg:order-3 flex items-center gap-1.5 shrink-0">
           {!shouldHideSpeed && (
             <button
               type="button"
@@ -372,8 +376,8 @@ export function ResearcherVoicePlayer({
               aria-label={`سرعة التشغيل الحالية ${playbackRate}x — اضغط للتغيير`}
               className={`h-7 px-2.5 rounded-lg border text-[11px] font-bold tabular-nums transition-colors cursor-pointer shrink-0 ${
                 playbackRate > 1
-                  ? 'bg-[#005756] text-white border-[#005756]'
-                  : 'bg-white hover:bg-slate-100 text-slate-700 hover:text-[#005756] border-slate-200/80'
+                  ? 'bg-[var(--brand-primary)] text-white border-[var(--brand-primary)]'
+                  : 'bg-white hover:bg-slate-100 text-slate-700 hover:text-[var(--brand-primary)] border-slate-200/80'
               }`}
             >
               {playbackRate}x
@@ -384,7 +388,7 @@ export function ResearcherVoicePlayer({
             <button
               type="button"
               onClick={onReRecord}
-              className="h-7 px-2 text-[11px] rounded-lg bg-white border border-slate-200/80 text-[#005756] hover:bg-slate-100 font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+              className="h-7 px-2 text-[11px] rounded-lg bg-white border border-slate-200/80 text-[var(--brand-primary)] hover:bg-slate-100 font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
               title="إعادة التسجيل"
             >
               <Mic size={12} className="shrink-0" />

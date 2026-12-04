@@ -12,7 +12,7 @@ import {
   RotateCcw,
   ArrowLeft,
 } from 'lucide-react';
-import { PriorityLevel, BeneficiaryCase } from '@/types';
+import { BeneficiaryCase } from '@/types';
 import { CaseReviewApprovalModal } from '@/components/cases/case-review-approval-modal';
 import { CustomSelect } from '@/components/ui/custom-select';
 import {
@@ -20,20 +20,13 @@ import {
   CANONICAL_CASE_STATUS_OPTIONS,
   normalizeCaseStatus,
 } from '@/lib/case-status';
-import { getDataUpdateIntervalDays } from '@/services/scoring-engine';
-
-const getPriorityDisplay = (priority: PriorityLevel): { label: string; className: string } => {
-  switch (priority) {
-    case 'critical':
-      return { label: 'حالة حرجة', className: 'text-rose-600 font-semibold' };
-    case 'high':
-      return { label: 'أولوية عالية', className: 'text-slate-700 font-medium' };
-    case 'medium':
-      return { label: 'أولوية متوسطة', className: 'text-slate-600 font-medium' };
-    case 'low':
-      return { label: 'أولوية عادية', className: 'text-slate-500 font-normal' };
-  }
-};
+import {
+  getDataUpdateIntervalDays,
+  getEffectiveCasePriorityInfo,
+  UNIFIED_PRIORITY_FILTER_OPTIONS,
+  matchesPriorityFilter,
+} from '@/services/scoring-engine';
+import { calculateFieldSurveyCompleteness } from '@/lib/survey-completeness';
 
 export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: () => void }) {
   const {
@@ -94,7 +87,7 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
         c.district.toLowerCase().includes(q);
 
       const matchesStatus = statusFilter === 'all' || canonicalStatus === statusFilter;
-      const matchesPriority = priorityFilter === 'all' || c.priority === priorityFilter;
+      const matchesPriority = matchesPriorityFilter(c, priorityFilter);
       const matchesOverdue =
         !overdueOnly || canonicalStatus === 'needs_update' || Boolean(c.isVisitOverdue);
       const matchesResearcher = researcherFilter === 'all' || c.assignedResearcher === researcherFilter;
@@ -131,7 +124,7 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
           <button
             type="button"
             onClick={() => openFieldSurvey()}
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-white border border-slate-200/80 hover:bg-slate-50 hover:text-[#005756] text-slate-700 text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-white border border-slate-200/80 hover:bg-slate-50 hover:text-[var(--brand-primary)] text-slate-700 text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <MapPin size={15} className="text-slate-400" />
             <span>بحث ميداني</span>
@@ -141,9 +134,9 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
 
       {/* Pending Review Alert Banner */}
       {pendingReviewCount > 0 && (
-        <div className="bg-[#005756]/[0.03] border border-[#005756]/15 rounded-2xl p-4 shadow-none flex flex-wrap items-center justify-between gap-3">
+        <div className="bg-[var(--brand-primary)]/[0.03] border border-[var(--brand-tint-border)] rounded-2xl p-4 shadow-none flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-7 h-7 rounded-lg bg-[#005756]/10 text-[#005756] flex items-center justify-center shrink-0">
+            <span className="w-7 h-7 rounded-lg bg-[var(--brand-tint)] text-[var(--brand-primary)] flex items-center justify-center shrink-0">
               <ShieldCheck size={15} className="shrink-0" />
             </span>
             <div className="min-w-0">
@@ -151,7 +144,7 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
                 <span className="text-sm font-bold text-slate-800">
                   حالات بانتظار الاعتماد
                 </span>
-                <span className="rounded-full bg-white border border-slate-200 px-2.5 py-0.5 text-xs font-medium text-slate-700 tabular-nums">
+                <span className="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-xs font-semibold text-[#005756] bg-[#005756]/[0.08] backdrop-blur-sm border border-[#005756]/20 shadow-[inset_0_1px_1px_rgba(255,255,255,0.8)] select-none tabular-nums">
                   {pendingReviewCount === 1
                     ? 'حالة واحدة'
                     : pendingReviewCount === 2
@@ -174,7 +167,7 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
           <button
             type="button"
             onClick={() => setActiveSection('cases-review')}
-            className="bg-white border border-slate-200 text-[#005756] hover:bg-teal-50 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+            className="bg-white border border-slate-200 text-[var(--brand-primary)] hover:bg-teal-50 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <span>مراجعة الآن</span>
             <ArrowLeft size={14} />
@@ -193,7 +186,7 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
               placeholder="ابحث بالاسم، الرقم القومي، الكود، أو المنطقة..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-10 pr-9 pl-4 py-2 text-xs sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 border border-slate-200/80 rounded-xl bg-slate-50/60 focus:bg-white focus:outline-hidden focus:border-[#005756] focus:ring-2 focus:ring-[#005756]/15 transition-colors"
+              className="w-full h-10 pr-9 pl-4 py-2 text-xs sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 border border-slate-200/80 rounded-xl bg-slate-50/60 focus:bg-white focus:outline-hidden focus:border-[var(--brand-primary)] focus:ring-2 focus:ring-[var(--brand-primary)] transition-colors"
             />
           </div>
 
@@ -216,13 +209,7 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
           <CustomSelect
             value={priorityFilter}
             onChange={setPriorityFilter}
-            options={[
-              { value: 'all', label: 'كل الأولويات' },
-              { value: 'critical', label: 'حالة حرجة' },
-              { value: 'high', label: 'أولوية عالية' },
-              { value: 'medium', label: 'أولوية متوسطة' },
-              { value: 'low', label: 'أولوية عادية' },
-            ]}
+            options={UNIFIED_PRIORITY_FILTER_OPTIONS}
             ariaLabel="تصفية حسب الأولوية"
             triggerClassName="h-10 bg-slate-50/60 border-slate-200/80 font-medium"
           />
@@ -255,7 +242,7 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
                 type="checkbox"
                 checked={overdueOnly}
                 onChange={(e) => setOverdueOnly(e.target.checked)}
-                className="w-3.5 h-3.5 rounded-sm border-slate-300 accent-[#005756] focus:ring-[#005756]/20 cursor-pointer"
+                className="w-3.5 h-3.5 rounded-sm border-slate-300 accent-[var(--brand-primary)] focus:ring-[var(--brand-primary)] cursor-pointer"
               />
               <span className={overdueOnly ? 'font-semibold text-amber-700' : 'font-medium text-slate-600'}>
                 تحديث البيانات فقط (تجاوزت {updateIntervalDays} يوم)
@@ -273,7 +260,7 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
                 setOverdueOnly(false);
                 setResearcherFilter('all');
               }}
-              className="text-xs font-medium text-slate-500 hover:text-[#005756] transition-colors cursor-pointer"
+              className="text-xs font-medium text-slate-500 hover:text-[var(--brand-primary)] transition-colors cursor-pointer"
             >
               إعادة ضبط الفلاتر
             </button>
@@ -292,7 +279,8 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
             </div>
           ) : (
             filteredCases.map((c) => {
-              const priorityDisplay = getPriorityDisplay(c.priority);
+              const priorityInfo = getEffectiveCasePriorityInfo(c);
+              const completeness = calculateFieldSurveyCompleteness(c);
               const canonicalStatus = normalizeCaseStatus(c.status, c.isVisitOverdue);
               const statusMeta = CASE_STATUS_META[canonicalStatus];
               const isDeletedCase = canonicalStatus === 'deleted';
@@ -334,14 +322,19 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
                         )}
                       </div>
                     </div>
-                    <span className={`text-[11px] shrink-0 ${priorityDisplay.className}`}>
-                      {priorityDisplay.label}
+                    <span className={`text-[11px] shrink-0 tabular-nums ${priorityInfo.tableTextClassName}`}>
+                      {priorityInfo.badgeText}
                     </span>
                   </div>
 
                   {/* Status & Financial Gap row */}
                   <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-100">
-                    <span className={statusMeta.badgeClassName}>{statusMeta.label}</span>
+                    <div className="flex items-center gap-1.5">
+                      <span className={statusMeta.badgeClassName}>{statusMeta.label}</span>
+                      <span className="text-xs text-slate-500 tabular-nums">
+                        {completeness.completenessPercentage}%
+                      </span>
+                    </div>
                     <div className="text-left tabular-nums">
                       <span className="text-[11px] text-slate-400 font-sans ml-1">عجز:</span>
                       <span className="font-semibold text-slate-800">
@@ -379,7 +372,7 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
                       <button
                         type="button"
                         onClick={() => setReviewApprovalModalCase(c)}
-                        className="flex-1 min-h-[44px] py-2 px-3 rounded-xl bg-white border border-slate-200/80 hover:bg-slate-50 hover:text-[#005756] text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+                        className="flex-1 min-h-[44px] py-2 px-3 rounded-xl bg-white border border-slate-200/80 hover:bg-slate-50 hover:text-[var(--brand-primary)] text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
                       >
                         <ShieldCheck size={15} className="text-slate-400" />
                         <span>فحص واعتماد</span>
@@ -388,7 +381,7 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
                       <button
                         type="button"
                         onClick={() => setReviewApprovalModalCase(c)}
-                        className="flex-1 min-h-[44px] py-2 px-3 rounded-xl bg-white border border-slate-200/80 hover:bg-slate-50 hover:text-[#005756] text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+                        className="flex-1 min-h-[44px] py-2 px-3 rounded-xl bg-white border border-slate-200/80 hover:bg-slate-50 hover:text-[var(--brand-primary)] text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
                       >
                         <RotateCcw size={15} className="text-slate-400" />
                         <span>متابعة التعديل</span>
@@ -397,7 +390,7 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
                       <button
                         type="button"
                         onClick={() => openFieldSurvey(c.id)}
-                        className="flex-1 min-h-[44px] py-2 px-3 rounded-xl bg-white border border-slate-200/80 hover:bg-slate-50 hover:text-[#005756] text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+                        className="flex-1 min-h-[44px] py-2 px-3 rounded-xl bg-white border border-slate-200/80 hover:bg-slate-50 hover:text-[var(--brand-primary)] text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
                       >
                         <MapPin size={14} className="text-slate-400" />
                         <span>{canonicalStatus === 'draft' ? 'بدء بحث' : 'بحث ميداني'}</span>
@@ -435,7 +428,8 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
                 </tr>
               ) : (
                 filteredCases.map((c) => {
-                  const priorityDisplay = getPriorityDisplay(c.priority);
+                  const priorityInfo = getEffectiveCasePriorityInfo(c);
+                  const completeness = calculateFieldSurveyCompleteness(c);
                   const canonicalStatus = normalizeCaseStatus(c.status, c.isVisitOverdue);
                   const statusMeta = CASE_STATUS_META[canonicalStatus];
                   const isDeletedCase = canonicalStatus === 'deleted';
@@ -450,7 +444,7 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
                     >
                       {/* Code & Name */}
                       <td className="py-3.5 px-4">
-                        <div className="font-semibold text-slate-900 group-hover:text-[#005756] transition-colors flex items-center gap-1.5 flex-wrap">
+                        <div className="font-semibold text-slate-900 group-hover:text-[var(--brand-primary)] transition-colors flex items-center gap-1.5 flex-wrap">
                           <span>{c.primaryName || c.fullName}</span>
                           {c.secondaryName && (
                             <span className="text-slate-500 font-normal text-xs">
@@ -503,14 +497,21 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
                         <div className="text-[11px] text-slate-400 font-sans">عجز شهري</div>
                       </td>
 
-                      {/* Canonical Case Status Badge (Rounded-full Calm UI without border) */}
+                      {/* Canonical Case Status Badge + Quiet Completeness Indicator */}
                       <td className="py-3.5 px-3 whitespace-nowrap">
-                        <span className={statusMeta.badgeClassName}>{statusMeta.label}</span>
+                        <div className="flex items-center gap-1.5">
+                          <span className={statusMeta.badgeClassName}>{statusMeta.label}</span>
+                          <span className="text-xs text-slate-500 tabular-nums">
+                            {completeness.completenessPercentage}%
+                          </span>
+                        </div>
                       </td>
 
-                      {/* Priority (Unboxed Quiet Typography, Semantic Rose for Critical Only) */}
-                      <td className="py-3.5 px-3 whitespace-nowrap">
-                        <span className={priorityDisplay.className}>{priorityDisplay.label}</span>
+                      {/* Unified Numeric Priority (1–5) */}
+                      <td className="py-3.5 px-3 whitespace-nowrap tabular-nums">
+                        <span className={priorityInfo.tableTextClassName}>
+                          {priorityInfo.badgeText}
+                        </span>
                       </td>
 
                       {/* Researcher & Visit Date */}
@@ -537,7 +538,7 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
                           <button
                             type="button"
                             onClick={() => setSelectedCaseId(c.id)}
-                            className="px-2 py-1.5 rounded-lg text-slate-600 hover:text-[#005756] hover:bg-slate-100/80 transition-colors inline-flex items-center gap-1 font-medium text-xs whitespace-nowrap cursor-pointer"
+                            className="px-2 py-1.5 rounded-lg text-slate-600 hover:text-[var(--brand-primary)] hover:bg-slate-100/80 transition-colors inline-flex items-center gap-1 font-medium text-xs whitespace-nowrap cursor-pointer"
                             title="عرض تفاصيل الأسرة"
                           >
                             <Eye size={14} className="text-slate-400" />
@@ -548,7 +549,7 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
                             <button
                               type="button"
                               onClick={() => setReviewApprovalModalCase(c)}
-                              className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200/80 hover:border-[#005756]/40 hover:text-[#005756] hover:bg-slate-50 text-slate-700 transition-colors inline-flex items-center gap-1.5 font-medium text-xs whitespace-nowrap cursor-pointer"
+                              className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200/80 hover:border-[var(--brand-tint-border)] hover:text-[var(--brand-primary)] hover:bg-slate-50 text-slate-700 transition-colors inline-flex items-center gap-1.5 font-medium text-xs whitespace-nowrap cursor-pointer"
                               title="مراجعة واعتماد التقرير الميداني"
                             >
                               <ShieldCheck size={14} className="text-slate-400" />
@@ -558,7 +559,7 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
                             <button
                               type="button"
                               onClick={() => setReviewApprovalModalCase(c)}
-                              className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200/80 hover:border-[#005756]/40 hover:text-[#005756] hover:bg-slate-50 text-slate-700 transition-colors inline-flex items-center gap-1.5 font-medium text-xs whitespace-nowrap cursor-pointer"
+                              className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200/80 hover:border-[var(--brand-tint-border)] hover:text-[var(--brand-primary)] hover:bg-slate-50 text-slate-700 transition-colors inline-flex items-center gap-1.5 font-medium text-xs whitespace-nowrap cursor-pointer"
                               title="متابعة استكمال الملاحظات"
                             >
                               <RotateCcw size={14} className="text-slate-400" />
@@ -569,7 +570,7 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
                               <button
                                 type="button"
                                 onClick={() => openFieldSurvey(c.id)}
-                                className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200/80 hover:border-[#005756]/40 hover:text-[#005756] hover:bg-slate-50 text-slate-700 transition-colors inline-flex items-center gap-1.5 font-medium text-xs whitespace-nowrap cursor-pointer"
+                                className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200/80 hover:border-[var(--brand-tint-border)] hover:text-[var(--brand-primary)] hover:bg-slate-50 text-slate-700 transition-colors inline-flex items-center gap-1.5 font-medium text-xs whitespace-nowrap cursor-pointer"
                                 title={
                                   canonicalStatus === 'draft'
                                     ? 'بدء النزول الميداني للأسرة'
@@ -582,7 +583,7 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
                               <button
                                 type="button"
                                 onClick={() => setEditingCase(c)}
-                                className="px-2 py-1.5 rounded-lg text-slate-500 hover:text-[#005756] hover:bg-slate-100/80 transition-colors inline-flex items-center gap-1 font-medium text-xs whitespace-nowrap cursor-pointer"
+                                className="px-2 py-1.5 rounded-lg text-slate-500 hover:text-[var(--brand-primary)] hover:bg-slate-100/80 transition-colors inline-flex items-center gap-1 font-medium text-xs whitespace-nowrap cursor-pointer"
                                 title="تعديل بيانات الأسرة"
                               >
                                 <FileText size={14} className="text-slate-400" />

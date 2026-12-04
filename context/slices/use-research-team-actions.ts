@@ -15,6 +15,12 @@ import {
 } from '@/types';
 import { resolveResearcherId } from '@/lib/researcher-relations';
 import { normalizeCaseStatus } from '@/lib/case-status';
+import { DEFAULT_SCORING_CONFIG } from '@/services/scoring-engine';
+import { normalizeCaseWithLifecycle } from '@/context/app-context.helpers';
+import {
+  recalculateCaseAssessmentScores,
+  syncCaseFromMobileSurvey,
+} from '@/context/case-sync-helpers';
 
 export interface UseResearchTeamActionsParams {
   cases: BeneficiaryCase[];
@@ -24,6 +30,7 @@ export interface UseResearchTeamActionsParams {
   setCaseNotes: React.Dispatch<React.SetStateAction<CaseNote[]>>;
   researcherProfiles: ResearcherProfile[];
   setResearcherProfiles: React.Dispatch<React.SetStateAction<ResearcherProfile[]>>;
+  scoringConfig?: ScoringRulesConfig;
   authUser: {
     role: string;
     researcherId?: string | null;
@@ -44,6 +51,7 @@ export function useResearchTeamActions({
   setCaseNotes,
   researcherProfiles,
   setResearcherProfiles,
+  scoringConfig = DEFAULT_SCORING_CONFIG,
   authUser,
   addAuditLog,
   syncDraftAllocationsWithCases,
@@ -364,160 +372,111 @@ export function useResearchTeamActions({
         : cleanRecommendation;
       const researcherLabel = report.visitorName || 'أ. هبة الشامي';
 
+      const completenessMeta =
+        typeof report.completenessPercentage === 'number'
+          ? {
+              completenessPercentage: report.completenessPercentage,
+              missingItems: report.missingItems || [],
+              recordedAt: report.updatedAt || new Date().toISOString(),
+            }
+          : undefined;
+      const completenessAuditSuffix =
+        completenessMeta && completenessMeta.missingItems.length > 0
+          ? ` (اكتمال الاستمارة: ${completenessMeta.completenessPercentage}% · متبقي ${completenessMeta.missingItems.length} بنود)`
+          : '';
+
       const auditStepLog =
         existingTargetCase?.status === 'needs_revision'
-          ? `[${visitDateValue}] استكمال وإرسال نواقص البحث الميداني بواسطة (${researcherLabel}) وإعادة إحالة الملف للمراجعة.`
-          : `[${visitDateValue}] إتمام وإرسال استمارة البحث الميداني بواسطة (${researcherLabel}) بانتظار الاعتماد الإداري.`;
+          ? `[${visitDateValue}] استكمال وإرسال نواقص البحث الميداني بواسطة (${researcherLabel}) وإعادة إحالة الملف للمراجعة${completenessAuditSuffix}.`
+          : `[${visitDateValue}] إتمام وإرسال استمارة البحث الميداني بواسطة (${researcherLabel}) بانتظار الاعتماد الإداري${completenessAuditSuffix}.`;
 
       let resolvedCaseCode = existingTargetCase?.code || 'EHS-NEW';
 
       const surveyAnswersSnapshot: CaseSurveyAnswers = {
-        schemaVersion: 1,
+        schemaVersion: 2,
         submittedAt: report.updatedAt || new Date().toISOString(),
         visitDate: visitDateValue,
-        caseName: report.caseName?.trim() || undefined,
-        visitorName: researcherLabel,
-        contactPhone: report.contactPhone?.trim() || undefined,
-        secondaryPhone: report.secondaryPhone?.trim() || undefined,
-        address: report.address?.trim() || undefined,
-        referralSource: report.referralSource?.trim() || undefined,
-        priorityLevel: report.priorityLevel,
-        housingStatus: String(report.housingStatus || '').trim() || undefined,
-        housingFacilities: report.housingFacilities,
-        caseSummary: cleanCaseSummary || undefined,
-        landmarkAddress: report.landmarkAddress?.trim() || undefined,
-        basicIncomeSources: report.basicIncomeSources?.trim() || undefined,
-        basicIncomeAmount: Number(report.basicIncomeAmount) || 0,
-        additionalIncomeSources: report.additionalIncomeSources?.trim() || undefined,
-        additionalIncomeAmount: Number(report.additionalIncomeAmount) || 0,
-        familyAssets: report.familyAssets?.trim() || undefined,
-        monthlyBasicExpenses: Number(report.monthlyBasicExpenses) || 0,
-        monthlyDebtsInstallments: Number(report.monthlyDebtsInstallments) || 0,
-        debtsAndObligations: report.debtsAndObligations?.trim() || undefined,
-        netFinancialGap: Number(report.netFinancialGap) || 0,
-        financialGapDocumentation: report.financialGapDocumentation?.trim() || undefined,
-        medicalConditionDescription: report.medicalConditionDescription?.trim() || undefined,
-        chronicVerification: report.chronicVerification?.trim() || undefined,
-        stateHealthInsuranceDetails: report.stateHealthInsuranceDetails?.trim() || undefined,
-        monthlyMedicalCosts: Number(report.monthlyMedicalCosts) || 0,
-        recommendedAssistanceType: report.recommendedAssistanceType?.trim() || undefined,
-        recommendedMonthlyAmount:
-          typeof report.recommendedMonthlyAmount === 'number'
-            ? report.recommendedMonthlyAmount
-            : undefined,
-        additionalNotesAndRemarks: cleanRecommendation || undefined,
-        finalConfirmationChecked: true,
+        mobileSurvey: report.mobileSurvey,
       };
 
       if (targetCaseId) {
-        setCases((prev) =>
-          prev.map((c) => {
-            if (c.id === targetCaseId) {
-              const mergedAttachments =
-                mappedAttachments.length > 0
-                  ? [
-                      ...mappedAttachments,
-                      ...(c.attachments || []).filter(
-                        (existing) => !mappedAttachments.some((m) => m.fileName === existing.fileName)
-                      ),
-                    ]
-                  : c.attachments;
+        const nextCases = cases.map((c) => {
+          if (c.id !== targetCaseId) return c;
+          const mergedAttachments =
+            mappedAttachments.length > 0
+              ? [
+                  ...mappedAttachments,
+                  ...(c.attachments || []).filter(
+                    (existing) => !mappedAttachments.some((m) => m.fileName === existing.fileName)
+                  ),
+                ]
+              : c.attachments;
 
-              return {
-                ...c,
-                primaryName: report.caseName || c.primaryName,
-                fullName: report.caseName || c.fullName,
-                phone: report.contactPhone || c.phone,
-                secondaryPhone: report.secondaryPhone ?? c.secondaryPhone,
-                address: report.address || c.address,
-                directionsNote:
-                  report.landmarkAddress !== undefined
-                    ? report.landmarkAddress.trim() || undefined
-                    : c.directionsNote,
-                gpsLocation: report.gpsLocation || c.gpsLocation,
-                referralSource: report.referralSource || c.referralSource,
-                caseSummary: cleanCaseSummary || c.caseSummary,
-                researcherRecommendation: combinedRecommendation || c.researcherRecommendation,
-                recommendedAssistanceType:
-                  report.recommendedAssistanceType?.trim() || c.recommendedAssistanceType,
-                recommendedMonthlyAmount:
-                  typeof report.recommendedMonthlyAmount === 'number'
-                    ? report.recommendedMonthlyAmount
-                    : c.recommendedMonthlyAmount,
-                researcherJustification: cleanRecommendation || c.researcherJustification,
-                adminRevisionNote: undefined,
-                housingFacilities: report.housingFacilities || c.housingFacilities,
-                assignedResearcher: researcherLabel || c.assignedResearcher,
-                researcherId:
-                  resolveResearcherId(
-                    researcherLabel || c.assignedResearcher,
-                    c.researcherId ||
-                      (authUser.role === 'researcher' ? authUser.researcherId : undefined)
-                  ),
-                status: 'pending_review' as CaseStatus,
-                priority: report.priorityLevel || c.priority,
-                lastAssessmentDate: visitDateValue,
-                lastVisitDate: visitDateValue,
-                nextVisitDueDate: nextDueDateStr,
-                isVisitOverdue: false,
-                voiceNoteUrl: report.voiceNoteUrl || c.voiceNoteUrl,
-                voiceNoteDuration: report.voiceNoteDuration || c.voiceNoteDuration,
-                attachments: mergedAttachments,
-                documentsChecklist: coreChecklist,
-                householdMembers:
-                  report.familyMembers && report.familyMembers.length > 0
-                    ? report.familyMembers.map((m) => ({
-                        id: m.id || `m-${Date.now()}-${m.orderNumber}`,
-                        name: m.name,
-                        relation: m.relation,
-                        age: Number(m.age) || 30,
-                        educationLevel: m.educationLevel || 'متوسط',
-                        healthStatus: m.chronicIllness?.conditionName
-                          ? `مريض مزمن (${m.chronicIllness.conditionName})`
-                          : 'سليم',
-                        workStatus: m.currentJob || 'لا يعمل',
-                        maritalStatus: m.maritalStatus,
-                        workCapacity: m.workCapacity,
-                      }))
-                    : c.householdMembers,
-                financials: {
-                  ...c.financials,
-                  directIncome: report.basicIncomeAmount || 0,
-                  indirectIncome: report.additionalIncomeAmount || 0,
-                  basicExpenses: report.monthlyBasicExpenses || 0,
-                  medicalExpenses: report.monthlyMedicalCosts || 0,
-                  netFinancialGap: report.netFinancialGap || 0,
-                  estimatedAssistanceNeed:
-                    typeof report.recommendedMonthlyAmount === 'number'
-                      ? report.recommendedMonthlyAmount
-                      : report.netFinancialGap || 0,
-                },
-                vulnerability: {
-                  ...c.vulnerability,
-                  hasChronicIllness: Boolean(
-                    report.medicalConditionDescription && report.chronicVerification !== 'لا يوجد'
-                  ),
-                  chronicIllnessDetails: report.medicalConditionDescription,
-                  housingCondition: mappedHousingCondition,
-                  incompleteDocuments: isIncompleteCoreDocs,
-                },
-                notes: c.notes ? `${auditStepLog}\n\n${c.notes}`.trim() : auditStepLog,
-                surveyAnswers: surveyAnswersSnapshot,
-              };
-            }
-            return c;
-          })
-        );
+          const baseUpdated: BeneficiaryCase = {
+            ...c,
+            primaryName: report.caseName || c.primaryName,
+            fullName: report.caseName || c.fullName,
+            phone: report.contactPhone || c.phone,
+            secondaryPhone: report.secondaryPhone ?? c.secondaryPhone,
+            address: report.address || c.address,
+            directionsNote:
+              report.landmarkAddress !== undefined
+                ? report.landmarkAddress.trim() || undefined
+                : c.directionsNote,
+            gpsLocation: report.gpsLocation || c.gpsLocation,
+            referralSource: report.referralSource || c.referralSource,
+            caseSummary: cleanCaseSummary || c.caseSummary,
+            researcherRecommendation: combinedRecommendation || c.researcherRecommendation,
+            recommendedAssistanceType:
+              report.recommendedAssistanceType?.trim() || c.recommendedAssistanceType,
+            recommendedMonthlyAmount:
+              typeof report.recommendedMonthlyAmount === 'number'
+                ? report.recommendedMonthlyAmount
+                : c.recommendedMonthlyAmount,
+            researcherJustification: cleanRecommendation || c.researcherJustification,
+            adminRevisionNote: undefined,
+            housingFacilities: report.housingFacilities || c.housingFacilities,
+            assignedResearcher: researcherLabel || c.assignedResearcher,
+            researcherId: resolveResearcherId(
+              researcherLabel || c.assignedResearcher,
+              c.researcherId ||
+                (authUser.role === 'researcher' ? authUser.researcherId : undefined)
+            ),
+            status: 'pending_review' as CaseStatus,
+            priority: report.priorityLevel || c.priority,
+            lastAssessmentDate: visitDateValue,
+            lastVisitDate: visitDateValue,
+            nextVisitDueDate: nextDueDateStr,
+            isVisitOverdue: false,
+            voiceNoteUrl: report.voiceNoteUrl || c.voiceNoteUrl,
+            voiceNoteDuration: report.voiceNoteDuration || c.voiceNoteDuration,
+            attachments: mergedAttachments,
+            documentsChecklist: coreChecklist,
+            notes: c.notes ? `${auditStepLog}\n\n${c.notes}`.trim() : auditStepLog,
+            surveyAnswers: surveyAnswersSnapshot,
+            surveyCompleteness: completenessMeta ?? c.surveyCompleteness,
+          };
+
+          const synced = syncCaseFromMobileSurvey(baseUpdated, report.mobileSurvey);
+          return recalculateCaseAssessmentScores(
+            normalizeCaseWithLifecycle(synced, scoringConfig),
+            scoringConfig
+          );
+        });
+        setCases(nextCases);
+        syncDraftAllocationsWithCases(nextCases);
       } else {
         const newCode = `EHS-${Math.floor(100 + Math.random() * 900)}`;
         resolvedCaseCode = newCode;
         targetCaseId = `case-${Date.now()}`;
-        const newCase: BeneficiaryCase = {
+        const rawNewCase: BeneficiaryCase = {
           id: targetCaseId,
           code: newCode,
           primaryName: report.caseName,
           fullName: report.caseName,
-          nationalId: `${Math.floor(28000000000000 + Math.random() * 900000000000)}`,
+          nationalId:
+            report.mobileSurvey.section2.nationalId.trim() ||
+            `${Math.floor(28000000000000 + Math.random() * 900000000000)}`,
           phone: report.contactPhone,
           secondaryPhone: report.secondaryPhone,
           governorate: 'القاهرة',
@@ -552,19 +511,7 @@ export function useResearchTeamActions({
           voiceNoteDuration: report.voiceNoteDuration,
           attachments: mappedAttachments,
           documentsChecklist: coreChecklist,
-          householdMembers: (report.familyMembers || []).map((m) => ({
-            id: m.id || `m-${Date.now()}-${m.orderNumber}`,
-            name: m.name,
-            relation: m.relation,
-            age: Number(m.age) || 30,
-            educationLevel: m.educationLevel || 'متوسط',
-            healthStatus: m.chronicIllness?.conditionName
-              ? `مريض مزمن (${m.chronicIllness.conditionName})`
-              : 'سليم',
-            workStatus: m.currentJob || 'لا يعمل',
-            maritalStatus: m.maritalStatus,
-            workCapacity: m.workCapacity,
-          })),
+          householdMembers: [],
           financials: {
             directIncome: report.basicIncomeAmount || 0,
             indirectIncome: report.additionalIncomeAmount || 0,
@@ -594,9 +541,19 @@ export function useResearchTeamActions({
           },
           notes: auditStepLog,
           surveyAnswers: surveyAnswersSnapshot,
+          surveyCompleteness: completenessMeta,
         };
 
-        setCases((prev) => [newCase, ...prev]);
+        const syncedNewCase = recalculateCaseAssessmentScores(
+          normalizeCaseWithLifecycle(
+            syncCaseFromMobileSurvey(rawNewCase, report.mobileSurvey),
+            scoringConfig
+          ),
+          scoringConfig
+        );
+        const nextCases = [syncedNewCase, ...cases];
+        setCases(nextCases);
+        syncDraftAllocationsWithCases(nextCases);
       }
 
       const cleanObservations =
@@ -692,6 +649,8 @@ export function useResearchTeamActions({
       setCases,
       setResearchReports,
       setVisits,
+      scoringConfig,
+      syncDraftAllocationsWithCases,
       addAuditLog,
       authUser.role,
       authUser.researcherId,

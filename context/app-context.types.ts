@@ -15,15 +15,35 @@ import {
   MockAttachment,
   ShariaDonationCategory,
   ChronicDiseaseConfig,
+  NeedReasonConfig,
+  ReferralSourceConfig,
+  OptionOrigin,
   CaseNote,
+  CaseNoteCategory,
   CaseStudyReport,
   FastTrackDisbursementOrder,
   CustodyDeliveryItem,
   DeliveryProof,
   ResearcherProfile,
 } from '@/types';
+import type { IntakeOptionActionResult } from '@/context/slices/use-intake-options-actions';
+import type {
+  AppContextMetrics,
+  AllocationBatchOptions,
+  AllocationCreatePayload,
+  AllocationBatchUpdatePayload,
+} from '@/context/app-context.metrics.types';
 
-export type CaseDetailsTab = 'profile' | 'financials' | 'visits' | 'documents' | 'notes';
+export type CaseDetailsTab =
+  | 'profile'
+  | 'survey_qa'
+  | 'members'
+  | 'health'
+  | 'financials'
+  | 'documents'
+  | 'checklist'
+  | 'visits'
+  | 'notes';
 
 export interface AppContextType {
   // Navigation & State
@@ -68,6 +88,8 @@ export interface AppContextType {
   auditLogs: AuditLog[];
   shariaCategories: ShariaDonationCategory[];
   chronicDiseases: ChronicDiseaseConfig[];
+  needReasons: NeedReasonConfig[];
+  referralSources: ReferralSourceConfig[];
   fastTrackOrders: FastTrackDisbursementOrder[];
   deliveredCustodyIds: string[];
   deliveryProofs: Record<string, DeliveryProof>;
@@ -90,43 +112,7 @@ export interface AppContextType {
   // Helpers & Derived
   currentAllocation: MonthlyAllocation | undefined;
   dashboardCycle: MonthlyAllocation | undefined;
-  metrics: {
-    totalCases: number;
-    eligibleCases: number;
-    activeEligibleStandardCases: number;
-    approvedExceptionCases: number;
-    fundedCasesCount: number;
-    underInvestigationCases: number;
-    temporarilyExcludedCases: number;
-    closedCases: number;
-    excludedOrClosedCases: number;
-    urgentReviewCases: number;
-    overdueVisitsCases: number;
-    incompleteDocsCases: number;
-    receivedDonationsTotal: number;
-    unrestrictedDonationsBalance: number;
-    restrictedDonationsBalance: number;
-    restrictedPurposeBalance: number;
-    restrictedCaseBalance: number;
-    restrictedPurposeInbound: number;
-    restrictedCaseInbound: number;
-    restrictedDisbursedTotal: number;
-    totalAvailableLiquidity: number;
-    pledgedDonationsTotal: number;
-    approvedAssistanceTotal: number;
-    approvedCyclesCount: number;
-    approvedCyclesDisbursedTotal: number;
-    fastTrackDeliveredTotal: number;
-    fastTrackPendingTotal: number;
-    activeFastTrackTotal: number;
-    disbursedAssistanceTotal: number;
-    unrestrictedAvailableBalance: number;
-    totalDisbursedOrAllocated: number;
-    netTreasuryBalance: number;
-    treasuryStatus: 'surplus' | 'deficit';
-    totalFamiliesNeedGap: number;
-    isAllocationApproved: boolean;
-  };
+  metrics: AppContextMetrics;
 
   // Actions
   addCase: (caseData: Omit<BeneficiaryCase, 'id' | 'code' | 'historicalAssistanceTotal' | 'isVisitOverdue'>) => { success: boolean; error?: string; caseId?: string };
@@ -145,6 +131,14 @@ export interface AppContextType {
   updateChronicDisease: (id: string, updates: Partial<ChronicDiseaseConfig>) => void;
   toggleChronicDisease: (id: string) => void;
   deleteChronicDisease: (id: string) => void;
+  addNeedReason: (data: { label: string; description?: string; origin?: OptionOrigin }) => IntakeOptionActionResult<NeedReasonConfig>;
+  updateNeedReason: (id: string, updates: Partial<Pick<NeedReasonConfig, 'label' | 'description' | 'isActive'>>) => IntakeOptionActionResult<NeedReasonConfig>;
+  toggleNeedReason: (id: string) => void;
+  deleteNeedReason: (id: string) => IntakeOptionActionResult<NeedReasonConfig>;
+  addReferralSource: (data: { label: string; origin?: OptionOrigin }) => IntakeOptionActionResult<ReferralSourceConfig>;
+  updateReferralSource: (id: string, updates: Partial<Pick<ReferralSourceConfig, 'label' | 'isActive'>>) => IntakeOptionActionResult<ReferralSourceConfig>;
+  toggleReferralSource: (id: string) => void;
+  deleteReferralSource: (id: string) => IntakeOptionActionResult<ReferralSourceConfig>;
   addVisit: (visitData: Omit<FieldVisit, 'id'>) => void;
   reassignResearcher: (caseId: string, newResearcher: string, reason?: string) => void;
   generateOrRefreshAllocation: (
@@ -152,42 +146,11 @@ export interface AppContextType {
     customBudget?: number,
     overrideConfig?: ScoringRulesConfig,
     overrideCases?: BeneficiaryCase[],
-    batchOptions?: {
-      batchTitle?: string;
-      cycleType?: AllocationCycleType;
-      periodDate?: string;
-      executionDate?: string;
-      coverageMonths?: number;
-      strategy?: 'priority_first' | 'proportional';
-      exceptionalDistributionMode?: ExceptionalDistributionMode;
-      flatAmountPerCase?: number;
-    }
+    batchOptions?: AllocationBatchOptions
   ) => MonthlyAllocation;
-  createAllocationCycle: (data: {
-    batchTitle: string;
-    cycleType: AllocationCycleType;
-    periodDate: string;
-    totalBudget: number;
-    coverageMonths?: number;
-    allocationStrategy?: 'priority_first' | 'proportional';
-    exceptionalDistributionMode?: ExceptionalDistributionMode;
-    flatAmountPerCase?: number;
-  }) => MonthlyAllocation;
+  createAllocationCycle: (data: AllocationCreatePayload) => MonthlyAllocation;
   syncDraftAllocations: (period?: string) => void;
-  updateAllocationBatchConfig: (
-    period: string,
-    updates: {
-      batchTitle?: string;
-      cycleType?: AllocationCycleType;
-      periodDate?: string;
-      executionDate?: string;
-      coverageMonths?: number;
-      allocationStrategy?: 'priority_first' | 'proportional';
-      exceptionalDistributionMode?: ExceptionalDistributionMode;
-      flatAmountPerCase?: number;
-      totalBudget?: number;
-    }
-  ) => void;
+  updateAllocationBatchConfig: (period: string, updates: AllocationBatchUpdatePayload) => void;
   updateAllocationItem: (period: string, itemId: string, updates: Partial<AllocationItem>) => void;
   toggleExcludeItem: (period: string, itemId: string, isExcluded: boolean, reason?: string) => void;
   approveAllocation: (period: string, approvedBy: string) => void;
@@ -233,7 +196,7 @@ export interface AppContextType {
     caseId: string;
     content: string;
     isPrivate: boolean;
-    category?: 'general' | 'followup' | 'warning' | 'urgent';
+    category?: CaseNoteCategory;
     authorName?: string;
     authorRole?: string;
   }) => CaseNote;

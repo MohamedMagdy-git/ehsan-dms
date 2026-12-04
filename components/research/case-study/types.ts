@@ -1,55 +1,64 @@
+import type { CaseStatus, PayoutMethod } from '@/types';
+import { UNIFIED_SURVEY_SECTIONS, type SurveyStepNumber } from '@/lib/survey-constants';
+
 export const LEGACY_DRAFT_STORAGE_KEY = 'ehsan_case_study_draft_v1';
 
 export const getDraftStorageKey = (caseId: string | null) =>
   caseId ? `case_study_draft_${caseId}` : 'case_study_draft_general';
 
-export const ENABLE_AI_EXTRACTION_V2 = false; // ميزة التفريغ الآلي بالذكاء الاصطناعي معطلة في الإصدار الأول v1
+export const ENABLE_AI_EXTRACTION_V2 = false;
 
-export const TOTAL_QUESTIONS = 24;
+export const TOTAL_QUESTIONS = UNIFIED_SURVEY_SECTIONS.length;
 
-export const ASSISTANCE_TYPE_OPTIONS = [
-  {
-    id: 'كفالة شهرية',
-    label: 'كفالة شهرية',
-    desc: 'دعم مالي شهري منتظم لتغطية أساسيات المعيشة',
-  },
-  {
-    id: 'مساعدة علاجية',
-    label: 'مساعدة علاجية',
-    desc: 'توفير أدوية أو فحوصات أو تدخل طبي',
-  },
-  {
-    id: 'سداد متأخرات إيجار',
-    label: 'سداد متأخرات إيجار',
-    desc: 'سداد إيجار متراكم لحماية الأسرة من الطرد',
-  },
-  {
-    id: 'دعم غذائي',
-    label: 'دعم غذائي',
-    desc: 'شنطة غذائية شهرية أو تموين أساسي للأسرة',
-  },
-  {
-    id: 'مساعدة طارئة',
-    label: 'مساعدة طارئة',
-    desc: 'تدخل سريع لظرف عاجل أو أزمة مؤقتة',
-  },
-] as const;
+export type UnifiedSurveyMode = 'create' | 'survey' | 'edit';
 
-// SpeechRecognition polyfill interface
+export interface EditCaseMetaFields {
+  secondaryName: string;
+  governorate: string;
+  district: string;
+  status: CaseStatus;
+  payoutMethod: PayoutMethod;
+  walletNumber: string;
+}
+
+export const SURVEY_STEP_ITEMS = UNIFIED_SURVEY_SECTIONS;
+
+export type { SurveyStepNumber };
+
 export type IWindow = typeof window & {
-  SpeechRecognition?: any;
-  webkitSpeechRecognition?: any;
+  SpeechRecognition?: new () => SpeechRecognitionInstance;
+  webkitSpeechRecognition?: new () => SpeechRecognitionInstance;
 };
+
+export interface SpeechRecognitionInstance {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  onstart: (() => void) | null;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
+
+export interface SpeechRecognitionEventLike {
+  resultIndex: number;
+  results: ArrayLike<{
+    isFinal: boolean;
+    0: { transcript: string };
+  }>;
+}
 
 export interface AttachmentItem {
   id: string;
-  category: 'adultIds' | 'minorCerts' | 'medicalProof' | 'customExtra';
+  category: 'adultIds' | 'minorCerts' | 'medicalProof' | 'customExtra' | 'voiceRecording';
   title: string;
   fileName: string;
   fileSize: string;
   progress: number;
   status: 'uploading' | 'completed';
-  customDescription?: string; // بيان أو نوع المستند الإضافي (مثال: وصل كهرباء، عقد إيجار...)
+  customDescription?: string;
 }
 
 export interface SubmittedSummaryData {

@@ -1,5 +1,216 @@
-import { BeneficiaryCase, AssessmentFactorBreakdown, PriorityLevel, ScoringRulesConfig } from '@/types';
+import {
+  BeneficiaryCase,
+  AssessmentFactorBreakdown,
+  PriorityLevel,
+  NumericPriorityLevel,
+  ScoringRulesConfig,
+} from '@/types';
 import { CASE_STATUS_META, normalizeCaseStatus } from '@/lib/case-status';
+
+export const PRIORITY_1_TO_5_LABELS: Record<NumericPriorityLevel, string> = {
+  5: 'حرجة جداً',
+  4: 'عالية',
+  3: 'متوسطة',
+  2: 'منخفضة',
+  1: 'مستقرة',
+};
+
+export function getNumericPriorityLabel(level: NumericPriorityLevel): string {
+  return PRIORITY_1_TO_5_LABELS[level] || 'متوسطة';
+}
+
+export function mapNumericPriorityToLegacy(level: NumericPriorityLevel): PriorityLevel {
+  switch (level) {
+    case 5:
+      return 'critical';
+    case 4:
+      return 'high';
+    case 3:
+      return 'medium';
+    case 2:
+    case 1:
+    default:
+      return 'low';
+  }
+}
+
+export function mapLegacyPriorityToNumeric(
+  priority: PriorityLevel,
+  score?: number
+): NumericPriorityLevel {
+  switch (priority) {
+    case 'critical':
+      return 5;
+    case 'high':
+      return 4;
+    case 'medium':
+      return 3;
+    case 'low':
+    default:
+      return typeof score === 'number' && score < 20 ? 1 : 2;
+  }
+}
+
+export interface EffectiveCasePriorityInfo {
+  priorityLevel: NumericPriorityLevel;
+  suggestedPriorityLevel: NumericPriorityLevel;
+  label: string;
+  badgeText: string;
+  headerBadgeText: string;
+  suggestionStatusText: string;
+  isModifiedFromSuggested: boolean;
+  capsuleClassName: string;
+  tableTextClassName: string;
+}
+
+export function getEffectiveCasePriorityInfo(
+  caseItem: BeneficiaryCase
+): EffectiveCasePriorityInfo {
+  const priorityLevel: NumericPriorityLevel =
+    caseItem.assessment?.priorityLevel ??
+    mapLegacyPriorityToNumeric(caseItem.priority, caseItem.priorityScore);
+  const suggestedPriorityLevel: NumericPriorityLevel =
+    caseItem.assessment?.suggestedPriorityLevel ??
+    calculateSuggestedPriority(caseItem);
+  const label = PRIORITY_1_TO_5_LABELS[priorityLevel] || 'متوسطة';
+  const isModifiedFromSuggested = priorityLevel !== suggestedPriorityLevel;
+  const suggestionStatusText = isModifiedFromSuggested
+    ? `معدّلة عن المقترح (${suggestedPriorityLevel})`
+    : 'مطابقة للمقترح آلياً';
+
+  const capsuleClassName =
+    priorityLevel === 5
+      ? 'bg-rose-50/80 text-rose-700 border border-rose-200/80'
+      : priorityLevel === 4
+        ? 'bg-amber-50/70 text-amber-800 border border-amber-200/70'
+        : 'bg-slate-100 text-slate-700 border border-slate-200';
+
+  const tableTextClassName =
+    priorityLevel === 5
+      ? 'text-rose-600 font-semibold'
+      : priorityLevel === 4
+        ? 'text-slate-700 font-semibold'
+        : priorityLevel === 3
+          ? 'text-slate-600 font-medium'
+          : 'text-slate-500 font-normal';
+
+  return {
+    priorityLevel,
+    suggestedPriorityLevel,
+    label,
+    badgeText: `أولوية ${priorityLevel} • ${label}`,
+    headerBadgeText: `أولوية ${priorityLevel} — ${label}`,
+    suggestionStatusText,
+    isModifiedFromSuggested,
+    capsuleClassName,
+    tableTextClassName,
+  };
+}
+
+export const UNIFIED_PRIORITY_FILTER_OPTIONS = [
+  { value: 'all', label: 'كل الأولويات' },
+  { value: '5', label: 'أولوية 5 • حرجة جداً' },
+  { value: '4', label: 'أولوية 4 • عالية' },
+  { value: '3', label: 'أولوية 3 • متوسطة' },
+  { value: '2', label: 'أولوية 2 • منخفضة' },
+  { value: '1', label: 'أولوية 1 • مستقرة' },
+];
+
+export function matchesPriorityFilter(
+  caseItem: BeneficiaryCase,
+  filterValue: string
+): boolean {
+  if (!filterValue || filterValue === 'all') return true;
+  const info = getEffectiveCasePriorityInfo(caseItem);
+  if (/^[1-5]$/.test(filterValue)) {
+    return String(info.priorityLevel) === filterValue;
+  }
+  return caseItem.priority === filterValue;
+}
+
+/**
+ * حساب الأولوية المقترحة آلياً (من 1 = مستقرة إلى 5 = حرجة جداً)
+ * بناءً على أسباب المساعدة (أيتام / أمراض / فقراء) والفجوة المالية الشهرية
+ * (إجمالي العلاج + الإيجار + الديون + تكلفة المعيشة الأساسية مقابل الدخل الأساسي + الإضافي)
+ */
+export function calculateSuggestedPriority(
+  caseData: Partial<BeneficiaryCase>
+): NumericPriorityLevel {
+  const members = caseData.members || [];
+  const hf = caseData.housingAndFinance;
+  const reasons = caseData.assistanceReasons || [];
+
+  const totalMembersTreatmentCost =
+    members.length > 0
+      ? members.reduce(
+          (sum, m) =>
+            sum + (m.medical?.hasDisease ? m.medical.monthlyTreatmentCost || 0 : 0),
+          0
+        )
+      : caseData.financials?.medicalExpenses || 0;
+
+  const monthlyRent = hf?.monthlyRent ?? 0;
+  const monthlyDebts = hf?.monthlyDebtsAndInstallments ?? 0;
+  const familySize = Math.max(
+    1,
+    members.length || caseData.householdMembers?.length || 1
+  );
+  // تكلفة المعيشة الأساسية (تُستخدم المصروفات الأساسية بدون الإيجار أو التقدير المعياري لعدد الأفراد)
+  const basicLivingCost =
+    caseData.financials?.basicExpenses !== undefined &&
+    caseData.financials.basicExpenses > monthlyRent
+      ? caseData.financials.basicExpenses - monthlyRent
+      : familySize * 650;
+
+  const baseIncome =
+    hf?.baseMonthlyIncome ?? caseData.financials?.directIncome ?? 0;
+  const additionalIncome =
+    hf?.additionalMonthlyIncome ??
+    (caseData.financials?.indirectIncome || 0) +
+      (caseData.financials?.externalAid || 0);
+
+  const totalMonthlyOutflow =
+    totalMembersTreatmentCost + monthlyRent + monthlyDebts + basicLivingCost;
+  const totalMonthlyInflow = baseIncome + additionalIncome;
+  const computedFinancialGap =
+    caseData.financials?.netFinancialGap !== undefined && !hf
+      ? caseData.financials.netFinancialGap
+      : Math.max(0, totalMonthlyOutflow - totalMonthlyInflow);
+
+  let points = 0;
+
+  // 1. أثر الفجوة المالية الشهرية (0 - 50 نقطة)
+  if (computedFinancialGap >= 3000) {
+    points += 50;
+  } else if (computedFinancialGap >= 1800) {
+    points += 38;
+  } else if (computedFinancialGap >= 1000) {
+    points += 25;
+  } else if (computedFinancialGap > 0) {
+    points += 12;
+  }
+
+  // 2. أثر أسباب المساعدة والحالة الصحية والأيتام (0 - 50 نقطة)
+  const hasOrphansReason =
+    reasons.includes('أيتام') || Boolean(caseData.vulnerability?.isOrphanHousehold);
+  const hasIllnessReason =
+    reasons.includes('أمراض') ||
+    Boolean(caseData.vulnerability?.hasChronicIllness) ||
+    members.some((m) => m.medical?.hasDisease);
+  const hasPovertyReason = reasons.includes('فقراء') || computedFinancialGap >= 1500;
+
+  if (hasOrphansReason) points += 18;
+  if (hasIllnessReason) {
+    points += totalMembersTreatmentCost >= 1500 ? 22 : 14;
+  }
+  if (hasPovertyReason) points += 10;
+
+  if (points >= 72) return 5;
+  if (points >= 52) return 4;
+  if (points >= 32) return 3;
+  if (points >= 15) return 2;
+  return 1;
+}
 
 export const DEFAULT_SCORING_CONFIG: ScoringRulesConfig = {
   financialGapWeight: 35,

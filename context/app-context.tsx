@@ -12,11 +12,17 @@ import {
   AppUserRole,
   ShariaDonationCategory,
   ChronicDiseaseConfig,
+  NeedReasonConfig,
+  ReferralSourceConfig,
   CaseNote,
   FastTrackDisbursementOrder,
   DeliveryProof,
   ResearcherProfile,
 } from '@/types';
+import {
+  DEFAULT_NEED_REASON_CONFIGS,
+  DEFAULT_REFERRAL_SOURCE_CONFIGS,
+} from '@/lib/survey-constants';
 import {
   INITIAL_SEED_DELIVERED_CUSTODY_IDS,
   INITIAL_SEED_DELIVERY_PROOFS,
@@ -120,6 +126,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>(INITIAL_AUDIT_LOGS);
   const [shariaCategories, setShariaCategories] = useState<ShariaDonationCategory[]>(DEFAULT_SHARIA_CATEGORIES);
   const [chronicDiseases, setChronicDiseases] = useState<ChronicDiseaseConfig[]>(DEFAULT_CHRONIC_DISEASES);
+  const [needReasons, setNeedReasons] = useState<NeedReasonConfig[]>(DEFAULT_NEED_REASON_CONFIGS);
+  const [referralSources, setReferralSources] = useState<ReferralSourceConfig[]>(DEFAULT_REFERRAL_SOURCE_CONFIGS);
   const [fastTrackOrders, setFastTrackOrders] = useState<FastTrackDisbursementOrder[]>([]);
   const [deliveredCustodyIds, setDeliveredCustodyIds] = useState<string[]>(
     () => INITIAL_SEED_DELIVERED_CUSTODY_IDS
@@ -161,6 +169,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setShariaCategories,
     chronicDiseases,
     setChronicDiseases,
+    needReasons,
+    setNeedReasons,
+    referralSources,
+    setReferralSources,
     fastTrackOrders,
     setFastTrackOrders,
     caseNotes,
@@ -193,6 +205,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setAuditLogs(INITIAL_AUDIT_LOGS);
     setShariaCategories(DEFAULT_SHARIA_CATEGORIES);
     setChronicDiseases(DEFAULT_CHRONIC_DISEASES);
+    setNeedReasons(DEFAULT_NEED_REASON_CONFIGS);
+    setReferralSources(DEFAULT_REFERRAL_SOURCE_CONFIGS);
     setFastTrackOrders([]);
     setDeliveredCustodyIds(INITIAL_SEED_DELIVERED_CUSTODY_IDS);
     setDeliveryProofs(INITIAL_SEED_DELIVERY_PROOFS);
@@ -213,6 +227,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       localStorage.removeItem(STORAGE_KEYS.SCORING);
       localStorage.removeItem(STORAGE_KEYS.SHARIA_CATEGORIES);
       localStorage.removeItem(STORAGE_KEYS.CHRONIC_DISEASES);
+      localStorage.removeItem(STORAGE_KEYS.NEED_REASONS);
+      localStorage.removeItem(STORAGE_KEYS.REFERRAL_SOURCES);
       localStorage.removeItem(STORAGE_KEYS.FAST_TRACK_ORDERS);
       localStorage.removeItem(STORAGE_KEYS.CASE_NOTES);
       localStorage.removeItem(STORAGE_KEYS.RESEARCHERS);
@@ -294,6 +310,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   });
 
   const {
+    addNeedReason,
+    updateNeedReason,
+    toggleNeedReason,
+    deleteNeedReason,
+    addReferralSource,
+    updateReferralSource,
+    toggleReferralSource,
+    deleteReferralSource,
     addShariaCategory,
     updateShariaCategory,
     toggleShariaCategory,
@@ -306,6 +330,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setShariaCategories,
     chronicDiseases,
     setChronicDiseases,
+    needReasons,
+    setNeedReasons,
+    referralSources,
+    setReferralSources,
     scoringConfig,
     setScoringConfig,
     cases,
@@ -333,6 +361,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setCaseNotes,
     researcherProfiles,
     setResearcherProfiles,
+    scoringConfig,
     authUser,
     addAuditLog,
     syncDraftAllocationsWithCases,
@@ -441,6 +470,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         metrics,
         shariaCategories,
         chronicDiseases,
+        needReasons,
+        referralSources,
         fastTrackOrders,
         deliveredCustodyIds,
         deliveryProofs,
@@ -471,6 +502,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         updateChronicDisease,
         toggleChronicDisease,
         deleteChronicDisease,
+        addNeedReason,
+        updateNeedReason,
+        toggleNeedReason,
+        deleteNeedReason,
+        addReferralSource,
+        updateReferralSource,
+        toggleReferralSource,
+        deleteReferralSource,
         addVisit,
         reassignResearcher,
         generateOrRefreshAllocation,

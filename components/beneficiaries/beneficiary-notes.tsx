@@ -110,7 +110,7 @@ export function BeneficiaryNotes({ caseId, caseCode }: BeneficiaryNotesProps) {
   return (
     <div className="space-y-6 text-slate-800" dir="rtl">
       {/* 1. مساحة إضافة ملاحظة جديدة (Clean Calm UI Composer) */}
-      <div className="bg-white rounded-xl border border-slate-200/90 overflow-hidden transition-colors duration-150 focus-within:border-[#005756]">
+      <div className="bg-white rounded-xl border border-slate-200/90 overflow-hidden transition-colors duration-150 focus-within:border-[var(--brand-primary)]">
         {/* Textarea Input Area (No nested box) */}
         <div className="p-3.5 sm:p-4">
           <textarea
@@ -188,13 +188,13 @@ export function BeneficiaryNotes({ caseId, caseCode }: BeneficiaryNotesProps) {
                 title="بتظهر لكل الفريق والإدارة"
                 className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all flex items-center gap-1 cursor-pointer ${
                   !isPrivate
-                    ? 'bg-white text-[#005756] shadow-2xs'
+                    ? 'bg-white text-[var(--brand-primary)] shadow-2xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 <Globe
                   size={12}
-                  className={!isPrivate ? 'text-[#005756]' : 'text-slate-400'}
+                  className={!isPrivate ? 'text-[var(--brand-primary)]' : 'text-slate-400'}
                 />
                 <span>عامة للفريق</span>
               </button>
@@ -225,7 +225,7 @@ export function BeneficiaryNotes({ caseId, caseCode }: BeneficiaryNotesProps) {
             disabled={!noteContent.trim()}
             className={`min-h-[36px] px-4 py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all duration-150 shrink-0 ${
               noteContent.trim()
-                ? 'bg-[#005756] hover:bg-[#004241] text-white cursor-pointer active:scale-[0.99]'
+                ? 'bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white cursor-pointer active:scale-[0.99]'
                 : 'bg-slate-200/70 text-slate-400 cursor-not-allowed'
             }`}
           >
@@ -272,7 +272,7 @@ export function BeneficiaryNotes({ caseId, caseCode }: BeneficiaryNotesProps) {
               onClick={() => setFilterType('all')}
               className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
                 filterType === 'all'
-                  ? 'bg-white text-[#005756] shadow-2xs font-bold'
+                  ? 'bg-white text-[var(--brand-primary)] shadow-2xs font-bold'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -285,11 +285,11 @@ export function BeneficiaryNotes({ caseId, caseCode }: BeneficiaryNotesProps) {
               onClick={() => setFilterType('public')}
               className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all flex items-center gap-1 cursor-pointer ${
                 filterType === 'public'
-                  ? 'bg-white text-[#005756] shadow-2xs font-bold'
+                  ? 'bg-white text-[var(--brand-primary)] shadow-2xs font-bold'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <Globe size={11} className={filterType === 'public' ? 'text-[#005756]' : 'text-slate-400'} />
+              <Globe size={11} className={filterType === 'public' ? 'text-[var(--brand-primary)]' : 'text-slate-400'} />
               <span>عامة ({publicCount})</span>
             </button>
             <button
@@ -299,11 +299,11 @@ export function BeneficiaryNotes({ caseId, caseCode }: BeneficiaryNotesProps) {
               onClick={() => setFilterType('private')}
               className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all flex items-center gap-1 cursor-pointer ${
                 filterType === 'private'
-                  ? 'bg-white text-[#005756] shadow-2xs font-bold'
+                  ? 'bg-white text-[var(--brand-primary)] shadow-2xs font-bold'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <Lock size={11} className={filterType === 'private' ? 'text-[#005756]' : 'text-slate-400'} />
+              <Lock size={11} className={filterType === 'private' ? 'text-[var(--brand-primary)]' : 'text-slate-400'} />
               <span>خاصة بيا ({privateCount})</span>
             </button>
           </div>
@@ -349,7 +349,7 @@ export function BeneficiaryNotes({ caseId, caseCode }: BeneficiaryNotesProps) {
                         ? 'bg-rose-600'
                         : note.isPrivate
                         ? 'bg-slate-400'
-                        : 'bg-[#005756]'
+                        : 'bg-[var(--brand-primary)]'
                     }`}
                   />
 
@@ -410,8 +410,8 @@ export function BeneficiaryNotes({ caseId, caseCode }: BeneficiaryNotesProps) {
                           <span>خاصة بيا</span>
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-[#005756] font-semibold">
-                          <Globe size={11} className="text-[#005756] shrink-0" />
+                        <span className="inline-flex items-center gap-1 text-[var(--brand-primary)] font-semibold">
+                          <Globe size={11} className="text-[var(--brand-primary)] shrink-0" />
                           <span>عامة للفريق</span>
                         </span>
                       )}

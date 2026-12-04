@@ -89,7 +89,7 @@ export function DonationsView({ onOpenNewDonation }: DonationsViewProps) {
         <button
           type="button"
           onClick={onOpenNewDonation}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#005756] hover:bg-[#004241] text-white text-xs font-bold rounded-xl transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-xs font-bold rounded-xl transition-colors cursor-pointer shrink-0 whitespace-nowrap"
         >
           <Plus size={16} />
           <span>تسجيل تبرع جديد</span>
@@ -185,7 +185,7 @@ export function DonationsView({ onOpenNewDonation }: DonationsViewProps) {
               placeholder="ابحث باسم المتبرع، الكود، أو رقم الإيصال..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-10 pr-9 pl-3 py-2 text-xs font-medium text-slate-900 placeholder:text-slate-400 bg-white border border-slate-200/80 rounded-xl focus:outline-hidden focus:border-[#005756] focus:ring-2 focus:ring-[#005756]/15 transition-colors"
+              className="w-full h-10 pr-9 pl-3 py-2 text-xs font-medium text-slate-900 placeholder:text-slate-400 bg-white border border-slate-200/80 rounded-xl focus:outline-hidden focus:border-[var(--brand-primary)] focus:ring-2 focus:ring-[var(--brand-primary)] transition-colors"
             />
           </div>
 
@@ -227,7 +227,7 @@ export function DonationsView({ onOpenNewDonation }: DonationsViewProps) {
             <button
               type="button"
               onClick={handleResetFilters}
-              className="inline-flex items-center gap-1 text-[#005756] font-semibold hover:underline cursor-pointer"
+              className="inline-flex items-center gap-1 text-[var(--brand-primary)] font-semibold hover:underline cursor-pointer"
             >
               <RotateCcw size={12} />
               <span>مسح الفلاتر</span>
@@ -251,7 +251,7 @@ export function DonationsView({ onOpenNewDonation }: DonationsViewProps) {
                 <button
                   type="button"
                   onClick={handleResetFilters}
-                  className="text-xs font-semibold text-[#005756] hover:underline cursor-pointer"
+                  className="text-xs font-semibold text-[var(--brand-primary)] hover:underline cursor-pointer"
                 >
                   عرض كل التبرعات
                 </button>
@@ -259,7 +259,7 @@ export function DonationsView({ onOpenNewDonation }: DonationsViewProps) {
                 <button
                   type="button"
                   onClick={onOpenNewDonation}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#005756] text-white text-xs font-bold rounded-xl cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[var(--brand-primary)] text-white text-xs font-bold rounded-xl cursor-pointer"
                 >
                   <Plus size={14} />
                   <span>تسجيل أول تبرع</span>
@@ -307,7 +307,7 @@ export function DonationsView({ onOpenNewDonation }: DonationsViewProps) {
 
                   <div className="shrink-0">
                     {d.status === 'received' ? (
-                      <span className="inline-flex items-center gap-1 font-semibold text-[#005756]">
+                      <span className="inline-flex items-center gap-1 font-semibold text-[var(--brand-primary)]">
                         <CheckCircle2 size={13} className="shrink-0" />
                         <span>مستلم بالخزينة</span>
                       </span>
@@ -357,7 +357,7 @@ export function DonationsView({ onOpenNewDonation }: DonationsViewProps) {
                         <button
                           type="button"
                           onClick={handleResetFilters}
-                          className="text-xs font-semibold text-[#005756] hover:underline cursor-pointer"
+                          className="text-xs font-semibold text-[var(--brand-primary)] hover:underline cursor-pointer"
                         >
                           مسح الفلاتر وعرض كل التبرعات
                         </button>
@@ -365,7 +365,7 @@ export function DonationsView({ onOpenNewDonation }: DonationsViewProps) {
                         <button
                           type="button"
                           onClick={onOpenNewDonation}
-                          className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#005756] hover:bg-[#004241] text-white text-xs font-bold rounded-xl transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-4 py-2 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-xs font-bold rounded-xl transition-colors cursor-pointer"
                         >
                           <Plus size={14} />
                           <span>تسجيل أول تبرع</span>
@@ -411,7 +411,7 @@ export function DonationsView({ onOpenNewDonation }: DonationsViewProps) {
                     {/* Status */}
                     <td className="py-3.5 px-3">
                       {d.status === 'received' ? (
-                        <span className="inline-flex items-center gap-1.5 font-semibold text-[#005756]">
+                        <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--brand-primary)]">
                           <CheckCircle2 size={14} className="shrink-0" />
                           <span>مستلم بالخزينة</span>
                         </span>

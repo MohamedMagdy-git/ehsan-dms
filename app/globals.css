@@ -1,5 +1,9 @@
-@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Cairo:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Cairo:wght@300;400;500;600;700;800&family=Amiri+Quran&family=Amiri:wght@400;700&display=swap');
 @import "tailwindcss";
+
+.font-quran {
+  font-family: 'Amiri Quran', 'Amiri', serif;
+}
 
 @theme {
   --font-sans: 'Vazirmatn', 'IBM Plex Sans Arabic', 'Cairo', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -8,9 +12,19 @@
 
 @layer base {
   :root {
-    --primary-teal: #005756;
-    --primary-teal-hover: #004241;
-    --primary-teal-light: #e6f1f0;
+    --brand-sidebar: #005756;
+    --brand-sidebar-active: rgba(255, 255, 255, 0.14);
+    --brand-sidebar-icon-active: #FFFFFF;
+    --brand-primary: #005756;
+    --brand-primary-hover: #004746;
+    --brand-accent: #006B6A;
+    --brand-tint: #F0F7F7;
+    --brand-tint-border: #CCE0E0;
+    --app-canvas: #F8FAFC;
+
+    --primary-teal: var(--brand-primary);
+    --primary-teal-hover: var(--brand-primary-hover);
+    --primary-teal-light: var(--brand-tint);
     --secondary-green: #76B837;
     --secondary-green-hover: #639c2e;
     --secondary-green-light: #f1f8eb;
@@ -31,8 +45,8 @@
   body {
     direction: rtl;
     text-align: right;
-    background-color: #f8fafc;
-    color: #0f172a;
+    background-color: var(--app-canvas);
+    color: #1E293B;
     -webkit-font-smoothing: antialiased;
     letter-spacing: -0.01em;
   }
@@ -62,6 +76,21 @@
 /* Remove tap blue flash highlight on mobile touches */
 * {
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Subtle brand highlight for jump-to-missing-field focus */
+.survey-field-focus-highlight {
+  outline: 2px solid color-mix(in srgb, var(--brand-primary) 55%, transparent);
+  outline-offset: 2px;
+  background-color: var(--brand-tint) !important;
+  border-radius: 0.75rem;
+  transition: outline-color 0.25s ease, background-color 0.25s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .survey-field-focus-highlight {
+    transition: none;
+  }
 }
 
 /* ==========================================================

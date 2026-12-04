@@ -61,7 +61,7 @@ function MainApp() {
   }, [effectiveSection]);
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col text-slate-900 font-sans">
+    <div className="min-h-screen bg-[var(--app-canvas)] flex flex-col text-slate-900 font-sans">
       {/* Floating slide-down connectivity banner */}
       <GlobalConnectivityBanner />
 

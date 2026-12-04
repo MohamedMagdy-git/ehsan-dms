@@ -143,7 +143,7 @@ export function StatusDictionaryGrid({
               onClick={() => setFilter(tab.id as StatusFilterCategory)}
               className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                 filter === tab.id
-                  ? 'bg-white text-[#005756] font-semibold shadow-2xs'
+                  ? 'bg-white text-[var(--brand-primary)] font-semibold shadow-2xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -178,7 +178,7 @@ export function StatusDictionaryGrid({
                   {item.meaning}
                 </p>
                 <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-                  <strong className="text-[#005756] font-semibold">
+                  <strong className="text-[var(--brand-primary)] font-semibold">
                     المطلوب منك:{' '}
                   </strong>
                   {item.actionRequired}
@@ -189,7 +189,7 @@ export function StatusDictionaryGrid({
                 <button
                   type="button"
                   onClick={() => handleAction(item.targetSection)}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#005756] hover:text-[#004241] py-1 px-2 -mx-2 rounded-lg hover:bg-teal-50/50 transition-colors cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brand-primary)] hover:text-[var(--brand-primary-hover)] py-1 px-2 -mx-2 rounded-lg hover:bg-teal-50/50 transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <span>{item.ctaLabel}</span>
                   <ArrowLeft size={13} className="shrink-0" />

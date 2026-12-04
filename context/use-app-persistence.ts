@@ -10,11 +10,18 @@ import {
   AuditLog,
   ShariaDonationCategory,
   ChronicDiseaseConfig,
+  NeedReasonConfig,
+  ReferralSourceConfig,
   FastTrackDisbursementOrder,
   CaseNote,
   DeliveryProof,
   ResearcherProfile,
 } from '@/types';
+import {
+  DEFAULT_NEED_REASON_CONFIGS,
+  DEFAULT_REFERRAL_SOURCE_CONFIGS,
+} from '@/lib/survey-constants';
+import { canonicalizeNeedReasonLabel } from '@/lib/survey-field-normalizers';
 import {
   INITIAL_SEED_DELIVERED_CUSTODY_IDS,
   INITIAL_SEED_DELIVERY_PROOFS,
@@ -54,6 +61,10 @@ export interface UseAppPersistenceParams {
   setShariaCategories: React.Dispatch<React.SetStateAction<ShariaDonationCategory[]>>;
   chronicDiseases: ChronicDiseaseConfig[];
   setChronicDiseases: React.Dispatch<React.SetStateAction<ChronicDiseaseConfig[]>>;
+  needReasons: NeedReasonConfig[];
+  setNeedReasons: React.Dispatch<React.SetStateAction<NeedReasonConfig[]>>;
+  referralSources: ReferralSourceConfig[];
+  setReferralSources: React.Dispatch<React.SetStateAction<ReferralSourceConfig[]>>;
   fastTrackOrders: FastTrackDisbursementOrder[];
   setFastTrackOrders: React.Dispatch<React.SetStateAction<FastTrackDisbursementOrder[]>>;
   caseNotes: CaseNote[];
@@ -86,6 +97,10 @@ export function useAppPersistence({
   setShariaCategories,
   chronicDiseases,
   setChronicDiseases,
+  needReasons,
+  setNeedReasons,
+  referralSources,
+  setReferralSources,
   fastTrackOrders,
   setFastTrackOrders,
   caseNotes,
@@ -129,15 +144,26 @@ export function useAppPersistence({
           const initialCaseById = new Map(INITIAL_CASES.map((ic) => [ic.id, ic]));
           hydratedCases = parsedCases.map((c: BeneficiaryCase) => {
             const seedCase = initialCaseById.get(c.id);
-            const withPayoutDefaults =
-              c.payoutMethod === undefined && seedCase?.payoutMethod !== undefined
-                ? {
-                    ...c,
-                    payoutMethod: seedCase.payoutMethod,
-                    walletNumber: c.walletNumber ?? seedCase.walletNumber,
-                  }
-                : c;
-            return normalizeCaseWithLifecycle(withPayoutDefaults, hydratedScoring);
+            let nextCase = c;
+            if (c.payoutMethod === undefined && seedCase?.payoutMethod !== undefined) {
+              nextCase = {
+                ...nextCase,
+                payoutMethod: seedCase.payoutMethod,
+                walletNumber: nextCase.walletNumber ?? seedCase.walletNumber,
+              };
+            }
+            if (!nextCase.surveyAnswers?.mobileSurvey && seedCase?.surveyAnswers?.mobileSurvey) {
+              nextCase = {
+                ...nextCase,
+                adminRevisionNote: seedCase.adminRevisionNote ?? nextCase.adminRevisionNote,
+                documentsChecklist: seedCase.documentsChecklist ?? nextCase.documentsChecklist,
+                surveyAnswers: {
+                  ...(nextCase.surveyAnswers || seedCase.surveyAnswers),
+                  mobileSurvey: seedCase.surveyAnswers.mobileSurvey,
+                },
+              };
+            }
+            return normalizeCaseWithLifecycle(nextCase, hydratedScoring);
           });
           setCases(hydratedCases);
         }
@@ -174,6 +200,75 @@ export function useAppPersistence({
           }
         } catch (err) {
           console.warn('Failed to parse chronic diseases:', err);
+        }
+      }
+
+      const savedNeedReasons = localStorage.getItem(STORAGE_KEYS.NEED_REASONS);
+      if (savedNeedReasons) {
+        try {
+          const parsed = JSON.parse(savedNeedReasons);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            const sanitized = parsed
+              .filter(
+                (item): item is NeedReasonConfig =>
+                  Boolean(
+                    item &&
+                      typeof item.id === 'string' &&
+                      typeof item.label === 'string' &&
+                      item.label.trim()
+                  )
+              )
+              .map((item) => ({
+                ...item,
+                label: canonicalizeNeedReasonLabel(item.label),
+                isActive: typeof item.isActive === 'boolean' ? item.isActive : true,
+                origin: item.origin === 'field' ? ('field' as const) : ('system' as const),
+              }))
+              .filter(
+                (item, idx, arr) =>
+                  Boolean(item.label) &&
+                  arr.findIndex((other) => other.label === item.label) === idx
+              );
+            const existingLabels = new Set(sanitized.map((item) => item.label));
+            const missingDefaults = DEFAULT_NEED_REASON_CONFIGS.filter(
+              (def) => !existingLabels.has(def.label)
+            );
+            setNeedReasons([...missingDefaults, ...sanitized]);
+          }
+        } catch (err) {
+          console.warn('Failed to parse need reasons:', err);
+        }
+      }
+
+      const savedReferralSources = localStorage.getItem(STORAGE_KEYS.REFERRAL_SOURCES);
+      if (savedReferralSources) {
+        try {
+          const parsed = JSON.parse(savedReferralSources);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            const sanitized = parsed
+              .filter(
+                (item): item is ReferralSourceConfig =>
+                  Boolean(
+                    item &&
+                      typeof item.id === 'string' &&
+                      typeof item.label === 'string' &&
+                      item.label.trim()
+                  )
+              )
+              .map((item) => ({
+                ...item,
+                label: item.label.trim(),
+                isActive: typeof item.isActive === 'boolean' ? item.isActive : true,
+                origin: item.origin === 'field' ? ('field' as const) : ('system' as const),
+              }));
+            const existingIds = new Set(sanitized.map((item) => item.id));
+            const missingDefaults = DEFAULT_REFERRAL_SOURCE_CONFIGS.filter(
+              (def) => !existingIds.has(def.id)
+            );
+            setReferralSources([...missingDefaults, ...sanitized]);
+          }
+        } catch (err) {
+          console.warn('Failed to parse referral sources:', err);
         }
       }
 
@@ -491,6 +586,24 @@ export function useAppPersistence({
       console.warn('Failed to save chronic diseases to localStorage:', e);
     }
   }, [chronicDiseases, isHydrated]);
+
+  useEffect(() => {
+    if (!isHydrated) return;
+    try {
+      localStorage.setItem(STORAGE_KEYS.NEED_REASONS, JSON.stringify(needReasons));
+    } catch (e) {
+      console.warn('Failed to save need reasons to localStorage:', e);
+    }
+  }, [needReasons, isHydrated]);
+
+  useEffect(() => {
+    if (!isHydrated) return;
+    try {
+      localStorage.setItem(STORAGE_KEYS.REFERRAL_SOURCES, JSON.stringify(referralSources));
+    } catch (e) {
+      console.warn('Failed to save referral sources to localStorage:', e);
+    }
+  }, [referralSources, isHydrated]);
 
   useEffect(() => {
     if (!isHydrated) return;
