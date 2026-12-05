@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { AtSign, Lock, Users, Send, AlertCircle } from 'lucide-react';
+import { AtSign, Lock, Users, ArrowUp, Tag, ChevronDown } from 'lucide-react';
 import type { CaseNoteCategory } from '@/types';
 import { useAuth } from '@/context/auth-context';
 import { useApp } from '@/context/app-context';
@@ -9,14 +9,16 @@ import { useToast } from '@/context/toast-context';
 import {
   ACTIVITY_CATEGORY_OPTIONS,
   buildMentionCandidates,
+  playSendSound,
   type MentionCandidate,
 } from './activity-helpers';
 
 interface ActivityComposerProps {
   caseId: string;
+  onNoteSent?: () => void;
 }
 
-export function ActivityComposer({ caseId }: ActivityComposerProps) {
+export function ActivityComposer({ caseId, onNoteSent }: ActivityComposerProps) {
   const { user } = useAuth();
   const { researcherProfiles, allSessionProfiles, addCaseNote } = useApp();
   const { toast } = useToast();
@@ -72,6 +74,12 @@ export function ActivityComposer({ caseId }: ActivityComposerProps) {
     }
   };
 
+  const resetMention = () => {
+    setMentionOpen(false);
+    setMentionQuery('');
+    setMentionRange(null);
+  };
+
   const insertMention = (candidate: MentionCandidate) => {
     const el = textareaRef.current;
     const cursor = el?.selectionStart ?? content.length;
@@ -80,9 +88,7 @@ export function ActivityComposer({ caseId }: ActivityComposerProps) {
     const prefix = start > 0 && !/\s/.test(content[start - 1]) ? ' ' : '';
     const insertion = `${prefix}@${candidate.name} `;
     setContent(`${content.slice(0, start)}${insertion}${content.slice(end)}`);
-    setMentionOpen(false);
-    setMentionQuery('');
-    setMentionRange(null);
+    resetMention();
 
     requestAnimationFrame(() => {
       if (!el) return;
@@ -103,11 +109,11 @@ export function ActivityComposer({ caseId }: ActivityComposerProps) {
       authorRole: user.title,
     });
     setContent('');
-    setMentionOpen(false);
-    setMentionQuery('');
-    setMentionRange(null);
+    resetMention();
+    playSendSound();
+    onNoteSent?.();
     toast.success(
-      isPrivate ? 'تم حفظ الملاحظة الخاصة بك فقط' : 'تمت إضافة الملاحظة إلى سجل فريق العمل'
+      isPrivate ? 'تم حفظ الملاحظة الخاصة بك فقط' : 'تمت إضافة الملاحظة إلى مسار المناقشة'
     );
   };
 
@@ -115,9 +121,7 @@ export function ActivityComposer({ caseId }: ActivityComposerProps) {
     if (e.key === 'Escape' && mentionOpen) {
       e.preventDefault();
       setMentionOpen(false);
-      return;
-    }
-    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    } else if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
       e.preventDefault();
       handleSubmit();
     }
@@ -126,25 +130,13 @@ export function ActivityComposer({ caseId }: ActivityComposerProps) {
   return (
     <div
       ref={containerRef}
-      className="relative bg-white rounded-xl border border-slate-200 transition-colors duration-150 focus-within:border-[var(--brand-primary)]"
+      className="relative bg-white rounded-2xl border border-slate-200/90 shadow-xs focus-within:border-[#005756] focus-within:ring-2 focus-within:ring-[#005756]/10 transition-all duration-150"
     >
-      <div className="p-3.5 sm:p-4">
-        <textarea
-          ref={textareaRef}
-          value={content}
-          onChange={handleContentChange}
-          onKeyDown={handleKeyDown}
-          rows={3}
-          placeholder="اكتب ملاحظة متابعة أو مناقشة مع الفريق... اكتب @ للإشارة لزميل (Ctrl + Enter للحفظ)"
-          className="w-full resize-y min-h-[82px] text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 bg-transparent focus:outline-hidden leading-relaxed"
-        />
-      </div>
-
       {mentionOpen && (
         <div
           role="listbox"
           aria-label="الإشارة إلى أحد أعضاء الفريق"
-          className="mx-3.5 mb-3 bg-white border border-slate-200 rounded-xl shadow-lg max-h-48 overflow-y-auto divide-y divide-slate-100 z-20"
+          className="absolute bottom-full right-0 left-0 mb-2 bg-white border border-slate-200 rounded-xl shadow-lg max-h-48 overflow-y-auto divide-y divide-slate-100 z-30"
         >
           {filteredCandidates.length === 0 ? (
             <div className="px-3.5 py-2.5 text-xs text-slate-400">لا يوجد عضو مطابق للاسم</div>
@@ -164,32 +156,20 @@ export function ActivityComposer({ caseId }: ActivityComposerProps) {
         </div>
       )}
 
-      <div className="px-3.5 sm:px-4 py-2.5 bg-slate-50/80 border-t border-slate-200/80 rounded-b-xl flex flex-col gap-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div role="group" aria-label="تصنيف الملاحظة" className="flex flex-wrap items-center gap-1">
-            {ACTIVITY_CATEGORY_OPTIONS.map((opt) => {
-              const active = category === opt.value;
-              const isUrgentOpt = opt.value === 'urgent';
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => setCategory(opt.value)}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1 cursor-pointer border ${
-                    active
-                      ? isUrgentOpt
-                        ? 'bg-rose-50 text-rose-700 border-rose-200'
-                        : 'bg-white text-[var(--brand-primary)] border-[var(--brand-tint-border)]'
-                      : 'bg-transparent text-slate-600 border-transparent hover:bg-slate-200/60'
-                  }`}
-                >
-                  {isUrgentOpt && <AlertCircle size={11} className="shrink-0" />}
-                  <span>{opt.label}</span>
-                </button>
-              );
-            })}
-          </div>
+      <div className="px-3.5 pt-3 pb-1.5">
+        <textarea
+          ref={textareaRef}
+          value={content}
+          onChange={handleContentChange}
+          onKeyDown={handleKeyDown}
+          rows={2}
+          placeholder="اكتب ملاحظة أو إشارة للزملاء... (اضغط Ctrl + Enter للإرسال)"
+          className="w-full resize-none min-h-[48px] max-h-[140px] text-xs sm:text-[13px] text-slate-800 placeholder:text-slate-400 bg-transparent border-0 focus:outline-hidden leading-relaxed"
+        />
+      </div>
 
+      <div className="px-3 pb-2.5 pt-1.5 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={() => {
@@ -197,53 +177,64 @@ export function ActivityComposer({ caseId }: ActivityComposerProps) {
               setMentionRange(null);
               setMentionOpen((prev) => !prev);
             }}
-            className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
-            title="إشارة إلى زميل في الملاحظة"
+            className="w-7 h-7 rounded-lg text-slate-500 hover:text-[#005756] hover:bg-slate-100 inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+            title="إشارة لزميل (@)"
+            aria-label="إشارة لزميل"
           >
-            <AtSign size={12} className="text-slate-400 shrink-0" />
-            <span>إشارة لزميل</span>
+            <AtSign size={14} />
           </button>
-        </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/60">
-          <div role="group" aria-label="نطاق الرؤية" className="inline-flex items-center bg-slate-200/70 p-0.5 rounded-lg">
-            <button
-              type="button"
-              onClick={() => setIsPrivate(false)}
-              className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap inline-flex items-center gap-1 cursor-pointer ${
-                !isPrivate ? 'bg-white text-[var(--brand-primary)]' : 'text-slate-600 hover:text-slate-900'
+          <div className="relative inline-flex items-center">
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value as CaseNoteCategory)}
+              aria-label="تصنيف الملاحظة"
+              className={`h-7 pl-5 pr-6 text-[11px] font-medium rounded-lg border transition-colors cursor-pointer appearance-none focus:outline-hidden focus:ring-1 focus:ring-[#005756]/20 ${
+                category === 'urgent'
+                  ? 'bg-rose-50 text-rose-700 border-rose-200/80'
+                  : 'bg-slate-50 text-slate-600 border-slate-200/70 hover:bg-slate-100/80'
               }`}
             >
-              <Users size={12} className="shrink-0" />
-              <span>فريق العمل</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsPrivate(true)}
-              className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap inline-flex items-center gap-1 cursor-pointer ${
-                isPrivate ? 'bg-white text-slate-900' : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Lock size={12} className="shrink-0" />
-              <span>خاصة بي فقط</span>
-            </button>
+              {ACTIVITY_CATEGORY_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>{opt.label}</option>
+              ))}
+            </select>
+            <Tag size={11} className="absolute right-2 text-slate-400 pointer-events-none shrink-0" />
+            <ChevronDown size={11} className="absolute left-1.5 text-slate-400 pointer-events-none shrink-0" />
           </div>
 
           <button
             type="button"
-            onClick={handleSubmit}
-            disabled={!content.trim()}
-            className={`min-h-[36px] px-4 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
-              content.trim()
-                ? 'bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white cursor-pointer'
-                : 'bg-slate-200/80 text-slate-400 cursor-not-allowed'
+            onClick={() => setIsPrivate((prev) => !prev)}
+            className={`h-7 px-2.5 rounded-lg text-[11px] font-medium border transition-colors inline-flex items-center gap-1 cursor-pointer ${
+              isPrivate
+                ? 'bg-amber-50/80 text-amber-800 border-amber-200/70'
+                : 'bg-slate-50 text-slate-600 border-slate-200/70 hover:bg-slate-100/80'
             }`}
+            title="تبديل الخصوصية بين فريق العمل أو ملاحظة خاصة بك"
           >
-            <Send size={13} className="rotate-180 shrink-0" />
-            <span>حفظ الملاحظة</span>
+            {isPrivate ? <Lock size={11} className="shrink-0" /> : <Users size={11} className="shrink-0" />}
+            <span>{isPrivate ? 'خاصة بي' : 'فريق العمل'}</span>
           </button>
         </div>
+
+        <button
+          type="button"
+          onClick={handleSubmit}
+          disabled={!content.trim()}
+          aria-label="إرسال الملاحظة"
+          title="إرسال الملاحظة (Ctrl + Enter)"
+          className={`w-8 h-8 rounded-full inline-flex items-center justify-center shrink-0 transition-all duration-150 ${
+            content.trim()
+              ? 'bg-[#005756] hover:bg-[#004746] text-white shadow-xs cursor-pointer'
+              : 'bg-slate-100 text-slate-300 cursor-not-allowed'
+          }`}
+        >
+          <ArrowUp size={15} className="text-current" />
+        </button>
       </div>
     </div>
   );
 }
+
+

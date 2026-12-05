@@ -1,4 +1,3 @@
-import * as XLSX from 'xlsx';
 import { MonthlyAllocation, BeneficiaryCase, AllocationItem, FastTrackDisbursementOrder, Donation } from '@/types';
 import { getPriorityLabel } from './scoring-engine';
 import { tafqeetNumberToArabicWords } from '@/lib/tafqeet';
@@ -63,13 +62,14 @@ function getRecipientSignatureValue(
  * تصدير كشف الصرف الميداني المخصص لباحث معين
  * يتضمن ترويسة رسمية بالأعلى، والأعمدة الثمانية المعتمدة، وخانات التوقيع والملاحظات
  */
-export function exportResearcherAllocationToExcel(
+export async function exportResearcherAllocationToExcel(
   allocation: MonthlyAllocation,
   cases: BeneficiaryCase[],
   researcherName: string,
   customFileName?: string
-): void {
+): Promise<void> {
   try {
+    const XLSX = await import('xlsx');
     const caseMap = new Map<string, BeneficiaryCase>();
     cases.forEach((c) => caseMap.set(c.id, c));
 
@@ -272,14 +272,15 @@ export function exportResearcherAllocationToExcel(
  * 3. المبلغ المقرر صرفه
  * 4. ملاحظات الإدارة والتسليم الميداني
  */
-export function exportQuickFieldDeliveryToExcel(
+export async function exportQuickFieldDeliveryToExcel(
   allocation: MonthlyAllocation,
   cases: BeneficiaryCase[],
   researcherName: string,
   fieldNotes: Record<string, string> = {},
   customFileName?: string
-): void {
+): Promise<void> {
   try {
+    const XLSX = await import('xlsx');
     const caseMap = new Map<string, BeneficiaryCase>();
     cases.forEach((c) => caseMap.set(c.id, c));
 
@@ -370,18 +371,18 @@ export function exportQuickFieldDeliveryToExcel(
  * تصدير تقرير تخصيص المساعدات الشهرية العام إلى ملف Excel (.xlsx)
  * يدعم التصفية حسب باحث محدد إذا طُلب، ويدعم إظهار الأسماء المزدوجة والعناوين
  */
-export function exportMonthlyAllocationToExcel(
+export async function exportMonthlyAllocationToExcel(
   allocation: MonthlyAllocation,
   cases?: BeneficiaryCase[],
   options?: {
     researcherFilter?: string;
     customFileName?: string;
   }
-): void {
+): Promise<void> {
   try {
     // إذا كان هناك باحث محدد تم اختياره للتصدير
     if (options?.researcherFilter && options.researcherFilter !== 'all' && cases && cases.length > 0) {
-      exportResearcherAllocationToExcel(
+      await exportResearcherAllocationToExcel(
         allocation,
         cases,
         options.researcherFilter,
@@ -390,6 +391,7 @@ export function exportMonthlyAllocationToExcel(
       return;
     }
 
+    const XLSX = await import('xlsx');
     const caseMap = new Map<string, BeneficiaryCase>();
     if (cases) {
       cases.forEach((c) => caseMap.set(c.id, c));
@@ -507,8 +509,9 @@ export function exportMonthlyAllocationToExcel(
 /**
  * تصدير تقرير الحالات الاستثنائية ونقص المستندات
  */
-export function exportExceptionsToExcel(exceptionCases: BeneficiaryCase[]): void {
+export async function exportExceptionsToExcel(exceptionCases: BeneficiaryCase[]): Promise<void> {
   try {
+    const XLSX = await import('xlsx');
     const data = exceptionCases.map((c, index) => ({
       'م': index + 1,
       'كود الحالة': c.code,
@@ -555,8 +558,9 @@ export function exportExceptionsToExcel(exceptionCases: BeneficiaryCase[]): void
 /**
  * تصدير كشف الحالات المتأخرة في الزيارات الميدانية
  */
-export function exportOverdueToExcel(overdueCases: BeneficiaryCase[]): void {
+export async function exportOverdueToExcel(overdueCases: BeneficiaryCase[]): Promise<void> {
   try {
+    const XLSX = await import('xlsx');
     const data = overdueCases.map((c, index) => ({
       'م': index + 1,
       'كود الحالة': c.code,
@@ -597,8 +601,9 @@ export function exportOverdueToExcel(overdueCases: BeneficiaryCase[]): void {
 /**
  * تصدير كشف أذونات الصرف المالي الفوري
  */
-export function exportVouchersToExcel(orders: FastTrackDisbursementOrder[]): void {
+export async function exportVouchersToExcel(orders: FastTrackDisbursementOrder[]): Promise<void> {
   try {
+    const XLSX = await import('xlsx');
     const data = orders.map((o, index) => ({
       'م': index + 1,
       'كود الإذن': o.voucherCode,
@@ -639,8 +644,9 @@ export function exportVouchersToExcel(orders: FastTrackDisbursementOrder[]): voi
 /**
  * تصدير كشف التبرعات والأرصدة المقيدة
  */
-export function exportDonationsToExcel(donations: Donation[]): void {
+export async function exportDonationsToExcel(donations: Donation[]): Promise<void> {
   try {
+    const XLSX = await import('xlsx');
     const data = donations.map((d, index) => ({
       'م': index + 1,
       'كود التبرع': d.donorReference,

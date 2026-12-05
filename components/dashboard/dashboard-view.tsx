@@ -372,7 +372,7 @@ export function DashboardView() {
   const handleExportExcel = async () => {
     if (dashboardCycle) {
       const { exportMonthlyAllocationToExcel } = await import('@/services/excel-export');
-      exportMonthlyAllocationToExcel(dashboardCycle, cases);
+      await exportMonthlyAllocationToExcel(dashboardCycle, cases);
     }
   };
 

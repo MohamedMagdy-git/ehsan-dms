@@ -1,41 +1,55 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import dynamic from 'next/dynamic';
 import { AuthProvider } from '@/context/auth-context';
 import { AppProvider, useApp } from '@/context/app-context';
 import { Sidebar } from '@/components/layout/sidebar';
 import { Header } from '@/components/layout/header';
 import { DashboardView } from '@/components/dashboard/dashboard-view';
 import { CasesView } from '@/components/cases/cases-view';
-import { CaseDetailsModal } from '@/components/cases/case-details-modal';
-import { EditCaseModal } from '@/components/cases/edit-case-modal';
-import { NewCaseModal } from '@/components/cases/new-case-modal';
 import { CaseReviewApprovalView } from '@/components/cases/case-review-approval-view';
 import { ResearchView } from '@/components/research/research-view';
 import { ResearcherProfileView } from '@/components/research/researcher-profile-view';
 import { ResearcherGuideView } from '@/components/research/guide/researcher-guide-view';
 import { DonationsView } from '@/components/donations/donations-view';
-import { NewDonationModal } from '@/components/donations/new-donation-modal';
 import { AllocationView } from '@/components/allocation/allocation-view';
 import { FastTrackView } from '@/components/fast-track/fast-track-view';
 import { DonorPortalView } from '@/components/donor-portal/donor-portal-view';
 import { ReportsView } from '@/components/reports/reports-view';
 import { SettingsView } from '@/components/settings/settings-view';
-import { CaseStudyModal } from '@/components/research/case-study-modal';
 import { GlobalConnectivityBanner } from '@/components/common/global-connectivity-banner';
 import { Footer } from '@/components/layout/footer';
 import { MobileBottomNav } from '@/components/layout/mobile-bottom-nav';
+
+const CaseDetailsModal = dynamic(
+  () => import('@/components/cases/case-details-modal').then((m) => m.CaseDetailsModal)
+);
+const EditCaseModal = dynamic(
+  () => import('@/components/cases/edit-case-modal').then((m) => m.EditCaseModal)
+);
+const NewCaseModal = dynamic(
+  () => import('@/components/cases/new-case-modal').then((m) => m.NewCaseModal)
+);
+const NewDonationModal = dynamic(
+  () => import('@/components/donations/new-donation-modal').then((m) => m.NewDonationModal)
+);
+const CaseStudyModal = dynamic(
+  () => import('@/components/research/case-study-modal').then((m) => m.CaseStudyModal)
+);
 
 function MainApp() {
   const {
     activeSection,
     currentSessionProfile,
+    selectedCaseId,
     editingCase,
     setEditingCase,
     isNewCaseModalOpen,
     setIsNewCaseModalOpen,
     isNewDonationModalOpen,
     setIsNewDonationModalOpen,
+    isFieldSurveyModalOpen,
   } = useApp();
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -59,6 +73,24 @@ function MainApp() {
       document.body.scrollTop = 0;
     }
   }, [effectiveSection]);
+
+  // Silent background preloading of modal chunks after first paint so opening modals feels instant
+  useEffect(() => {
+    const preloadModals = () => {
+      void import('@/components/cases/case-details-modal');
+      void import('@/components/cases/edit-case-modal');
+      void import('@/components/cases/new-case-modal');
+      void import('@/components/donations/new-donation-modal');
+      void import('@/components/research/case-study-modal');
+    };
+
+    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+      const idleId = window.requestIdleCallback(preloadModals, { timeout: 2000 });
+      return () => window.cancelIdleCallback(idleId);
+    }
+    const timer = setTimeout(preloadModals, 600);
+    return () => clearTimeout(timer);
+  }, []);
 
   return (
     <div className="min-h-screen bg-[var(--app-canvas)] flex flex-col text-slate-900 font-sans">
@@ -125,22 +157,28 @@ function MainApp() {
         <MobileBottomNav />
       </div>
 
-      {/* Modals */}
-      <CaseDetailsModal />
-      <EditCaseModal
-        caseItem={editingCase}
-        isOpen={editingCase !== null}
-        onClose={() => setEditingCase(null)}
-      />
-      <NewCaseModal
-        isOpen={isNewCaseModalOpen}
-        onClose={() => setIsNewCaseModalOpen(false)}
-      />
-      <NewDonationModal
-        isOpen={isNewDonationModalOpen}
-        onClose={() => setIsNewDonationModalOpen(false)}
-      />
-      <CaseStudyModal />
+      {/* Modals (mounted only when active to avoid eager chunk downloads) */}
+      {selectedCaseId && <CaseDetailsModal />}
+      {editingCase !== null && (
+        <EditCaseModal
+          caseItem={editingCase}
+          isOpen={editingCase !== null}
+          onClose={() => setEditingCase(null)}
+        />
+      )}
+      {isNewCaseModalOpen && (
+        <NewCaseModal
+          isOpen={isNewCaseModalOpen}
+          onClose={() => setIsNewCaseModalOpen(false)}
+        />
+      )}
+      {isNewDonationModalOpen && (
+        <NewDonationModal
+          isOpen={isNewDonationModalOpen}
+          onClose={() => setIsNewDonationModalOpen(false)}
+        />
+      )}
+      {isFieldSurveyModalOpen && <CaseStudyModal />}
     </div>
   );
 }

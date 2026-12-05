@@ -142,7 +142,13 @@ export function CaseDetailsModal({ initialTab }: CaseDetailsModalProps = {}) {
             onSelectTab={setActiveTab}
           />
 
-          <div className="p-4 sm:p-6 overflow-y-auto overscroll-contain min-h-0 space-y-5 flex-1 text-xs pb-8 sm:pb-6">
+          <div
+            className={
+              activeTab === 'activity'
+                ? 'flex-1 min-h-0 flex flex-col overflow-hidden text-xs'
+                : 'p-4 sm:p-6 overflow-y-auto overscroll-contain min-h-0 space-y-5 flex-1 text-xs pb-8 sm:pb-6'
+            }
+          >
             {activeTab === 'overview' && (
               <TabOverview
                 currentCase={currentCase}
@@ -191,6 +197,7 @@ export function CaseDetailsModal({ initialTab }: CaseDetailsModalProps = {}) {
                 caseCode={currentCase.code}
                 caseVisits={data.caseVisits}
                 notes={data.accessibleCaseNotes}
+                initialSubTab={selectedCaseTab === 'visits' ? 'visits' : 'notes'}
               />
             )}
           </div>

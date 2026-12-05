@@ -164,9 +164,9 @@ export function ReportsView() {
   );
 
   // تصدير كشف الصرف الميداني السريع (4 أعمدة)
-  const handleExportQuickExcel = () => {
+  const handleExportQuickExcel = async () => {
     if (!currentAllocation) return;
-    exportQuickFieldDeliveryToExcel(
+    await exportQuickFieldDeliveryToExcel(
       currentAllocation,
       cases,
       selectedResearcher,
@@ -175,12 +175,12 @@ export function ReportsView() {
   };
 
   // تصدير الكشف الرسمي
-  const handleExportSolidarityExcel = () => {
+  const handleExportSolidarityExcel = async () => {
     if (!currentAllocation) return;
     if (selectedResearcher !== 'all') {
-      exportResearcherAllocationToExcel(currentAllocation, cases, selectedResearcher);
+      await exportResearcherAllocationToExcel(currentAllocation, cases, selectedResearcher);
     } else {
-      exportMonthlyAllocationToExcel(currentAllocation, cases);
+      await exportMonthlyAllocationToExcel(currentAllocation, cases);
     }
   };
 
@@ -593,7 +593,7 @@ export function ReportsView() {
             </div>
             <button
               type="button"
-              onClick={() => exportOverdueToExcel(overdueCases)}
+              onClick={() => void exportOverdueToExcel(overdueCases)}
               className="w-full min-h-[40px] inline-flex items-center justify-center gap-1.5 py-2 px-3 bg-white hover:bg-slate-50 border border-slate-200/80 text-slate-700 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
             >
               <FileSpreadsheet size={14} className="text-slate-400 shrink-0" />
@@ -620,7 +620,7 @@ export function ReportsView() {
             <div className={`grid gap-2 ${fastTrackOrders.length > 0 ? 'grid-cols-2' : 'grid-cols-1'}`}>
               <button
                 type="button"
-                onClick={() => exportVouchersToExcel(fastTrackOrders)}
+                onClick={() => void exportVouchersToExcel(fastTrackOrders)}
                 className="w-full min-h-[40px] inline-flex items-center justify-center gap-1.5 py-2 px-2.5 bg-white hover:bg-slate-50 border border-slate-200/80 text-slate-700 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
               >
                 <FileSpreadsheet size={14} className="text-slate-400 shrink-0" />
@@ -662,7 +662,7 @@ export function ReportsView() {
             </div>
             <button
               type="button"
-              onClick={() => exportExceptionsToExcel(exceptionCases)}
+              onClick={() => void exportExceptionsToExcel(exceptionCases)}
               className="w-full min-h-[40px] inline-flex items-center justify-center gap-1.5 py-2 px-3 bg-white hover:bg-slate-50 border border-slate-200/80 text-slate-700 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
             >
               <FileSpreadsheet size={14} className="text-slate-400 shrink-0" />
@@ -688,7 +688,7 @@ export function ReportsView() {
             </div>
             <button
               type="button"
-              onClick={() => exportDonationsToExcel(donations)}
+              onClick={() => void exportDonationsToExcel(donations)}
               className="w-full min-h-[40px] inline-flex items-center justify-center gap-1.5 py-2 px-3 bg-white hover:bg-slate-50 border border-slate-200/80 text-slate-700 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
             >
               <FileSpreadsheet size={14} className="text-slate-400 shrink-0" />

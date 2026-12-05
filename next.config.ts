@@ -22,7 +22,16 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ['*.run.app', 'localhost:3000'],
   output: 'standalone',
   transpilePackages: ['motion'],
+  experimental: {
+    optimizePackageImports: ['lucide-react', 'recharts', 'motion'],
+  },
   webpack: (config, {dev}) => {
+    // Increase chunk load timeout so on-demand dev compilation never hits 120s timeout
+    config.output = {
+      ...config.output,
+      chunkLoadTimeout: 180000,
+    };
+
     // HMR is disabled in AI Studio via DISABLE_HMR env var.
     // Do not modify—file watching is disabled to prevent flickering during agent edits.
     if (dev && process.env.DISABLE_HMR === 'true') {

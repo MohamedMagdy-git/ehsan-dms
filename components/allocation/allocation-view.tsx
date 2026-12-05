@@ -637,10 +637,10 @@ export function AllocationView() {
     toast.info('تم فتح الدورة استثنائياً للتعديل');
   };
 
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
     if (!currentAllocation) return;
     try {
-      exportMonthlyAllocationToExcel(currentAllocation, cases);
+      await exportMonthlyAllocationToExcel(currentAllocation, cases);
       toast.success('تم تصدير ملف الإكسل لكشف الصرف بنجاح');
     } catch (err) {
       console.error('Failed to export excel:', err);
