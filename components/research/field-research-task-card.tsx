@@ -25,6 +25,7 @@ export interface FieldResearchTaskCardProps {
   visitsCount: number;
   onOpenDetails: (caseId: string) => void;
   onOpenNotes: (caseId: string) => void;
+  onOpenVisits?: (caseId: string) => void;
   onStartSurvey: (caseId: string) => void;
 }
 
@@ -35,6 +36,7 @@ export function FieldResearchTaskCard({
   visitsCount,
   onOpenDetails,
   onOpenNotes,
+  onOpenVisits,
   onStartSurvey,
 }: FieldResearchTaskCardProps) {
   const estimatedNeed =
@@ -69,7 +71,7 @@ export function FieldResearchTaskCard({
   return (
     <article className="p-5 bg-white rounded-2xl border border-slate-200/80 hover:border-slate-300/90 transition-colors shadow-none flex flex-col justify-between gap-4 h-full">
       <div className="space-y-3.5">
-        <div className="space-y-1.5">
+        <div>
           <div className="flex items-start justify-between gap-2.5">
             <button
               type="button"
@@ -83,7 +85,7 @@ export function FieldResearchTaskCard({
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 mt-2">
             <div className="flex items-center gap-1.5 min-w-0">
               <MapPin size={13} className="text-slate-400 shrink-0" />
               <span className="truncate">
@@ -91,14 +93,20 @@ export function FieldResearchTaskCard({
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-              {primaryCategoryTag && (
-                <span className="inline-flex items-center text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100/90 text-slate-700 border border-slate-200/70 whitespace-nowrap">
-                  {primaryCategoryTag}
-                </span>
-              )}
-              <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200/80 text-[11px] font-medium tabular-nums shrink-0">
+            <div className="flex items-center gap-1.5 text-[11px] text-slate-400 shrink-0 select-none">
+              <span
+                dir="ltr"
+                className="font-mono text-[11px] font-medium text-slate-400 tracking-wider"
+              >
+                <span className="text-slate-300">#</span>
                 {c.code}
+              </span>
+              <span className="text-slate-300 text-[10px]" aria-hidden="true">
+                •
+              </span>
+              <span className="text-[11px] font-medium text-slate-400">
+                <span className="text-slate-300">#</span>
+                {primaryCategoryTag || 'كفالة شهرية'}
               </span>
             </div>
           </div>
@@ -141,17 +149,28 @@ export function FieldResearchTaskCard({
           <button
             type="button"
             onClick={() => onOpenNotes(c.id)}
-            title="فتح ملاحظات الحالة"
-            className="inline-flex items-center gap-1.5 hover:text-[var(--brand-primary)] transition-colors cursor-pointer tabular-nums"
+            title="عرض سجل المناقشة والملاحظات"
+            className="group inline-flex items-center gap-1.5 text-slate-500 hover:bg-slate-100/80 hover:text-[#005756] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#005756]/30 px-1.5 py-0.5 -mx-1.5 rounded-lg transition-colors duration-150 cursor-pointer tabular-nums"
           >
-            <MessageSquare size={13} className="text-slate-400 shrink-0" />
+            <MessageSquare
+              size={13}
+              className="text-slate-400 group-hover:text-[#005756] transition-colors duration-150 shrink-0"
+            />
             <span>{formatNotesCountLabel(notesCount)}</span>
           </button>
 
           <span className="text-slate-300" aria-hidden="true">·</span>
 
-          <span className="inline-flex items-center gap-1.5 tabular-nums">
-            <History size={13} className="text-slate-400 shrink-0" />
+          <button
+            type="button"
+            onClick={() => (onOpenVisits ? onOpenVisits(c.id) : onOpenNotes(c.id))}
+            title="عرض سجل الزيارات الميدانية"
+            className="group inline-flex items-center gap-1.5 text-slate-500 hover:bg-slate-100/80 hover:text-[#005756] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#005756]/30 px-1.5 py-0.5 -mx-1.5 rounded-lg transition-colors duration-150 cursor-pointer tabular-nums"
+          >
+            <History
+              size={13}
+              className="text-slate-400 group-hover:text-[#005756] transition-colors duration-150 shrink-0"
+            />
             <span>
               {visitsCount === 0
                 ? '0 زيارات سابقة'
@@ -159,7 +178,7 @@ export function FieldResearchTaskCard({
                   ? 'زيارة سابقة واحدة'
                   : `${visitsCount} زيارات سابقة`}
             </span>
-          </span>
+          </button>
 
           <span className="text-slate-300" aria-hidden="true">·</span>
 

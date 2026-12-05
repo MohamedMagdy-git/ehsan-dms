@@ -20,8 +20,7 @@ const RESEARCHER_REMINDER_DISMISSED_KEY = 'ehsan_researcher_reminder_dismissed_v
 export function ResearchView() {
   const { user } = useAuth();
   const isResearcherPOV = user.role === 'researcher';
-  const { addVisit, setSelectedCaseId, openCaseDetails, openFieldSurvey, caseNotes, scoringConfig } =
-    useApp();
+  const { addVisit, setSelectedCaseId, openCaseDetails, openFieldSurvey, caseNotes, scoringConfig } = useApp();
   const { scopedCases: cases, scopedVisits: visits } = useScopedData();
   const { toast } = useToast();
   const prefersReducedMotion = useReducedMotion();
@@ -58,9 +57,7 @@ export function ResearchView() {
   const [observations, setObservations] = useState('');
   const [recommendedChanges, setRecommendedChanges] = useState('');
 
-  const effectiveSelectedCaseId = cases.some((c) => c.id === selectedCaseForVisit)
-    ? selectedCaseForVisit
-    : cases[0]?.id || '';
+  const effectiveSelectedCaseId = cases.some((c) => c.id === selectedCaseForVisit) ? selectedCaseForVisit : cases[0]?.id || '';
   const effectiveResearcherName = isResearcherPOV ? user.name : researcherName;
 
   const firstVisitCases = cases.filter((c) => normalizeCaseStatus(c.status, c.isVisitOverdue) === 'draft');
@@ -129,6 +126,7 @@ export function ResearchView() {
             visitsCount={getCaseVisitsCount(c.id)}
             onOpenDetails={(id) => setSelectedCaseId(id)}
             onOpenNotes={(id) => openCaseDetails(id, 'notes')}
+            onOpenVisits={(id) => openCaseDetails(id, 'visits')}
             onStartSurvey={(id) => openFieldSurvey(id)}
           />
         ))}
