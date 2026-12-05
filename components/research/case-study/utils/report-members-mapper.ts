@@ -27,16 +27,18 @@ export function extractSurveyFamilyMembers(
       orderNumber: 1,
       name: section2.fullName.trim() || 'عائل الأسرة',
       relation: 'عائل الأسرة (صاحب الملف)',
-      maritalStatus: section2.maritalStatus,
-      age: Number(section2.age) || 40,
-      educationLevel: section2.educationLevel,
-      workCapacity: section2.workAbility,
+      maritalStatus: section2.maritalStatus || 'غير محدد',
+      age: typeof section2.age === 'number' ? section2.age : 0,
+      educationLevel: section2.educationLevel || 'غير محدد',
+      workCapacity: section2.workAbility || 'غير محدد',
       currentJob:
         section2.currentJob?.trim() ||
         (section2.workAbility === 'لا يعمل' ||
         section2.workAbility === 'غير قادر على العمل'
           ? 'لا يعمل'
-          : 'يعمل'),
+          : section2.workAbility
+            ? 'يعمل'
+            : 'غير محدد'),
       isPrimaryCaregiver: true,
       chronicIllness: buildChronicBlock(section2.medical),
     },
@@ -44,16 +46,18 @@ export function extractSurveyFamilyMembers(
 
   if (section3.hasChildren) {
     section3.children.forEach((child, idx) => {
+      const childAge = typeof child.age === 'number' ? child.age : 0;
+      const isMinorChild = typeof child.age === 'number' && child.age < 18;
       members.push({
         id: child.id || `mem-child-${idx + 1}`,
         orderNumber: members.length + 1,
         name: child.name.trim() || `الابن ${idx + 1}`,
         relation: 'الابن / الابنة',
         maritalStatus: 'أعزب/عزباء',
-        age: Number(child.age) || 10,
-        educationLevel: child.educationStatus,
-        workCapacity: Number(child.age) < 18 ? 'طفل / قاصر' : child.workStatus,
-        currentJob: child.workStatus,
+        age: childAge,
+        educationLevel: child.educationStatus || 'غير محدد',
+        workCapacity: isMinorChild ? 'طفل / قاصر' : child.workStatus || 'غير محدد',
+        currentJob: child.workStatus || 'غير محدد',
         isPrimaryCaregiver: false,
         chronicIllness: buildChronicBlock(child.medical),
       });
@@ -66,12 +70,12 @@ export function extractSurveyFamilyMembers(
         id: rel.id || `mem-rel-${idx + 1}`,
         orderNumber: members.length + 1,
         name: rel.fullNameQuad.trim() || `فرد مقيم ${idx + 1}`,
-        relation: rel.relationToBreadwinner,
-        maritalStatus: rel.maritalStatus,
-        age: Number(rel.age) || 35,
-        educationLevel: rel.educationLevel,
-        workCapacity: rel.workAbility,
-        currentJob: rel.workAbility,
+        relation: rel.relationToBreadwinner || 'فرد مقيم',
+        maritalStatus: rel.maritalStatus || 'غير محدد',
+        age: typeof rel.age === 'number' ? rel.age : 0,
+        educationLevel: rel.educationLevel || 'غير محدد',
+        workCapacity: rel.workAbility || 'غير محدد',
+        currentJob: rel.workAbility || 'غير محدد',
         isPrimaryCaregiver: false,
         chronicIllness: buildChronicBlock(rel.medical),
       });
@@ -98,7 +102,7 @@ export function summarizeSurveyMedicalCosts(mobileSurvey: UnifiedMobileSurveyDat
     sickSummaries.push(
       `${roleTitle} (${memberName}): ${medical.diseases.join('، ') || 'مرض مزمن'}${desc}`
     );
-    coverageSummaries.push(`${memberName}: ${medical.healthCoverage}`);
+    coverageSummaries.push(`${memberName}: ${medical.healthCoverage || 'غير محدد'}`);
   };
 
   collect('عائل الأسرة', section2.fullName || 'العائل', section2.medical);
@@ -109,7 +113,7 @@ export function summarizeSurveyMedicalCosts(mobileSurvey: UnifiedMobileSurveyDat
   }
   if (section4.hasOtherRelatives) {
     section4.relatives.forEach((r, idx) =>
-      collect(r.relationToBreadwinner, r.fullNameQuad || `فرد ${idx + 1}`, r.medical)
+      collect(r.relationToBreadwinner || 'فرد مقيم', r.fullNameQuad || `فرد ${idx + 1}`, r.medical)
     );
   }
 

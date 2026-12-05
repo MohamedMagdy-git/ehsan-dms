@@ -1,5 +1,5 @@
 import type { BeneficiaryCase } from '@/types';
-import { createDefaultMobileSurvey } from '@/components/research/case-study/utils/default-survey';
+import { createEmptySurveyInitialState } from '@/components/research/case-study/utils/empty-survey';
 
 export interface QuickCaseDraftInput {
   fullName: string;
@@ -26,10 +26,9 @@ export function buildQuickCaseDraftPayload(
   const cleanName = input.fullName.trim();
   const cleanPhone = normalizeQuickPhoneDigits(input.phone);
 
-  const mobileSurvey = createDefaultMobileSurvey(input.assignedResearcher, today);
+  const mobileSurvey = createEmptySurveyInitialState();
   mobileSurvey.section1.needReasons = [...input.needReasons];
   mobileSurvey.section1.caseManagerName = input.assignedResearcher;
-  mobileSurvey.section1.visitorName = input.assignedResearcher;
   mobileSurvey.section1.referralMethod = input.referralSource;
   mobileSurvey.section2.fullName = cleanName;
   mobileSurvey.section2.phone = cleanPhone;
@@ -51,16 +50,7 @@ export function buildQuickCaseDraftPayload(
     lastAssessmentDate: today,
     lastVisitDate: '',
     nextVisitDueDate: today,
-    householdMembers: [
-      {
-        id: `mem-head-${Date.now()}`,
-        name: cleanName,
-        relation: 'عائل الأسرة',
-        age: 40,
-        educationLevel: 'ثانوي / دبلوم',
-        workStatus: 'قادر ويعمل بشكل غير منتظم',
-      },
-    ],
+    householdMembers: [],
     financials: {
       directIncome: 0,
       indirectIncome: 0,
@@ -88,6 +78,7 @@ export function buildQuickCaseDraftPayload(
     attachments: [],
     surveyAnswers: {
       schemaVersion: 2,
+      isDraftCleanSlate: true,
       mobileSurvey,
     },
   };

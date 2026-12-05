@@ -6,7 +6,7 @@ import type { SurveyPriorityRating } from '@/types';
 import { PRIORITY_RATING_OPTIONS, SURVEY_TERM_LABELS } from '@/lib/survey-constants';
 
 interface Step6PriorityScaleProps {
-  priorityRating: SurveyPriorityRating;
+  priorityRating: SurveyPriorityRating | null;
   suggestedPriority: SurveyPriorityRating;
   needReasons: string[];
   onChange: (rating: SurveyPriorityRating) => void;
@@ -27,7 +27,8 @@ export function Step6PriorityScale({
   onChange,
 }: Step6PriorityScaleProps) {
   const [appliedViaButton, setAppliedViaButton] = useState(false);
-  const isMatchingSuggestion = priorityRating === suggestedPriority;
+  const isMatchingSuggestion =
+    priorityRating !== null && priorityRating === suggestedPriority;
 
   const handleApplySuggested = () => {
     onChange(suggestedPriority);

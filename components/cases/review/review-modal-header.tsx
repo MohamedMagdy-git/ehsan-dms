@@ -17,7 +17,7 @@ interface ReviewModalHeaderProps {
   onClose: () => void;
 }
 
-function getPriorityMeta(priority: PriorityLevel, rating?: 1 | 2 | 3 | 4 | 5) {
+function getPriorityMeta(priority: PriorityLevel, rating?: 1 | 2 | 3 | 4 | 5 | null) {
   if (rating === 5 || priority === 'critical') {
     return { label: 'أولوية حرجة جداً (5)', textCls: 'text-rose-700 font-semibold' };
   }

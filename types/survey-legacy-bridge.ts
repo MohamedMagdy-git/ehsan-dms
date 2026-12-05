@@ -21,19 +21,19 @@ import type {
  * يجب الاعتماد على UnifiedMobileSurveyData و SurveySection* في أي كود جديد.
  */
 export type AssistanceReason = NeedReasonCategory;
-export type AssistanceCategoryType = RequestedAidKind;
+export type AssistanceCategoryType = RequestedAidKind | '';
 export type CashAssistanceFrequency = PayoutScheduleType;
 export type DiseaseCategory = DiseaseCategory12;
-export type HeadEducationLevel = BreadwinnerEducationLevel;
-export type HeadWorkAbility = BreadwinnerWorkAbility;
-export type ChildEducationLevel = ChildEducationStatus;
-export type ChildWorkAbility = ChildWorkStatus;
-export type OtherMemberRelation = RelativeRelationType;
-export type OtherMemberEducationLevel = RelativeEducationLevel;
-export type OtherMemberWorkAbility = BreadwinnerWorkAbility;
-export type MemberMaritalStatus = BreadwinnerMaritalStatus;
-export type MedicalCoverageType = HealthCoverageType;
-export type HousingOwnershipStatus = SurveyHousingType;
+export type HeadEducationLevel = BreadwinnerEducationLevel | '';
+export type HeadWorkAbility = BreadwinnerWorkAbility | '';
+export type ChildEducationLevel = ChildEducationStatus | '';
+export type ChildWorkAbility = ChildWorkStatus | '';
+export type OtherMemberRelation = RelativeRelationType | '';
+export type OtherMemberEducationLevel = RelativeEducationLevel | '';
+export type OtherMemberWorkAbility = BreadwinnerWorkAbility | '';
+export type MemberMaritalStatus = BreadwinnerMaritalStatus | '';
+export type MedicalCoverageType = HealthCoverageType | '';
+export type HousingOwnershipStatus = SurveyHousingType | '';
 export type HouseholdAssetType = SurveyAssetCategory;
 export type NumericPriorityLevel = SurveyPriorityRating;
 

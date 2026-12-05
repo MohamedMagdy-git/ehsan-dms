@@ -93,13 +93,10 @@ export function syncCaseFromMobileSurvey(
     baseMonthlyIncome: basicIncome,
     additionalMonthlyIncome: additionalIncome,
     incomeSourcesDescription: section5.incomeSourcesDescription.trim(),
-    hasExpatMember: section5.hasExpatMember,
+    hasExpatMember: section5.hasExpatMember ?? undefined,
     monthlyDebtsAndInstallments: debtsAmount,
     debtsDescription: section5.debtsDescription.trim(),
-    assets:
-      section5.ownedAssets.length > 0
-        ? [...section5.ownedAssets]
-        : (['لا يوجد'] as SurveyAssetCategory[]),
+    assets: [...section5.ownedAssets] as SurveyAssetCategory[],
     assetsDescription: section5.assetsDescription.trim(),
   };
 
@@ -140,7 +137,7 @@ export function syncCaseFromMobileSurvey(
     vulnerability,
   });
 
-  const priorityRating = section6.priorityRating || baseCase.assessment?.priorityLevel || suggestedPriorityLevel;
+  const priorityRating = section6.priorityRating ?? baseCase.assessment?.priorityLevel ?? suggestedPriorityLevel;
   const resolvedName = section2.fullName.trim() || baseCase.primaryName || baseCase.fullName;
 
   return {
@@ -164,7 +161,9 @@ export function syncCaseFromMobileSurvey(
     recommendedAssistanceType:
       section6.requestedAidKind === 'مادية'
         ? `مساعدة مادية (${SURVEY_TERM_LABELS.payoutSchedule}: ${section6.financialAidFrequency || 'بشكل دوري'})`
-        : 'مساعدة عينية',
+        : section6.requestedAidKind === 'عينية'
+          ? 'مساعدة عينية'
+          : baseCase.recommendedAssistanceType,
     recommendedMonthlyAmount: proposedAmount || baseCase.recommendedMonthlyAmount,
     researcherJustification:
       section6.needDescription.trim() || section6.additionalNotes.trim() || baseCase.researcherJustification,

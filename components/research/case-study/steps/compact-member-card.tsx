@@ -8,11 +8,11 @@ export interface CompactMemberCardProps {
   index: number;
   variant: 'child' | 'resident';
   name: string;
-  age: number;
+  age: number | null;
   relation?: string;
   educationLabel: string;
   workLabel: string;
-  hasIllness: boolean;
+  hasIllness: boolean | null;
   diseases?: string[];
   isComplete: boolean;
   missingHint?: string;
@@ -42,11 +42,14 @@ export function CompactMemberCard({
       ? `الابن / الابنة رقم ${index + 1}`
       : `الفرد المقيم رقم ${index + 1}`;
   const displayName = name.trim() || fallbackTitle;
-  const healthLabel = hasIllness
-    ? diseases.length > 0
-      ? `مرض مزمن: ${diseases.slice(0, 2).join('، ')}`
-      : 'يعاني من مرض مزمن'
-    : 'سليم صحياً';
+  const healthLabel =
+    hasIllness === null
+      ? 'الحالة الصحية غير محددة'
+      : hasIllness
+        ? diseases.length > 0
+          ? `مرض مزمن: ${diseases.slice(0, 2).join('، ')}`
+          : 'يعاني من مرض مزمن'
+        : 'سليم صحياً';
 
   return (
     <div
@@ -79,28 +82,32 @@ export function CompactMemberCard({
             )}
 
             <span className="text-xs font-medium text-slate-500 tabular-nums">
-              · {age} {age === 1 ? 'سنة' : age <= 10 ? 'سنوات' : 'سنة'}
+              {typeof age === 'number'
+                ? `· ${age} ${age === 1 ? 'سنة' : age <= 10 ? 'سنوات' : 'سنة'}`
+                : '· السن غير محدد'}
             </span>
           </div>
         </div>
 
         <div className="flex items-center gap-1.5 flex-wrap pr-10.5">
           <span className="bg-slate-100 text-slate-700 text-xs px-2.5 py-1 rounded-md font-medium">
-            {educationLabel}
+            {educationLabel || 'غير محدد'}
           </span>
 
           <span
             className={`text-xs px-2.5 py-1 rounded-md font-medium border ${
-              hasIllness
-                ? 'bg-rose-50/80 text-rose-700 border-rose-200/70'
-                : 'bg-emerald-50/70 text-emerald-700 border-emerald-200/60'
+              hasIllness === null
+                ? 'bg-slate-100 text-slate-600 border-slate-200/80'
+                : hasIllness
+                  ? 'bg-rose-50/80 text-rose-700 border-rose-200/70'
+                  : 'bg-emerald-50/70 text-emerald-700 border-emerald-200/60'
             }`}
           >
             {healthLabel}
           </span>
 
           <span className="bg-slate-50 text-slate-600 border border-slate-200/70 text-xs px-2.5 py-1 rounded-md font-medium">
-            {workLabel}
+            {workLabel || 'غير محدد'}
           </span>
 
           {!isComplete && (

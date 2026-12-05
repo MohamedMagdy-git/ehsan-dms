@@ -11,6 +11,9 @@ export function formatMedicalSummaryItems(
   summaryLine: string;
   subLines: string[];
 } {
+  if (med.hasIllness === null || med.hasIllness === undefined) {
+    return { isComplete: false, missingReason: 'تحديد الحالة المرضية (نعم / لا)', summaryLine: '', subLines: [] };
+  }
   if (!med.hasIllness) {
     return { isComplete: true, summaryLine: `${label}: لا يعاني من مرض مزمن أو إعاقة`, subLines: [] };
   }
@@ -59,6 +62,7 @@ export function getMissingMedicalFieldId(
   memberPrefix: string,
   med: MemberMedicalBlock
 ): string {
+  if (med.hasIllness === null || med.hasIllness === undefined) return `field-${memberPrefix}-has-illness`;
   if (!med.hasIllness) return `field-${memberPrefix}-medical-block`;
   if (med.diseases.length === 0) {
     return memberPrefix === 'breadwinner'
@@ -179,14 +183,18 @@ export function appendSections1To2Questions(
   const hasValidNid =
     ms.section2.nationalId.trim().length === 14 &&
     validateEgyptianNationalId(ms.section2.nationalId.trim());
+  const ageLabel =
+    typeof ms.section2.age === 'number'
+      ? `${ms.section2.age} سنة (${ms.section2.age < 18 ? 'قاصر' : 'بالغ'})`
+      : 'غير محدد';
   pushQuestion({
     key: 's2_national_id_age',
     fieldId: 'field-s2-national-id',
     sectionId: 'section2_breadwinner',
     question: 'الرقم القومي وتاريخ الميلاد والسن',
     missingLabel: 'نقص الرقم القومي للعائل (14 رقماً)',
-    hasValue: hasValidNid || (ms.section2.nationalId.trim().length === 14 && Number(ms.section2.age) > 0),
-    answerText: `الرقم القومي: ${ms.section2.nationalId || 'غير مسجل'} · السن: ${ms.section2.age} سنة (${Number(ms.section2.age) < 18 ? 'قاصر' : 'بالغ'})`,
+    hasValue: hasValidNid || (ms.section2.nationalId.trim().length === 14 && typeof ms.section2.age === 'number' && ms.section2.age > 0),
+    answerText: `الرقم القومي: ${ms.section2.nationalId || 'غير مسجل'} · السن: ${ageLabel}`,
     answerDetail: ms.section2.birthDate ? `تاريخ الميلاد: ${ms.section2.birthDate}` : undefined,
   });
 

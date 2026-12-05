@@ -20,7 +20,7 @@ export function CaseStudyModal() {
 
   return (
     <UnifiedCaseSurvey
-      mode="survey"
+      mode={targetCase ? 'survey' : 'create'}
       isOpen={isFieldSurveyModalOpen}
       targetCase={targetCase}
       onClose={() => setIsFieldSurveyModalOpen(false)}

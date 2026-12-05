@@ -33,11 +33,11 @@ export interface MemberMedicalAttachments {
 }
 
 export interface MemberMedicalBlock {
-  hasIllness: boolean;
+  hasIllness: boolean | null;
   diseases: DiseaseCategory12[];
   conditionDescription: string;
   monthlyTreatmentCost: number;
-  healthCoverage: HealthCoverageType;
+  healthCoverage: HealthCoverageType | '';
   latestReportDate: string;
   attachments: MemberMedicalAttachments;
 }
@@ -78,15 +78,18 @@ export type BreadwinnerEducationLevel =
 export type BreadwinnerWorkAbility =
   | 'قادر ويعمل بشكل دائم' | 'قادر ويعمل بشكل غير منتظم' | 'غير قادر على العمل' | 'لا يعمل';
 
+export type MemberGender = 'ذكر' | 'أنثى';
+
 export interface SurveySection2Breadwinner {
   fullName: string;
   phone: string;
   nationalId: string;
   birthDate: string;
-  age: number;
-  maritalStatus: BreadwinnerMaritalStatus;
-  educationLevel: BreadwinnerEducationLevel;
-  workAbility: BreadwinnerWorkAbility;
+  age: number | null;
+  gender?: MemberGender | '';
+  maritalStatus: BreadwinnerMaritalStatus | '';
+  educationLevel: BreadwinnerEducationLevel | '';
+  workAbility: BreadwinnerWorkAbility | '';
   currentJob?: string;
   medical: MemberMedicalBlock;
   identityDocs: IdentityAttachments;
@@ -106,15 +109,16 @@ export interface SurveyChildEntry {
   name: string;
   nationalId: string; // اختياري
   birthDate: string;
-  age: number;
-  educationStatus: ChildEducationStatus;
-  workStatus: ChildWorkStatus;
+  age: number | null;
+  gender?: MemberGender | '';
+  educationStatus: ChildEducationStatus | '';
+  workStatus: ChildWorkStatus | '';
   medical: MemberMedicalBlock;
   identityDocs: IdentityAttachments;
 }
 
 export interface SurveySection3Children {
-  hasChildren: boolean;
+  hasChildren: boolean | null;
   children: SurveyChildEntry[];
 }
 
@@ -126,19 +130,20 @@ export type RelativeEducationLevel = BreadwinnerEducationLevel | 'طالب حا�
 export interface SurveyRelativeEntry {
   id: string;
   fullNameQuad: string;
-  relationToBreadwinner: RelativeRelationType;
+  relationToBreadwinner: RelativeRelationType | '';
   nationalId: string;
   birthDate: string;
-  age: number;
-  maritalStatus: BreadwinnerMaritalStatus;
-  educationLevel: RelativeEducationLevel;
-  workAbility: BreadwinnerWorkAbility;
+  age: number | null;
+  gender?: MemberGender | '';
+  maritalStatus: BreadwinnerMaritalStatus | '';
+  educationLevel: RelativeEducationLevel | '';
+  workAbility: BreadwinnerWorkAbility | '';
   medical: MemberMedicalBlock;
   identityDocs: IdentityAttachments;
 }
 
 export interface SurveySection4Relatives {
-  hasOtherRelatives: boolean;
+  hasOtherRelatives: boolean | null;
   relatives: SurveyRelativeEntry[];
 }
 
@@ -181,7 +186,7 @@ export interface SurveyExpatMemberEntry {
 export interface SurveySection5HousingFinancials {
   detailedAddress: string;
   gpsLocation?: { lat: number; lng: number } | null;
-  housingType: SurveyHousingType;
+  housingType: SurveyHousingType | '';
   housingUtilities?: HousingUtilityOption[];
   monthlyRentAmount?: number;
   housingDescription: string;
@@ -190,7 +195,7 @@ export interface SurveySection5HousingFinancials {
   incomeSourceItems?: SurveyIncomeSourceEntry[];
   expenseItems?: SurveyExpenseEntry[];
   incomeSourcesDescription: string;
-  hasExpatMember: boolean;
+  hasExpatMember: boolean | null;
   expatMembers: SurveyExpatMemberEntry[];
   monthlyDebtsAmount: number;
   debtsDescription: string;
@@ -212,7 +217,7 @@ export type FinancialAidFrequency = PayoutScheduleType;
 export type SurveyPriorityRating = 1 | 2 | 3 | 4 | 5;
 
 export interface SurveySection6Evaluation {
-  requestedAidKind: RequestedAidKind;
+  requestedAidKind: RequestedAidKind | '';
   recommendedSupportPackages?: SupportPackageOption[];
   financialAidFrequency?: PayoutScheduleType;
   proposedFinancialAmount?: number;
@@ -220,7 +225,7 @@ export interface SurveySection6Evaluation {
   needDescription: string;
   caseSummaryDescription: string;
   additionalNotes: string; // اختياري
-  priorityRating: SurveyPriorityRating;
+  priorityRating: SurveyPriorityRating | null;
 }
 
 export interface UnifiedMobileSurveyData {
@@ -232,11 +237,9 @@ export interface UnifiedMobileSurveyData {
   section6: SurveySection6Evaluation;
 }
 
-/**
- * لقطة استمارة البحث الميداني المعتمدة (تعتمد كلياً على UnifiedMobileSurveyData دون بقايا الأسئلة الـ 24 القديمة)
- */
 export interface CaseSurveyAnswers {
   schemaVersion: 1 | 2;
+  isDraftCleanSlate?: boolean;
   submittedAt?: string;
   visitDate?: string;
   mobileSurvey: UnifiedMobileSurveyData;

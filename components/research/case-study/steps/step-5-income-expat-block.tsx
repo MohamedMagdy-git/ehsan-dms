@@ -7,6 +7,7 @@ import type {
   SurveySection4Relatives,
   SurveySection5HousingFinancials,
 } from '@/types';
+import { CalmBooleanToggle } from '@/components/ui/calm-boolean-toggle';
 import { Step5IncomeSourcesCards } from './step-5-income-sources-cards';
 import { VoiceDictationField } from './voice-dictation-field';
 
@@ -54,7 +55,7 @@ export function Step5IncomeExpatBlock({
         list.push({
           id: rel.id,
           name: rel.fullNameQuad.trim() || `فرد مقيم ${idx + 1}`,
-          relation: rel.relationToBreadwinner,
+          relation: rel.relationToBreadwinner || 'فرد مقيم',
         });
       });
     }
@@ -119,35 +120,20 @@ export function Step5IncomeExpatBlock({
             </span>
           </div>
 
-          <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1 gap-1 shrink-0">
-            <button
-              type="button"
-              onClick={() => onChange({ ...section5, hasExpatMember: true })}
-              className={`px-4 py-1.5 rounded-lg text-xs border transition-colors cursor-pointer ${
-                section5.hasExpatMember
-                  ? SOFT_SELECTED
-                  : 'border-transparent text-slate-600 hover:bg-white font-medium'
-              }`}
-            >
-              نعم
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                onChange({ ...section5, hasExpatMember: false, expatMembers: [] })
-              }
-              className={`px-4 py-1.5 rounded-lg text-xs border transition-colors cursor-pointer ${
-                !section5.hasExpatMember
-                  ? SOFT_SELECTED
-                  : 'border-transparent text-slate-600 hover:bg-white font-medium'
-              }`}
-            >
-              لا
-            </button>
-          </div>
+          <CalmBooleanToggle
+            id="field-s5-has-expat"
+            value={section5.hasExpatMember}
+            onChange={(val) =>
+              onChange({
+                ...section5,
+                hasExpatMember: val,
+                expatMembers: val ? section5.expatMembers : [],
+              })
+            }
+          />
         </div>
 
-        {section5.hasExpatMember && (
+        {section5.hasExpatMember === true && (
           <div className="pt-2 border-t border-slate-100 space-y-3">
             <div id="field-s5-expat-members" className="space-y-1.5">
               <label className="block text-xs font-bold text-slate-700">

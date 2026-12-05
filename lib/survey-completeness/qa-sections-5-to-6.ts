@@ -1,7 +1,7 @@
 import type { PriorityLevel, UnifiedMobileSurveyData } from '@/types';
 import type { SurveyPushQuestionFn } from './types';
 
-function formatPriorityRatingLabel(rating?: 1 | 2 | 3 | 4 | 5, fallback?: PriorityLevel): string {
+function formatPriorityRatingLabel(rating?: 1 | 2 | 3 | 4 | 5 | null, fallback?: PriorityLevel): string {
   if (rating === 5) return '5 — حرجة جداً';
   if (rating === 4) return '4 — عاجلة';
   if (rating === 3) return '3 — متوسطة';
@@ -10,7 +10,7 @@ function formatPriorityRatingLabel(rating?: 1 | 2 | 3 | 4 | 5, fallback?: Priori
   if (fallback === 'critical') return '5 — حرجة جداً';
   if (fallback === 'high') return '4 — عاجلة';
   if (fallback === 'medium') return '3 — متوسطة';
-  return '2 — منخفضة';
+  return rating === null || rating === undefined ? 'غير محدد' : '2 — منخفضة';
 }
 
 export function appendSections5To6Questions(
@@ -111,33 +111,33 @@ export function appendSections5To6Questions(
         .join(' | ') || undefined,
   });
 
-  const firstEmptyExpat = ms.section5.expatMembers.find(
-    (ex) => ex.expatSituationDescription.trim().length === 0
-  );
+  const firstEmptyExpat = ms.section5.expatMembers.find((ex) => ex.expatSituationDescription.trim().length === 0);
   const expatsValid =
-    !ms.section5.hasExpatMember ||
-    (ms.section5.expatMembers.length > 0 && !firstEmptyExpat);
-
+    ms.section5.hasExpatMember === false ||
+    (ms.section5.hasExpatMember === true && ms.section5.expatMembers.length > 0 && !firstEmptyExpat);
   pushQuestion({
     key: 's5_expat_members',
     fieldId:
-      ms.section5.expatMembers.length === 0 || !firstEmptyExpat
-        ? 'field-s5-expat-members'
-        : `field-s5-expat-${firstEmptyExpat.memberId}`,
+      ms.section5.hasExpatMember === null || ms.section5.hasExpatMember === undefined
+        ? 'field-s5-has-expat'
+        : ms.section5.expatMembers.length === 0 || !firstEmptyExpat
+          ? 'field-s5-expat-members'
+          : `field-s5-expat-${firstEmptyExpat.memberId}`,
     sectionId: 'section5_housing_financials',
     question: 'هل يوجد فرد من الأسرة مغترب؟ (يعمل في محافظة أخرى أو خارج البلاد)',
-    missingLabel: 'استكمال بيانات الفرد المغترب بالأسرة',
+    missingLabel:
+      ms.section5.hasExpatMember === null || ms.section5.hasExpatMember === undefined
+        ? 'تحديد هل يوجد فرد مغترب بالأسرة (نعم / لا)'
+        : 'استكمال بيانات الفرد المغترب بالأسرة',
     hasValue: expatsValid,
-    answerText: ms.section5.hasExpatMember
-      ? `نعم (${ms.section5.expatMembers.length} فرد مغترب)`
-      : 'لا يوجد فرد مغترب',
+    answerText:
+      ms.section5.hasExpatMember === null || ms.section5.hasExpatMember === undefined
+        ? ''
+        : ms.section5.hasExpatMember
+          ? `نعم (${ms.section5.expatMembers.length} فرد مغترب)`
+          : 'لا يوجد فرد مغترب',
     subItems: ms.section5.hasExpatMember
-      ? ms.section5.expatMembers.map(
-          (ex) =>
-            `${ex.memberName} (${ex.memberRelation}): ${
-              ex.expatSituationDescription.trim() || 'لم يُكتب وصف وضعه في الغربة'
-            }`
-        )
+      ? ms.section5.expatMembers.map((ex) => `${ex.memberName} (${ex.memberRelation}): ${ex.expatSituationDescription.trim() || 'لم يُكتب وصف وضعه في الغربة'}`)
       : undefined,
   });
 
@@ -185,23 +185,22 @@ export function appendSections5To6Questions(
     : Number(ms.section6.estimatedInKindValue) || 0;
   const inKindFreqLabel =
     ms.section6.financialAidFrequency === 'بشكل دوري' ? 'بشكل دوري' : 'مرة واحدة / موسمي';
-
   pushQuestion({
     key: 's6_requested_aid',
-    fieldId: isFinancialAid
-      ? 'field-s6-proposed-financial-amount'
-      : 'field-s6-estimated-in-kind-value',
+    fieldId: !ms.section6.requestedAidKind
+      ? 'field-s6-aid-kind'
+      : isFinancialAid ? 'field-s6-proposed-financial-amount' : 'field-s6-estimated-in-kind-value',
     sectionId: 'section6_evaluation',
     question: 'ما نوع المساعدة المطلوبة؟ والمبلغ / القيمة التقديرية',
     missingLabel: 'تحديد نوع ومبلغ المساعدة المطلوبة',
-    hasValue: isFinancialAid ? aidAmountVal > 0 : Boolean(ms.section6.requestedAidKind),
-    answerText: isFinancialAid
-      ? `مساعدة مادية (${ms.section6.financialAidFrequency || 'بشكل دوري'}) — المبلغ المقترح: ${aidAmountVal.toLocaleString(
-          'en-US'
-        )} ج.م`
-      : aidAmountVal > 0
-        ? `مساعدة عينية (${inKindFreqLabel}) — القيمة التقديرية: ${aidAmountVal.toLocaleString('en-US')} ج.م`
-        : `مساعدة عينية (${inKindFreqLabel})`,
+    hasValue: isFinancialAid ? aidAmountVal > 0 : ms.section6.requestedAidKind === 'عينية',
+    answerText: !ms.section6.requestedAidKind
+      ? ''
+      : isFinancialAid
+        ? `مساعدة مادية (${ms.section6.financialAidFrequency || 'بشكل دوري'}) — المبلغ المقترح: ${aidAmountVal.toLocaleString('en-US')} ج.م`
+        : aidAmountVal > 0
+          ? `مساعدة عينية (${inKindFreqLabel}) — القيمة التقديرية: ${aidAmountVal.toLocaleString('en-US')} ج.م`
+          : `مساعدة عينية (${inKindFreqLabel})`,
     answerDetail: ms.section6.recommendedSupportPackages?.length
       ? `حزمة التدخل المقترحة: ${ms.section6.recommendedSupportPackages.join(' · ')}`
       : undefined,

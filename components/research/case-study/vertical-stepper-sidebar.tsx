@@ -1,9 +1,9 @@
 'use client';
 
 import React from 'react';
-import { Check, Circle } from 'lucide-react';
 import type { UnifiedMobileSurveyData } from '@/types';
 import { SURVEY_TERM_LABELS } from '@/lib/survey-constants';
+import { CalmStepIndicator } from '@/components/ui/calm-step-indicator';
 import { SURVEY_STEP_ITEMS, type SurveyStepNumber } from './types';
 import { isSurveySectionCompleted } from './utils/validation';
 
@@ -44,34 +44,25 @@ export function VerticalStepperSidebar({
             const isActive = currentStep === item.id;
             const isCompleted = isStepVerifiedComplete(item.id);
 
+            const stateClass = isActive
+              ? 'text-[#005756] font-semibold bg-[#005756]/5'
+              : isCompleted
+                ? 'text-slate-500 font-medium hover:text-slate-700'
+                : 'text-slate-600 hover:bg-slate-50';
+
             return (
               <button
                 key={item.id}
                 type="button"
+                dir="rtl"
                 onClick={() => onSelectStep(item.id)}
-                className={`w-full px-3 py-2.5 rounded-xl border text-right transition-colors cursor-pointer flex items-center gap-2.5 ${
-                  isActive
-                    ? 'bg-[var(--brand-tint)] border-[var(--brand-primary)] text-[var(--brand-primary)] font-semibold'
-                    : 'bg-white border-slate-200/80 text-slate-700 hover:bg-slate-100/80 font-medium'
-                }`}
+                className={`flex items-center gap-3 px-3 py-2 w-full text-right transition-all rounded-lg cursor-pointer ${stateClass}`}
               >
-                <span
-                  className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 text-[10px] ${
-                    isActive
-                      ? 'bg-[var(--brand-primary)] text-white'
-                      : isCompleted
-                        ? 'bg-[var(--brand-tint)] border border-[var(--brand-primary)]/40 text-[var(--brand-primary)]'
-                        : 'bg-slate-100 text-slate-400'
-                  }`}
-                >
-                  {isCompleted && !isActive ? (
-                    <Check size={11} />
-                  ) : isActive ? (
-                    <span className="w-2 h-2 rounded-full bg-white" />
-                  ) : (
-                    <Circle size={9} />
-                  )}
-                </span>
+                <CalmStepIndicator
+                  isCompleted={isCompleted}
+                  isActive={isActive}
+                  stepNumber={item.id}
+                />
 
                 <span className="text-xs leading-snug truncate">{item.shortTitle}</span>
               </button>
@@ -80,14 +71,16 @@ export function VerticalStepperSidebar({
         </nav>
       </div>
 
-      <div className="hidden lg:block p-3 rounded-xl bg-white border border-slate-200 space-y-1">
-        <span className="text-[11px] text-slate-500 block">
-          {SURVEY_TERM_LABELS.monthlyDeficit}
-        </span>
-        <span className="text-sm font-bold text-[var(--brand-primary)] tabular-nums block">
-          {netFinancialGap.toLocaleString('en-US')} ج.م / شهرياً
-        </span>
-      </div>
+      {currentStep >= 5 && (
+        <div className="hidden lg:block p-3 rounded-xl bg-white border border-slate-200 space-y-1">
+          <span className="text-[11px] text-slate-500 block">
+            {SURVEY_TERM_LABELS.monthlyDeficit}
+          </span>
+          <span className="text-sm font-bold text-[#005756] tabular-nums block">
+            {netFinancialGap.toLocaleString('en-US')} ج.م / شهرياً
+          </span>
+        </div>
+      )}
     </aside>
   );
 }

@@ -94,6 +94,8 @@ export const ALL_PRESET_PACKAGE_VALUES = new Set<string>([
   ...IN_KIND_PACKAGE_VALUE_SET,
 ]);
 
-export function getPresetPackageCards(aidKind: RequestedAidKind): SupportPackageCardItem[] {
-  return aidKind === 'مادية' ? FINANCIAL_PACKAGE_CARDS : IN_KIND_PACKAGE_CARDS;
+export function getPresetPackageCards(aidKind: RequestedAidKind | ''): SupportPackageCardItem[] {
+  if (aidKind === 'مادية') return FINANCIAL_PACKAGE_CARDS;
+  if (aidKind === 'عينية') return IN_KIND_PACKAGE_CARDS;
+  return [];
 }

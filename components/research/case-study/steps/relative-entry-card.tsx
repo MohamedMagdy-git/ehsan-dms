@@ -37,7 +37,8 @@ export function RelativeEntryCard({
 }: RelativeEntryCardProps) {
   const [nameError, setNameError] = useState(false);
   const nameInputRef = useRef<HTMLInputElement | null>(null);
-  const isMinor = (rel.age || 0) < 18;
+  const hasAge = typeof rel.age === 'number';
+  const isMinor = hasAge && (rel.age as number) < 18;
   const memberPrefix = `relative_${index + 1}`;
 
   const handleSaveClick = () => {
@@ -65,7 +66,11 @@ export function RelativeEntryCard({
         </div>
 
         <span className="text-[11px] font-medium text-slate-500 tabular-nums">
-          {isMinor ? 'قاصر — مطلوب شهادة الميلاد' : 'بالغ — مطلوب صورة البطاقة'}
+          {!hasAge
+            ? 'أدخل السن لتحديد المرفق المطلوب'
+            : isMinor
+              ? 'قاصر — مطلوب شهادة الميلاد'
+              : 'بالغ — مطلوب صورة البطاقة'}
         </span>
       </div>
 
@@ -124,6 +129,7 @@ export function RelativeEntryCard({
           nationalId={rel.nationalId}
           birthDate={rel.birthDate}
           age={rel.age}
+          gender={rel.gender || ''}
           maxAge={120}
           nationalIdPlaceholder="2xxxxxxxxxxxxx"
           onChange={(updates) => onUpdate((prev) => ({ ...prev, ...updates }))}
@@ -192,7 +198,7 @@ export function RelativeEntryCard({
       />
 
       <MemberIdentityDocsBlock
-        age={rel.age || 0}
+        age={rel.age}
         identityDocs={rel.identityDocs}
         onChange={(nextDocs) => onUpdate((prev) => ({ ...prev, identityDocs: nextDocs }))}
         memberPrefix={memberPrefix}

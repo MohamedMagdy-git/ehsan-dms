@@ -142,7 +142,7 @@ export function Step4Relatives({
         />
       </div>
 
-      {section4.hasOtherRelatives ? (
+      {section4.hasOtherRelatives === true ? (
         <div className="space-y-3">
           {section4.relatives.map((rel, idx) => {
             if (activeEditingId === rel.id) {
@@ -203,7 +203,7 @@ export function Step4Relatives({
             </button>
           )}
         </div>
-      ) : (
+      ) : section4.hasOtherRelatives === false ? (
         <div className="p-6 rounded-xl border border-slate-200 bg-slate-50/60 text-center space-y-1">
           <Users size={22} className="text-slate-400 mx-auto" />
           <p className="text-xs font-bold text-slate-700">
@@ -211,6 +211,13 @@ export function Step4Relatives({
           </p>
           <p className="text-[11px] text-slate-500">
             يمكنك المتابعة إلى القسم الخامس (السكن والدخل والالتزامات والأملاك)
+          </p>
+        </div>
+      ) : (
+        <div className="p-6 rounded-xl border border-dashed border-slate-200 bg-slate-50/40 text-center space-y-1">
+          <Users size={22} className="text-slate-400 mx-auto" />
+          <p className="text-xs font-semibold text-slate-600">
+            يرجى اختيار (نعم) أو (لا) أعلاه لتحديد موقف الأفراد الآخرين المقيمين
           </p>
         </div>
       )}

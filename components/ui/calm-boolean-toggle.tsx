@@ -4,7 +4,7 @@ import React from 'react';
 
 export interface CalmBooleanToggleProps {
   id?: string;
-  value: boolean;
+  value: boolean | null | undefined;
   onChange: (value: boolean) => void;
   yesLabel?: string;
   noLabel?: string;
@@ -17,6 +17,10 @@ export function CalmBooleanToggle({
   yesLabel = 'نعم',
   noLabel = 'لا',
 }: CalmBooleanToggleProps) {
+  const isYes = value === true;
+  const isNo = value === false;
+  const isSelected = isYes || isNo;
+
   return (
     <div
       id={id}
@@ -27,17 +31,21 @@ export function CalmBooleanToggle({
       <span
         aria-hidden="true"
         className={`pointer-events-none absolute top-1 bottom-1 start-1 w-[calc(50%-4px)] bg-white rounded-lg shadow-sm border border-slate-200/50 transition-all duration-200 ease-out ${
-          value ? 'translate-x-0' : 'ltr:translate-x-full rtl:-translate-x-full'
+          !isSelected
+            ? 'opacity-0'
+            : isYes
+              ? 'opacity-100 translate-x-0'
+              : 'opacity-100 ltr:translate-x-full rtl:-translate-x-full'
         }`}
       />
 
       <button
         type="button"
         role="radio"
-        aria-checked={value}
+        aria-checked={isYes}
         onClick={() => onChange(true)}
         className={`relative z-10 h-9 px-4 text-sm flex items-center justify-center transition-colors cursor-pointer whitespace-nowrap ${
-          value ? 'text-[#005756] font-semibold' : 'text-slate-500 hover:text-slate-700 font-medium'
+          isYes ? 'text-[#005756] font-semibold' : 'text-slate-500 hover:text-slate-700 font-medium'
         }`}
       >
         <span>{yesLabel}</span>
@@ -46,10 +54,10 @@ export function CalmBooleanToggle({
       <button
         type="button"
         role="radio"
-        aria-checked={!value}
+        aria-checked={isNo}
         onClick={() => onChange(false)}
         className={`relative z-10 h-9 px-4 text-sm flex items-center justify-center transition-colors cursor-pointer whitespace-nowrap ${
-          !value ? 'text-[#005756] font-semibold' : 'text-slate-500 hover:text-slate-700 font-medium'
+          isNo ? 'text-[#005756] font-semibold' : 'text-slate-500 hover:text-slate-700 font-medium'
         }`}
       >
         <span>{noLabel}</span>

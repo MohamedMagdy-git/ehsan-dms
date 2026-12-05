@@ -21,7 +21,11 @@ import {
   normalizeRelativeRelation,
   normalizeWorkAbility,
 } from '@/lib/survey-normalizers';
-import { createEmptyIdentityDocs, createEmptyMedicalBlock } from './egyptian-national-id';
+import {
+  createEmptyIdentityDocs,
+  createEmptyMedicalBlock,
+  parseEgyptianNationalId,
+} from './egyptian-national-id';
 import { createDefaultMobileSurvey } from './default-survey';
 
 interface LegacySurveySnapshotFallback {
@@ -65,7 +69,7 @@ function hydrateChildrenAndRelatives(
       age: m.age || 10,
       educationStatus: normalizeChildEducation(m.educationLevel, 'ابتدائي'),
       workStatus: normalizeChildWorkStatus(m.workStatus, 'لا يعمل'),
-      medical: createEmptyMedicalBlock(),
+      medical: createEmptyMedicalBlock(true),
       identityDocs: {
         birthCertificate: (m.age || 10) < 18 && hasMinorCerts ? `birth_cert_${idx + 1}.pdf` : undefined,
         nationalIdFront: (m.age || 10) >= 18 && hasAdultIds ? `id_front_${idx + 1}.jpg` : undefined,
@@ -82,7 +86,7 @@ function hydrateChildrenAndRelatives(
       maritalStatus: normalizeMaritalStatus(m.maritalStatus, 'متزوج/ة'),
       educationLevel: normalizeRelativeEducation(m.educationLevel, 'ثانوي / دبلوم'),
       workAbility: normalizeWorkAbility(m.workCapacity || m.workStatus, 'لا يعمل'),
-      medical: createEmptyMedicalBlock(),
+      medical: createEmptyMedicalBlock(true),
       identityDocs: {
         nationalIdFront: (m.age || 35) >= 18 && hasAdultIds ? `rel_id_front_${idx + 1}.jpg` : undefined,
         nationalIdBack: (m.age || 35) >= 18 && hasAdultIds ? `rel_id_back_${idx + 1}.jpg` : undefined,
@@ -96,7 +100,11 @@ export function hydrateMobileSurveyFromCase(
   defaultManagerName: string
 ): UnifiedMobileSurveyData {
   if (target.surveyAnswers?.mobileSurvey) {
-    return normalizeMobileSurvey(target.surveyAnswers.mobileSurvey);
+    return normalizeMobileSurvey(target.surveyAnswers.mobileSurvey, {
+      preserveEmpty: Boolean(
+        target.surveyAnswers.isDraftCleanSlate || target.status === 'draft'
+      ),
+    });
   }
 
   const legacySnapshot = (target.surveyAnswers || {}) as LegacySurveySnapshotFallback;
@@ -122,12 +130,17 @@ export function hydrateMobileSurveyFromCase(
   const hasMinorCerts = Boolean(target.documentsChecklist?.birthCertificatesMinors);
   const hasMedicalDoc = Boolean(target.documentsChecklist?.recentMedicalProof);
 
+  const parsedHeadNid = parseEgyptianNationalId(target.nationalId || '');
   base.section2 = {
     fullName: target.primaryName || target.fullName || headMember?.name || '',
     phone: target.phone || '',
     nationalId: target.nationalId || '',
-    birthDate: '',
-    age: headMember?.age || 42,
+    birthDate: parsedHeadNid.isValid && parsedHeadNid.birthDate ? parsedHeadNid.birthDate : '',
+    age:
+      parsedHeadNid.isValid && typeof parsedHeadNid.age === 'number'
+        ? parsedHeadNid.age
+        : headMember?.age || 42,
+    gender: parsedHeadNid.isValid && parsedHeadNid.gender ? parsedHeadNid.gender : '',
     maritalStatus: normalizeMaritalStatus(headMember?.maritalStatus),
     educationLevel: normalizeBreadwinnerEducation(headMember?.educationLevel),
     workAbility: normalizeWorkAbility(headMember?.workCapacity),

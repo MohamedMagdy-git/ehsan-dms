@@ -5,8 +5,8 @@ import type { PayoutScheduleType, RequestedAidKind, SurveySection6Evaluation } f
 import { PAYOUT_SCHEDULE_OPTIONS, SURVEY_TERM_LABELS } from '@/lib/survey-constants';
 
 interface Step6AidAmountFieldsProps {
-  aidKind: RequestedAidKind;
-  activeSchedule: PayoutScheduleType;
+  aidKind: RequestedAidKind | '';
+  activeSchedule?: PayoutScheduleType;
   proposedFinancialAmount?: number;
   estimatedInKindValue?: number;
   netFinancialGap: number;
@@ -66,7 +66,7 @@ export function Step6AidAmountFields({
             id="field-s6-proposed-financial-amount"
             type="number"
             min={0}
-            value={proposedFinancialAmount ?? ''}
+            value={proposedFinancialAmount || ''}
             onChange={(e) =>
               onChange({ proposedFinancialAmount: Math.max(0, Number(e.target.value) || 0) })
             }
@@ -83,7 +83,7 @@ export function Step6AidAmountFields({
             id="field-s6-estimated-in-kind-value"
             type="number"
             min={0}
-            value={estimatedInKindValue ?? ''}
+            value={estimatedInKindValue || ''}
             onChange={(e) =>
               onChange({ estimatedInKindValue: Math.max(0, Number(e.target.value) || 0) })
             }

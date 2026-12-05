@@ -11,7 +11,8 @@ import {
   summarizeSurveyMedicalCosts,
 } from './report-members-mapper';
 
-function mapRatingToPriority(rating: number): PriorityLevel {
+function mapRatingToPriority(rating?: number | null): PriorityLevel {
+  if (!rating) return 'medium';
   if (rating >= 5) return 'critical';
   if (rating === 4) return 'high';
   if (rating === 3) return 'medium';
@@ -65,7 +66,9 @@ export function buildCaseStudyReportFromMobileSurvey(params: {
   const recommendedTypeLabel =
     section6.requestedAidKind === 'مادية'
       ? `مساعدة مادية (${SURVEY_TERM_LABELS.payoutSchedule}: ${section6.financialAidFrequency || 'بشكل دوري'})`
-      : 'مساعدة عينية';
+      : section6.requestedAidKind === 'عينية'
+        ? 'مساعدة عينية'
+        : 'غير محدد';
 
   const recommendedAmountValue =
     section6.requestedAidKind === 'مادية'

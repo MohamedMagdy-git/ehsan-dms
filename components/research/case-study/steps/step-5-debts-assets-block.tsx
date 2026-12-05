@@ -20,7 +20,12 @@ export function Step5DebtsAssetsBlock({
 }: Step5DebtsAssetsBlockProps) {
   const toggleAsset = (asset: SurveyAssetCategory) => {
     if (asset === 'لا يوجد') {
-      onChange({ ...section5, ownedAssets: ['لا يوجد'], assetsDescription: '' });
+      const hasNone = section5.ownedAssets.includes('لا يوجد');
+      onChange({
+        ...section5,
+        ownedAssets: hasNone ? [] : ['لا يوجد'],
+        assetsDescription: '',
+      });
       return;
     }
 
@@ -32,7 +37,7 @@ export function Step5DebtsAssetsBlock({
 
     onChange({
       ...section5,
-      ownedAssets: nextAssets.length > 0 ? nextAssets : ['لا يوجد'],
+      ownedAssets: nextAssets,
       assetsDescription: nextAssets.length > 0 ? section5.assetsDescription : '',
     });
   };
@@ -54,7 +59,7 @@ export function Step5DebtsAssetsBlock({
           <input
             type="number"
             min={0}
-            value={section5.monthlyDebtsAmount ?? ''}
+            value={section5.monthlyDebtsAmount || ''}
             onChange={(e) => {
               const nextDebt = Math.max(0, Number(e.target.value) || 0);
               onChange({

@@ -13,7 +13,8 @@ import { computeSurveyMedicalAndGap } from './validation';
 import { extractSurveyReportAttachments } from './report-attachments-mapper';
 import { buildSyncedMemberProfiles } from './edit-case-members-sync';
 
-function mapRatingToPriority(rating: number): PriorityLevel {
+function mapRatingToPriority(rating?: number | null): PriorityLevel {
+  if (!rating) return 'medium';
   if (rating >= 5) return 'critical';
   if (rating === 4) return 'high';
   if (rating === 3) return 'medium';
@@ -179,10 +180,10 @@ export function buildCaseUpdatesFromEditSurvey(params: {
       baseMonthlyIncome: basicIncome,
       additionalMonthlyIncome: additionalIncome,
       incomeSourcesDescription: section5.incomeSourcesDescription.trim(),
-      hasExpatMember: section5.hasExpatMember,
+      hasExpatMember: Boolean(section5.hasExpatMember),
       monthlyDebtsAndInstallments: debtsAmount,
       debtsDescription: section5.debtsDescription.trim(),
-      assets: section5.ownedAssets.length > 0 ? section5.ownedAssets : ['لا يوجد'],
+      assets: section5.ownedAssets,
       assetsDescription: section5.assetsDescription.trim(),
     },
     civilDocs: {
@@ -204,8 +205,8 @@ export function buildCaseUpdatesFromEditSurvey(params: {
       estimatedAmount: proposedAmount,
       needDescription: section6.needDescription.trim(),
       caseSummary: section6.caseSummaryDescription.trim(),
-      suggestedPriorityLevel: section6.priorityRating,
-      priorityLevel: section6.priorityRating,
+      suggestedPriorityLevel: section6.priorityRating ?? 3,
+      priorityLevel: section6.priorityRating ?? 3,
       skippedQuestions: [],
     },
     voiceNoteUrl: fullAudioUrl || existingCase.voiceNoteUrl,

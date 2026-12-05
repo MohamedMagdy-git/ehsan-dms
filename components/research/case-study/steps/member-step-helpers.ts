@@ -11,10 +11,11 @@ export function createNewChildEntry(index: number): SurveyChildEntry {
     name: '',
     nationalId: '',
     birthDate: '',
-    age: 10,
-    educationStatus: 'ابتدائي',
-    workStatus: 'لا يعمل',
-    medical: createEmptyMedicalBlock(),
+    age: null,
+    gender: '',
+    educationStatus: '',
+    workStatus: '',
+    medical: createEmptyMedicalBlock(false),
     identityDocs: createEmptyIdentityDocs(),
   };
 }
@@ -23,14 +24,15 @@ export function createNewRelativeEntry(index: number): SurveyRelativeEntry {
   return {
     id: `rel-${Date.now()}-${index}`,
     fullNameQuad: '',
-    relationToBreadwinner: 'الأم',
+    relationToBreadwinner: '',
     nationalId: '',
     birthDate: '',
-    age: 55,
-    maritalStatus: 'أرمل/ة',
-    educationLevel: 'لا يقرأ ولا يكتب',
-    workAbility: 'غير قادر على العمل',
-    medical: createEmptyMedicalBlock(),
+    age: null,
+    gender: '',
+    maritalStatus: '',
+    educationLevel: '',
+    workAbility: '',
+    medical: createEmptyMedicalBlock(false),
     identityDocs: createEmptyIdentityDocs(),
   };
 }
@@ -40,9 +42,10 @@ export function getChildCompleteness(child: SurveyChildEntry): {
   missingHint?: string;
 } {
   if (!child.name.trim()) return { isComplete: false, missingHint: 'ناقص: الاسم' };
+  if (typeof child.age !== 'number') return { isComplete: false, missingHint: 'ناقص: السن' };
   const medCheck = formatMedicalSummaryItems(child.name || 'ابن', child.medical);
   if (!medCheck.isComplete) return { isComplete: false, missingHint: 'نقص بيانات المرض' };
-  const isMinor = (Number(child.age) || 0) < 18;
+  const isMinor = child.age < 18;
   const hasIdDoc = isMinor
     ? Boolean(child.identityDocs.birthCertificate)
     : Boolean(child.identityDocs.nationalIdFront && child.identityDocs.nationalIdBack);
@@ -60,9 +63,10 @@ export function getRelativeCompleteness(rel: SurveyRelativeEntry): {
   missingHint?: string;
 } {
   if (!rel.fullNameQuad.trim()) return { isComplete: false, missingHint: 'ناقص: الاسم' };
+  if (typeof rel.age !== 'number') return { isComplete: false, missingHint: 'ناقص: السن' };
   const medCheck = formatMedicalSummaryItems(rel.fullNameQuad || 'فرد مقيم', rel.medical);
   if (!medCheck.isComplete) return { isComplete: false, missingHint: 'نقص بيانات المرض' };
-  const isMinor = (Number(rel.age) || 0) < 18;
+  const isMinor = rel.age < 18;
   const hasIdDoc = isMinor
     ? Boolean(rel.identityDocs.birthCertificate)
     : Boolean(rel.identityDocs.nationalIdFront && rel.identityDocs.nationalIdBack);

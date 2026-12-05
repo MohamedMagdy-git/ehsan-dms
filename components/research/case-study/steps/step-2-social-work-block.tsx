@@ -8,6 +8,7 @@ import {
   MARITAL_STATUS_OPTIONS,
 } from '@/lib/survey-constants';
 import { CalmFileUploader } from '@/components/ui/calm-file-uploader';
+import { CalmSingleSelect } from '@/components/ui/calm-single-select';
 import { toSingleAttachmentFiles } from './attachment-helpers';
 import { VoiceDictationField } from './voice-dictation-field';
 
@@ -17,10 +18,20 @@ interface Step2SocialWorkBlockProps {
   isOrphanNeedSelected: boolean;
 }
 
-const SOFT_SELECTED =
-  'bg-[var(--brand-tint)] border-[var(--brand-primary)] text-[var(--brand-primary)] font-semibold';
-const SOFT_UNSELECTED =
-  'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100 font-medium';
+const MARITAL_SELECT_OPTIONS = MARITAL_STATUS_OPTIONS.map((value) => ({
+  value,
+  label: value,
+}));
+
+const EDUCATION_SELECT_OPTIONS = BREADWINNER_EDUCATION_OPTIONS.map((value) => ({
+  value,
+  label: value,
+}));
+
+const WORK_SELECT_OPTIONS = BREADWINNER_WORK_OPTIONS.map((value) => ({
+  value,
+  label: value,
+}));
 
 export function Step2SocialWorkBlock({
   section2,
@@ -36,20 +47,14 @@ export function Step2SocialWorkBlock({
     <>
       <div id="field-s2-marital-status" className="space-y-1.5 pt-1">
         <label className="block text-xs font-bold text-slate-700">الحالة الاجتماعية</label>
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
-          {MARITAL_STATUS_OPTIONS.map((st) => (
-            <button
-              key={st}
-              type="button"
-              onClick={() => onChange({ ...section2, maritalStatus: st })}
-              className={`px-3 py-2 rounded-lg text-xs border transition-colors cursor-pointer ${
-                section2.maritalStatus === st ? SOFT_SELECTED : SOFT_UNSELECTED
-              }`}
-            >
-              {st}
-            </button>
-          ))}
-        </div>
+        <CalmSingleSelect
+          ariaLabel="الحالة الاجتماعية"
+          options={MARITAL_SELECT_OPTIONS}
+          value={section2.maritalStatus || null}
+          onChange={(maritalStatus) => onChange({ ...section2, maritalStatus })}
+          layout="grid"
+          columns="grid-cols-2 sm:grid-cols-5 gap-2"
+        />
       </div>
 
       {(isWidowedOrDivorced || isOrphanNeedSelected) && (
@@ -89,39 +94,26 @@ export function Step2SocialWorkBlock({
 
       <div id="field-s2-education-level" className="space-y-1.5 pt-1">
         <label className="block text-xs font-bold text-slate-700">المستوى التعليمي</label>
-        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-1.5">
-          {BREADWINNER_EDUCATION_OPTIONS.map((ed) => (
-            <button
-              key={ed}
-              type="button"
-              onClick={() => onChange({ ...section2, educationLevel: ed })}
-              className={`px-2 py-2 rounded-lg text-[11px] border transition-colors cursor-pointer ${
-                section2.educationLevel === ed ? SOFT_SELECTED : SOFT_UNSELECTED
-              }`}
-            >
-              {ed}
-            </button>
-          ))}
-        </div>
+        <CalmSingleSelect
+          ariaLabel="المستوى التعليمي"
+          options={EDUCATION_SELECT_OPTIONS}
+          value={section2.educationLevel || null}
+          onChange={(educationLevel) => onChange({ ...section2, educationLevel })}
+          layout="flex"
+        />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 pt-1">
         <div id="field-s2-work-ability" className="space-y-1.5 md:col-span-2">
           <label className="block text-xs font-bold text-slate-700">القدرة على العمل</label>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-            {BREADWINNER_WORK_OPTIONS.map((wk) => (
-              <button
-                key={wk}
-                type="button"
-                onClick={() => onChange({ ...section2, workAbility: wk })}
-                className={`px-2.5 py-2 rounded-lg text-xs border transition-colors cursor-pointer ${
-                  section2.workAbility === wk ? SOFT_SELECTED : SOFT_UNSELECTED
-                }`}
-              >
-                {wk}
-              </button>
-            ))}
-          </div>
+          <CalmSingleSelect
+            ariaLabel="القدرة على العمل"
+            options={WORK_SELECT_OPTIONS}
+            value={section2.workAbility || null}
+            onChange={(workAbility) => onChange({ ...section2, workAbility })}
+            layout="grid"
+            columns="grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2"
+          />
         </div>
 
         <div className="md:col-span-2">

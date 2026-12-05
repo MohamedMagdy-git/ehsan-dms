@@ -7,7 +7,8 @@ import {
 } from '@/lib/survey-completeness';
 import type { SurveyStepNumber } from '../types';
 
-function mapRatingToPriority(rating: number): PriorityLevel {
+function mapRatingToPriority(rating?: number | null): PriorityLevel | undefined {
+  if (!rating) return undefined;
   if (rating >= 5) return 'critical';
   if (rating === 4) return 'high';
   if (rating === 3) return 'medium';

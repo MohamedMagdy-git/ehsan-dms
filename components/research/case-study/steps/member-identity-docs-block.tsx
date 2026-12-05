@@ -6,7 +6,7 @@ import { CalmFileUploader } from '@/components/ui/calm-file-uploader';
 import { toSingleAttachmentFiles } from './attachment-helpers';
 
 export interface MemberIdentityDocsBlockProps {
-  age: number;
+  age: number | null;
   identityDocs: IdentityAttachments;
   onChange: (next: IdentityAttachments) => void;
   memberPrefix?: string;
@@ -20,20 +20,27 @@ export function MemberIdentityDocsBlock({
   memberPrefix = 'member',
   alwaysAdultCard = false,
 }: MemberIdentityDocsBlockProps) {
-  const isMinor = !alwaysAdultCard && age < 18;
+  const isAgeUnset = !alwaysAdultCard && (age === null || age === undefined);
+  const isMinor = !alwaysAdultCard && typeof age === 'number' && age < 18;
 
   return (
     <div id={`field-${memberPrefix}-identity-docs`} className="space-y-2.5">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-bold text-slate-700">مرفقات إثبات الهوية</span>
         <span className="text-[11px] font-medium text-slate-500 tabular-nums">
-          {isMinor
-            ? 'قاصر (< 18 سنة) — مطلوب شهادة الميلاد'
-            : 'بالغ (18+ سنة) — مطلوب صورة البطاقة'}
+          {isAgeUnset
+            ? 'أدخل السن أو الرقم القومي لتحديد المرفق المطلوب'
+            : isMinor
+              ? 'قاصر (< 18 سنة) — مطلوب شهادة الميلاد'
+              : 'بالغ (18+ سنة) — مطلوب صورة البطاقة'}
         </span>
       </div>
 
-      {isMinor ? (
+      {isAgeUnset ? (
+        <div className="p-3 rounded-xl border border-dashed border-slate-200 bg-white text-[11px] text-slate-500 text-center">
+          يرجى إدخال السن أو الرقم القومي لإظهار حقل رفع شهادة الميلاد (للقاصر) أو البطاقة (للبالغ).
+        </div>
+      ) : isMinor ? (
         <CalmFileUploader
           id={`field-${memberPrefix}-birth-cert`}
           label="شهادة الميلاد"

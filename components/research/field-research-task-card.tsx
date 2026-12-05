@@ -1,0 +1,211 @@
+'use client';
+
+import React from 'react';
+import { BeneficiaryCase } from '@/types';
+import { CASE_STATUS_META } from '@/lib/case-status';
+import {
+  MapPin,
+  MessageSquare,
+  History,
+  Calendar,
+  Wallet,
+  Users,
+} from 'lucide-react';
+import {
+  formatNotesCountLabel,
+  getCasePrimaryCategoryTag,
+  getResearcherInitial,
+  parseRevisionItems,
+} from './research-notes-helpers';
+
+export interface FieldResearchTaskCardProps {
+  caseItem: BeneficiaryCase;
+  variant: 'first_visit' | 'revision' | 'overdue';
+  notesCount: number;
+  visitsCount: number;
+  onOpenDetails: (caseId: string) => void;
+  onOpenNotes: (caseId: string) => void;
+  onStartSurvey: (caseId: string) => void;
+}
+
+export function FieldResearchTaskCard({
+  caseItem: c,
+  variant,
+  notesCount,
+  visitsCount,
+  onOpenDetails,
+  onOpenNotes,
+  onStartSurvey,
+}: FieldResearchTaskCardProps) {
+  const estimatedNeed =
+    c.financials?.estimatedAssistanceNeed ||
+    c.financials?.netFinancialGap ||
+    0;
+  const familyCount = c.householdMembers?.length || 1;
+  const researcherName = c.assignedResearcher || 'مش متحدد';
+
+  const statusMeta =
+    variant === 'first_visit'
+      ? CASE_STATUS_META.draft
+      : variant === 'revision'
+        ? CASE_STATUS_META.needs_revision
+        : CASE_STATUS_META.needs_update;
+
+  const primaryCtaLabel =
+    variant === 'revision'
+      ? 'استكمال البحث'
+      : variant === 'overdue'
+        ? 'تحديث الزيارة'
+        : 'ابدأ بحث حالة';
+
+  const revisionInstruction =
+    variant === 'revision'
+      ? c.adminRevisionNote || c.notes?.split('\n\n')[0]
+      : undefined;
+
+  const revisionItems = parseRevisionItems(revisionInstruction);
+  const primaryCategoryTag = getCasePrimaryCategoryTag(c);
+
+  return (
+    <article className="p-5 bg-white rounded-2xl border border-slate-200/80 hover:border-slate-300/90 transition-colors shadow-none flex flex-col justify-between gap-4 h-full">
+      <div className="space-y-3.5">
+        <div className="space-y-1.5">
+          <div className="flex items-start justify-between gap-2.5">
+            <button
+              type="button"
+              onClick={() => onOpenDetails(c.id)}
+              className="font-bold text-base text-slate-900 hover:text-[var(--brand-primary)] transition-colors text-right cursor-pointer leading-snug min-w-0 truncate"
+            >
+              {c.fullName}
+            </button>
+            <span className={`${statusMeta.badgeClassName} whitespace-nowrap shrink-0`}>
+              {statusMeta.label}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <MapPin size={13} className="text-slate-400 shrink-0" />
+              <span className="truncate">
+                {c.governorate} · {c.district}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+              {primaryCategoryTag && (
+                <span className="inline-flex items-center text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100/90 text-slate-700 border border-slate-200/70 whitespace-nowrap">
+                  {primaryCategoryTag}
+                </span>
+              )}
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200/80 text-[11px] font-medium tabular-nums shrink-0">
+                {c.code}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="px-3.5 py-2.5 rounded-xl bg-slate-50/80 border border-slate-200/70 flex items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2 min-w-0">
+            <Wallet size={14} className="text-slate-400 shrink-0" />
+            <span className="text-slate-500">الاحتياج التقديري:</span>
+            <strong className="text-sm font-bold text-slate-900 tabular-nums">
+              {estimatedNeed.toLocaleString('en-US')} ج.م
+            </strong>
+          </div>
+
+          <span className="inline-flex items-center gap-1 text-slate-500 tabular-nums shrink-0">
+            <Users size={13} className="text-slate-400 shrink-0" />
+            <span>
+              {familyCount} {familyCount === 1 ? 'فرد' : 'أفراد'}
+            </span>
+          </span>
+        </div>
+
+        {revisionItems.length > 0 && (
+          <div className="bg-amber-50/60 border border-amber-200/60 rounded-xl p-3 text-xs space-y-2">
+            <strong className="block text-xs font-bold text-amber-900">
+              ملاحظات الإدارة لاستكمال الملف:
+            </strong>
+            <ul className="space-y-1.5 text-amber-900/90 leading-relaxed">
+              {revisionItems.map((item, idx) => (
+                <li key={idx} className="flex items-start gap-1.5">
+                  <span className="text-amber-700 font-bold select-none shrink-0">•</span>
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-500 pt-0.5">
+          <button
+            type="button"
+            onClick={() => onOpenNotes(c.id)}
+            title="فتح ملاحظات الحالة"
+            className="inline-flex items-center gap-1.5 hover:text-[var(--brand-primary)] transition-colors cursor-pointer tabular-nums"
+          >
+            <MessageSquare size={13} className="text-slate-400 shrink-0" />
+            <span>{formatNotesCountLabel(notesCount)}</span>
+          </button>
+
+          <span className="text-slate-300" aria-hidden="true">·</span>
+
+          <span className="inline-flex items-center gap-1.5 tabular-nums">
+            <History size={13} className="text-slate-400 shrink-0" />
+            <span>
+              {visitsCount === 0
+                ? '0 زيارات سابقة'
+                : visitsCount === 1
+                  ? 'زيارة سابقة واحدة'
+                  : `${visitsCount} زيارات سابقة`}
+            </span>
+          </span>
+
+          <span className="text-slate-300" aria-hidden="true">·</span>
+
+          <span className="inline-flex items-center gap-1.5 tabular-nums">
+            <Calendar size={13} className="text-slate-400 shrink-0" />
+            {variant === 'overdue' && c.lastVisitDate ? (
+              <span>آخر نزول: {c.lastVisitDate}</span>
+            ) : (
+              <span>تسجيل: {c.registrationDate}</span>
+            )}
+          </span>
+        </div>
+      </div>
+
+      <div className="pt-3.5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2 min-w-0">
+          <span
+            className="w-6 h-6 rounded-full bg-slate-100 border border-slate-200/80 text-slate-700 font-bold text-[11px] flex items-center justify-center shrink-0 select-none"
+            aria-hidden="true"
+          >
+            {getResearcherInitial(researcherName)}
+          </span>
+          <div className="min-w-0 text-xs">
+            <span className="text-slate-400 ml-1">الباحث:</span>
+            <strong className="text-slate-700 font-semibold truncate">{researcherName}</strong>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+          <button
+            type="button"
+            onClick={() => onOpenDetails(c.id)}
+            className="px-3.5 h-9 bg-slate-100 hover:bg-slate-200/80 text-slate-700 font-semibold rounded-xl transition-colors text-xs whitespace-nowrap cursor-pointer"
+          >
+            عرض الملف
+          </button>
+          <button
+            type="button"
+            onClick={() => onStartSurvey(c.id)}
+            className="px-3.5 h-9 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white font-semibold rounded-xl transition-colors inline-flex items-center gap-1.5 text-xs whitespace-nowrap cursor-pointer"
+          >
+            <MapPin size={13} className="shrink-0" />
+            <span>{primaryCtaLabel}</span>
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+}

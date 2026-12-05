@@ -32,7 +32,8 @@ export function ChildEntryCard({
 }: ChildEntryCardProps) {
   const [nameError, setNameError] = useState(false);
   const nameInputRef = useRef<HTMLInputElement | null>(null);
-  const isMinor = (child.age || 0) < 18;
+  const hasAge = typeof child.age === 'number';
+  const isMinor = hasAge && (child.age as number) < 18;
   const memberPrefix = `child_${index + 1}`;
 
   const handleSaveClick = () => {
@@ -60,7 +61,11 @@ export function ChildEntryCard({
         </div>
 
         <span className="text-[11px] font-medium text-slate-500 tabular-nums">
-          {isMinor ? 'قاصر — مطلوب شهادة الميلاد' : 'بالغ — مطلوب صورة البطاقة'}
+          {!hasAge
+            ? 'أدخل السن لتحديد المرفق المطلوب'
+            : isMinor
+              ? 'قاصر — مطلوب شهادة الميلاد'
+              : 'بالغ — مطلوب صورة البطاقة'}
         </span>
       </div>
 
@@ -97,6 +102,7 @@ export function ChildEntryCard({
           nationalId={child.nationalId}
           birthDate={child.birthDate}
           age={child.age}
+          gender={child.gender || ''}
           maxAge={100}
           nationalIdPlaceholder="3xxxxxxxxxxxxx"
           nationalIdOptional
@@ -148,7 +154,7 @@ export function ChildEntryCard({
       />
 
       <MemberIdentityDocsBlock
-        age={child.age || 0}
+        age={child.age}
         identityDocs={child.identityDocs}
         onChange={(nextDocs) => onUpdate((prev) => ({ ...prev, identityDocs: nextDocs }))}
         memberPrefix={memberPrefix}

@@ -21,6 +21,7 @@ export function buildSyncedMemberProfiles(
   survey: UnifiedMobileSurveyData
 ): MemberProfile[] {
   const { section2, section3, section4 } = survey;
+  const headAge = typeof section2.age === 'number' ? section2.age : 0;
   const list: MemberProfile[] = [
     {
       id: 'mem-breadwinner',
@@ -29,8 +30,8 @@ export function buildSyncedMemberProfiles(
       fullName: section2.fullName.trim() || 'عائل الأسرة',
       nationalId: section2.nationalId,
       birthDate: section2.birthDate,
-      age: Number(section2.age) || 40,
-      isMinor: Number(section2.age) < 18,
+      age: headAge,
+      isMinor: typeof section2.age === 'number' && section2.age < 18,
       maritalStatus: section2.maritalStatus,
       educationLevel: section2.educationLevel,
       workAbility: section2.workAbility,
@@ -47,6 +48,7 @@ export function buildSyncedMemberProfiles(
   if (section3.hasChildren) {
     section3.children.forEach((c) => {
       const expatEntry = survey.section5.expatMembers.find((e) => e.memberId === c.id);
+      const childAge = typeof c.age === 'number' ? c.age : 0;
       list.push({
         id: c.id,
         role: 'child',
@@ -54,8 +56,8 @@ export function buildSyncedMemberProfiles(
         fullName: c.name.trim() || 'ابن / ابنة',
         nationalId: c.nationalId,
         birthDate: c.birthDate,
-        age: Number(c.age) || 10,
-        isMinor: Number(c.age) < 18,
+        age: childAge,
+        isMinor: typeof c.age === 'number' && c.age < 18,
         educationLevel: c.educationStatus,
         workAbility: c.workStatus,
         isExpat: Boolean(expatEntry),
@@ -73,15 +75,16 @@ export function buildSyncedMemberProfiles(
   if (section4.hasOtherRelatives) {
     section4.relatives.forEach((r) => {
       const expatEntry = survey.section5.expatMembers.find((e) => e.memberId === r.id);
+      const relAge = typeof r.age === 'number' ? r.age : 0;
       list.push({
         id: r.id,
         role: 'other',
-        relation: r.relationToBreadwinner,
+        relation: r.relationToBreadwinner || 'فرد مقيم',
         fullName: r.fullNameQuad.trim() || 'فرد مقيم',
         nationalId: r.nationalId,
         birthDate: r.birthDate,
-        age: Number(r.age) || 35,
-        isMinor: Number(r.age) < 18,
+        age: relAge,
+        isMinor: typeof r.age === 'number' && r.age < 18,
         maritalStatus: r.maritalStatus,
         educationLevel: r.educationLevel,
         workAbility: r.workAbility,

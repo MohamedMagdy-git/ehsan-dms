@@ -9,7 +9,8 @@ import { SURVEY_TERM_LABELS, type SurveyStepNumber } from '@/lib/survey-constant
 import { TOTAL_QUESTIONS, type EditCaseMetaFields, type SubmittedSummaryData, type UnifiedSurveyMode } from '../types';
 import { computeSurveyMedicalAndGap, isSurveySectionCompleted } from '../utils/validation';
 import { computeLiveSurveyCompleteness } from '../utils/live-completeness';
-import { createDefaultMobileSurvey, hydrateMobileSurveyFromCase } from '../utils/report-builder';
+import { createEmptySurveyInitialState } from '../utils/empty-survey';
+import { hydrateMobileSurveyFromCase } from '../utils/report-builder';
 import { computeInitialVisitedSteps, deriveEditMetaFromCase, formatTimeArabic, loadSurveyDraft, removeSurveyDraft, writeSurveyDraft } from '../utils/survey-draft-storage';
 import { useSurveyGps } from './use-survey-gps';
 import { useSurveyWindowEvents } from './use-survey-window-events';
@@ -50,7 +51,7 @@ export function useSurveyPersistence(opts: UseSurveyPersistenceOptions) {
   const [adminRevisionNote, setAdminRevisionNote] = useState<string | null>(null);
   const [isRevisionBannerExpanded, setIsRevisionBannerExpanded] = useState(true);
   const [mobileSurvey, setMobileSurvey] = useState<UnifiedMobileSurveyData>(() =>
-    createDefaultMobileSurvey(currentSessionProfile.name || SURVEY_TERM_LABELS.defaultManagerName)
+    createEmptySurveyInitialState()
   );
   const [editMeta, setEditMeta] = useState<EditCaseMetaFields>(() => deriveEditMetaFromCase(targetCase));
 
@@ -124,7 +125,7 @@ export function useSurveyPersistence(opts: UseSurveyPersistenceOptions) {
       setCurrentStep(initialStep);
       setLastSavedTime(formatTimeArabic(restoredDraft.savedAt));
       toast.info(`تم استرجاع مسودة البحث الميداني تلقائياً (القسم ${initialStep} من ${TOTAL_QUESTIONS})`);
-    } else if (activeCase) {
+    } else if (mode !== 'create' && activeCase) {
       initialSurvey = hydrateMobileSurveyFromCase(activeCase, defaultManager);
       setMobileSurvey(initialSurvey);
       setEditMeta(deriveEditMetaFromCase(activeCase));
@@ -133,7 +134,7 @@ export function useSurveyPersistence(opts: UseSurveyPersistenceOptions) {
         if (activeCase.voiceNoteDuration) setFullAudioDuration(activeCase.voiceNoteDuration);
       }
     } else {
-      initialSurvey = createDefaultMobileSurvey(defaultManager);
+      initialSurvey = createEmptySurveyInitialState();
       setMobileSurvey(initialSurvey);
       setEditMeta(deriveEditMetaFromCase(null));
     }
@@ -158,7 +159,7 @@ export function useSurveyPersistence(opts: UseSurveyPersistenceOptions) {
 
     const rafId = window.requestAnimationFrame(() => { isDraftInitializedRef.current = true; });
     return () => window.cancelAnimationFrame(rafId);
-  }, [isOpen, isEditMode, targetCaseId, setFullAudioDuration, setFullAudioUrl, setIsPlayingAudio, stopVoiceDictation, toast]);
+  }, [isOpen, mode, isEditMode, targetCaseId, setFullAudioDuration, setFullAudioUrl, setIsPlayingAudio, stopVoiceDictation, toast]);
 
   useEffect(() => { saveDraftNow(); }, [saveDraftNow]);
 

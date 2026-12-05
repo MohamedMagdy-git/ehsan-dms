@@ -54,9 +54,16 @@ export function Step6SupportCards({
     [section6.requestedAidKind]
   );
 
+  const hasAidKind =
+    section6.requestedAidKind === 'مادية' || section6.requestedAidKind === 'عينية';
+
   const activeSchedule =
     section6.financialAidFrequency ||
-    (section6.requestedAidKind === 'عينية' ? 'مرة واحدة' : 'بشكل دوري');
+    (section6.requestedAidKind === 'عينية'
+      ? 'مرة واحدة'
+      : section6.requestedAidKind === 'مادية'
+        ? 'بشكل دوري'
+        : undefined);
 
   const setAidKind = (kind: RequestedAidKind) => {
     if (kind === section6.requestedAidKind) return;
@@ -109,7 +116,7 @@ export function Step6SupportCards({
         </span>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      <div id="field-s6-aid-kind" className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         {REQUESTED_AID_KIND_OPTIONS.map((kind) => (
           <SelectableCard
             key={kind}
@@ -128,58 +135,66 @@ export function Step6SupportCards({
         ))}
       </div>
 
-      <Step6AidAmountFields
-        aidKind={section6.requestedAidKind}
-        activeSchedule={activeSchedule}
-        proposedFinancialAmount={section6.proposedFinancialAmount}
-        estimatedInKindValue={section6.estimatedInKindValue}
-        netFinancialGap={netFinancialGap}
-        onChange={(updates) => onChange({ ...section6, ...updates })}
-      />
+      {hasAidKind ? (
+        <>
+          <Step6AidAmountFields
+            aidKind={section6.requestedAidKind}
+            activeSchedule={activeSchedule}
+            proposedFinancialAmount={section6.proposedFinancialAmount}
+            estimatedInKindValue={section6.estimatedInKindValue}
+            netFinancialGap={netFinancialGap}
+            onChange={(updates) => onChange({ ...section6, ...updates })}
+          />
 
-      <div id="field-s6-support-packages" className="space-y-3 pt-2 border-t border-slate-100">
-        <div className="flex items-center justify-between gap-2">
-          <label className="block text-xs font-bold text-slate-700">
-            {section6.requestedAidKind === 'مادية'
-              ? 'حزم الدعم النقدي المقترحة'
-              : 'حزم الدعم العيني المقترحة'}
-          </label>
-          <span className="text-[11px] text-slate-400">اختيار متعدد</span>
-        </div>
+          <div id="field-s6-support-packages" className="space-y-3 pt-2 border-t border-slate-100">
+            <div className="flex items-center justify-between gap-2">
+              <label className="block text-xs font-bold text-slate-700">
+                {section6.requestedAidKind === 'مادية'
+                  ? 'حزم الدعم النقدي المقترحة'
+                  : 'حزم الدعم العيني المقترحة'}
+              </label>
+              <span className="text-[11px] text-slate-400">اختيار متعدد</span>
+            </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          {presetCards.map((opt, idx) => (
-            <SelectableCard
-              key={opt.value}
-              id={`support-package-${section6.requestedAidKind}-${idx}`}
-              title={opt.value}
-              description={opt.description}
-              icon={opt.icon}
-              checked={selectedPackages.includes(opt.value)}
-              onChange={() => toggleSupportPackage(opt.value)}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {presetCards.map((opt, idx) => (
+                <SelectableCard
+                  key={opt.value}
+                  id={`support-package-${section6.requestedAidKind}-${idx}`}
+                  title={opt.value}
+                  description={opt.description}
+                  icon={opt.icon}
+                  checked={selectedPackages.includes(opt.value)}
+                  onChange={() => toggleSupportPackage(opt.value)}
+                />
+              ))}
+
+              {customPackages.map((customLabel, idx) => (
+                <SelectableCard
+                  key={`custom-${customLabel}`}
+                  id={`support-package-custom-${idx}`}
+                  title={customLabel}
+                  description="حزمة دعم مخصصة أضافها الباحث"
+                  icon={<Tag size={18} />}
+                  checked={selectedPackages.includes(customLabel)}
+                  onChange={() => toggleSupportPackage(customLabel)}
+                  onRemove={() => handleRemoveCustomPackage(customLabel)}
+                  removeLabel={`حذف ${customLabel}`}
+                />
+              ))}
+            </div>
+
+            <Step6CustomPackageInput
+              existingValues={[...presetCards.map((c) => c.value), ...customPackages]}
+              onAdd={handleAddCustomPackage}
             />
-          ))}
-
-          {customPackages.map((customLabel, idx) => (
-            <SelectableCard
-              key={`custom-${customLabel}`}
-              id={`support-package-custom-${idx}`}
-              title={customLabel}
-              description="حزمة دعم مخصصة أضافها الباحث"
-              icon={<Tag size={18} />}
-              checked={selectedPackages.includes(customLabel)}
-              onChange={() => toggleSupportPackage(customLabel)}
-              onRemove={() => handleRemoveCustomPackage(customLabel)}
-              removeLabel={`حذف ${customLabel}`}
-            />
-          ))}
+          </div>
+        </>
+      ) : (
+        <div className="p-4 rounded-xl border border-dashed border-slate-200 bg-slate-50/50 text-center text-xs text-slate-500">
+          اختر نوع المساعدة المطلوبة أعلاه (مادية أو عينية) لإظهار حقول القيمة وحزم الدعم المناسبة.
         </div>
-
-        <Step6CustomPackageInput
-          existingValues={[...presetCards.map((c) => c.value), ...customPackages]}
-          onAdd={handleAddCustomPackage}
-        />
-      </div>
+      )}
 
       <div className="space-y-1 pt-1">
         <label className="block text-xs font-bold text-slate-700">

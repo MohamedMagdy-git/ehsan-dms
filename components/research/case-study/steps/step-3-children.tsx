@@ -140,7 +140,7 @@ export function Step3Children({
         />
       </div>
 
-      {section3.hasChildren ? (
+      {section3.hasChildren === true ? (
         <div className="space-y-3">
           {section3.children.map((child, idx) => {
             if (activeEditingId === child.id) {
@@ -200,7 +200,7 @@ export function Step3Children({
             </button>
           )}
         </div>
-      ) : (
+      ) : section3.hasChildren === false ? (
         <div className="p-6 rounded-xl border border-slate-200 bg-slate-50/60 text-center space-y-1">
           <Users size={22} className="text-slate-400 mx-auto" />
           <p className="text-xs font-bold text-slate-700">
@@ -208,6 +208,13 @@ export function Step3Children({
           </p>
           <p className="text-[11px] text-slate-500">
             يمكنك الانتقال مباشرة إلى القسم الرابع (أفراد آخرون مقيمون مع الأسرة)
+          </p>
+        </div>
+      ) : (
+        <div className="p-6 rounded-xl border border-dashed border-slate-200 bg-slate-50/40 text-center space-y-1">
+          <Users size={22} className="text-slate-400 mx-auto" />
+          <p className="text-xs font-semibold text-slate-600">
+            يرجى اختيار (نعم) أو (لا) أعلاه لتحديد موقف الأبناء
           </p>
         </div>
       )}
