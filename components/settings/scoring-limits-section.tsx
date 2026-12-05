@@ -3,7 +3,7 @@
 import React from 'react';
 import { Save, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { AmountInput } from '@/components/common/amount-input';
-import { BeneficiaryCase } from '@/types';
+import { CalmRangeSlider } from '@/components/ui/calm-range-slider';
 
 interface ScoringLimitsSectionProps {
   dataUpdateDays: number;
@@ -12,7 +12,6 @@ interface ScoringLimitsSectionProps {
   setMaxCap: React.Dispatch<React.SetStateAction<number>>;
   minFloor: number;
   setMinFloor: React.Dispatch<React.SetStateAction<number>>;
-  previewOverdueCases: BeneficiaryCase[];
   savedSuccess: boolean;
 }
 
@@ -23,10 +22,11 @@ export function ScoringLimitsSection({
   setMaxCap,
   minFloor,
   setMinFloor,
-  previewOverdueCases,
   savedSuccess,
 }: ScoringLimitsSectionProps) {
   const overdueMonths = Math.max(1, Math.round(dataUpdateDays / 30));
+  const monthLabel = overdueMonths >= 3 && overdueMonths <= 10 ? 'أشهر' : 'شهر';
+  const hasInvalidLimits = minFloor > maxCap;
 
   return (
     <div className="p-5 sm:p-6 bg-white rounded-xl border border-slate-200/80 space-y-5">
@@ -35,25 +35,25 @@ export function ScoringLimitsSection({
           حدود الصرف ومتابعة الزيارات
         </h3>
         <p className="text-xs text-slate-500 mt-1">
-          تحديد أقصى وأقل مبلغ للدعم الشهري، والمدة المسموحة قبل طلب زيارة ميدانية جديدة.
+          تحديد أعلى وأقل مبلغ للدعم الشهري، وأقصى مدة قبل تجديد البحث الميداني.
         </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         {/* Periodic Data Update Interval (in Days) */}
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
             <label
               htmlFor="data-update-days-input"
               className="text-xs font-bold text-slate-800 block"
             >
-              مدة تحديث البيانات الدورية (بالأيام)
+              مهلة تحديث البيانات الدورية
             </label>
-            <span className="text-[11px] font-semibold text-[var(--brand-primary)] tabular-nums">
-              {dataUpdateDays} يوم ({overdueMonths}{' '}
-              {overdueMonths >= 3 && overdueMonths <= 10 ? 'أشهر' : 'شهر'})
+            <span className="text-[11px] font-semibold text-[var(--brand-primary)] tabular-nums shrink-0">
+              {dataUpdateDays} يوم · {overdueMonths} {monthLabel}
             </span>
           </div>
+
           <div className="flex items-center bg-white border border-slate-200 rounded-lg focus-within:border-[var(--brand-primary)] focus-within:ring-1 focus-within:ring-teal-700/20 transition-colors">
             <input
               id="data-update-days-input"
@@ -64,33 +64,34 @@ export function ScoringLimitsSection({
               value={dataUpdateDays}
               onChange={(e) => {
                 const val = Number(e.target.value);
-                if (!isNaN(val)) {
+                if (!Number.isNaN(val)) {
                   setDataUpdateDays(Math.max(30, Math.min(360, val)));
                 }
               }}
               className="w-full py-2 px-3 bg-transparent tabular-nums text-xs font-semibold text-slate-900 focus:outline-hidden text-right"
             />
             <span className="text-[11px] font-medium text-slate-500 pl-3 pr-1 shrink-0 select-none">
-              يوم ({overdueMonths} أشهر)
+              يوم
             </span>
           </div>
-          <input
-            type="range"
+
+          <CalmRangeSlider
+            value={dataUpdateDays}
             min={90}
             max={360}
             step={30}
-            value={dataUpdateDays}
-            aria-label="مدة تحديث البيانات الدورية (بالأيام)"
-            onChange={(e) => setDataUpdateDays(Number(e.target.value))}
-            className="w-full accent-[var(--brand-primary)] cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-teal-700 rounded"
+            ariaLabel="مهلة تحديث البيانات الدورية بالأيام"
+            formatValue={(val) => `${val} يوم`}
+            onChange={setDataUpdateDays}
           />
-          <p className="text-xs text-slate-500 leading-relaxed pt-0.5">
-            بعد مرور {dataUpdateDays} يوماً ({overdueMonths} أشهر) على آخر بحث ميداني، تتحول الحالة تلقائياً إلى «تحديث البيانات» لحين مراجعتها ميدانياً.
+
+          <p className="text-xs text-slate-500 leading-relaxed">
+            بعد مرور {dataUpdateDays} يوماً ({overdueMonths} {monthLabel}) بدون بحث ميداني جديد، بتتحول الحالة تلقائياً لقائمة تحديث البيانات لحين مراجعتها.
           </p>
         </div>
 
         {/* Max Assistance Cap */}
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <label
             htmlFor="max-cap-input"
             className="text-xs font-bold text-slate-800 block"
@@ -110,12 +111,12 @@ export function ScoringLimitsSection({
             inputClassName="font-semibold"
           />
           <p className="text-xs text-slate-500 leading-relaxed pt-0.5">
-            أكبر مبلغ يتصرف للأسرة في الشهر من الصندوق العام (من غير التبرعات المخصصة بالاسم).
+            أعلى مبلغ ممكن يتصرف للأسرة في الشهر من الصندوق العام (من غير التبرعات المخصصة بالاسم).
           </p>
         </div>
 
         {/* Min Assistance Floor */}
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <label
             htmlFor="min-floor-input"
             className="text-xs font-bold text-slate-800 block"
@@ -135,44 +136,19 @@ export function ScoringLimitsSection({
             inputClassName="font-semibold"
           />
           <p className="text-xs text-slate-500 leading-relaxed pt-0.5">
-            أقل مبلغ يتصرف للأسرة عشان الدعم يفضل مؤثر وله قيمة حقيقية.
+            أقل مبلغ للدعم الشهري عشان المساعدة تفضل مؤثرة وليها قيمة حقيقية للأسرة.
           </p>
         </div>
       </div>
 
-      {/* Calm Dynamic Impact Notice */}
-      <div className="p-3.5 rounded-xl bg-slate-50/60 border border-slate-200/80 flex items-start gap-2.5">
-        {previewOverdueCases.length > 0 ? (
-          <AlertTriangle size={16} className="text-rose-600 shrink-0 mt-0.5" />
-        ) : (
-          <CheckCircle2 size={16} className="text-[var(--brand-primary)] shrink-0 mt-0.5" />
-        )}
-
-        <div className="space-y-1">
-          <div
-            className={`text-xs font-semibold ${
-              previewOverdueCases.length > 0 ? 'text-rose-600' : 'text-slate-800'
-            }`}
-          >
-            {previewOverdueCases.length > 0
-              ? `تنبيه المتابعة: سيتم إيقاف الصرف من الصندوق العام مؤقتاً لـ ${previewOverdueCases.length} أسر لتجاوزها مهلة الـ ${dataUpdateDays} يوم (${overdueMonths} أشهر)`
-              : `كافة الأسر النشطة بياناتها محدثة خلال مهلة الـ ${dataUpdateDays} يوم (${overdueMonths} أشهر)`}
-          </div>
-          <p className="text-xs text-slate-500 leading-relaxed">
-            {previewOverdueCases.length > 0 ? (
-              <>
-                الحالات المتأثرة:{' '}
-                <span className="tabular-nums font-medium text-slate-700">
-                  {previewOverdueCases.map((c) => c.code).join('، ')}
-                </span>{' '}
-                — هتستمر التبرعات المخصصة بالاسم لحد تحديث الزيارة الميدانية.
-              </>
-            ) : (
-              `تُطبّق حدود الصرف (${minFloor.toLocaleString('en-US')} – ${maxCap.toLocaleString('en-US')} ج.م) على الصندوق العام فقط دون التأثير على التبرعات المقيدة.`
-            )}
-          </p>
+      {hasInvalidLimits && (
+        <div className="p-3 rounded-xl bg-amber-50/80 border border-amber-200/80 flex items-center gap-2 text-xs text-amber-800">
+          <AlertTriangle size={15} className="text-amber-700 shrink-0" />
+          <span>
+            تنبيه: الحد الأدنى للدعم مينفعش يكون أكبر من حد الصرف الأقصى؛ ياريت تظبط الرقمين قبل الحفظ.
+          </span>
         </div>
-      </div>
+      )}
 
       {/* Save Footer */}
       <div className="pt-2 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3">

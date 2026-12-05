@@ -215,9 +215,9 @@ export function calculateSuggestedPriority(
 export const DEFAULT_SCORING_CONFIG: ScoringRulesConfig = {
   financialGapWeight: 35,
   medicalUrgencyWeight: 25,
-  orphanDependentsWeight: 20,
-  housingConditionWeight: 10,
-  workCapacityWeight: 10,
+  orphanDependentsWeight: 25,
+  housingConditionWeight: 15,
+  workCapacityWeight: 0,
   overdueVisitMonths: 6,
   dataUpdateIntervalDays: 180,
   maxAssistanceCap: 4500,
