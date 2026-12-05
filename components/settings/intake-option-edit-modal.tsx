@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import type { IntakeOptionActionResult } from '@/context/slices/use-intake-options-actions';
 
@@ -26,16 +26,17 @@ export function IntakeOptionEditModal({
   onClose,
   onSave,
 }: IntakeOptionEditModalProps) {
-  const [label, setLabel] = useState('');
-  const [description, setDescription] = useState('');
+  const [prevTarget, setPrevTarget] = useState(target);
+  const [label, setLabel] = useState(target?.label ?? '');
+  const [description, setDescription] = useState(target?.description ?? '');
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    if (!target) return;
-    setLabel(target.label);
-    setDescription(target.description || '');
+  if (prevTarget !== target) {
+    setPrevTarget(target);
+    setLabel(target?.label ?? '');
+    setDescription(target?.description ?? '');
     setError('');
-  }, [target]);
+  }
 
   if (!target) return null;
 

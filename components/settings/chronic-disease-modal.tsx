@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import { ChronicDiseaseConfig } from '@/types';
 import { AmountInput } from '@/components/common/amount-input';
@@ -18,16 +18,17 @@ export function ChronicDiseaseModal({
   onClose,
   onSave,
 }: ChronicDiseaseModalProps) {
-  const [name, setName] = useState('');
-  const [cost, setCost] = useState<number>(400);
+  const [prevDisease, setPrevDisease] = useState(editingDisease);
+  const [name, setName] = useState(editingDisease?.name ?? '');
+  const [cost, setCost] = useState<number>(editingDisease?.defaultMonthlyCost ?? 400);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    if (!isOpen) return;
+  if (prevDisease !== editingDisease) {
+    setPrevDisease(editingDisease);
     setName(editingDisease?.name ?? '');
     setCost(editingDisease?.defaultMonthlyCost ?? 400);
     setError('');
-  }, [isOpen, editingDisease]);
+  }
 
   if (!isOpen) return null;
 

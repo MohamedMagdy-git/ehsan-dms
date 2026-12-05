@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import { ShariaDonationCategory } from '@/types';
 
@@ -17,16 +17,17 @@ export function ShariaCategoryModal({
   onClose,
   onSave,
 }: ShariaCategoryModalProps) {
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
+  const [prevCategory, setPrevCategory] = useState(editingCategory);
+  const [name, setName] = useState(editingCategory?.name ?? '');
+  const [description, setDescription] = useState(editingCategory?.description ?? '');
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    if (!isOpen) return;
+  if (prevCategory !== editingCategory) {
+    setPrevCategory(editingCategory);
     setName(editingCategory?.name ?? '');
     setDescription(editingCategory?.description ?? '');
     setError('');
-  }, [isOpen, editingCategory]);
+  }
 
   if (!isOpen) return null;
 

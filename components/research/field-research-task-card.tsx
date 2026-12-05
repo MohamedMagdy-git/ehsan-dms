@@ -3,20 +3,14 @@
 import React from 'react';
 import { BeneficiaryCase } from '@/types';
 import { CASE_STATUS_META } from '@/lib/case-status';
-import {
-  MapPin,
-  MessageSquare,
-  History,
-  Calendar,
-  Wallet,
-  Users,
-} from 'lucide-react';
+import { MapPin, MessageSquare, History, Calendar, Wallet, Users } from 'lucide-react';
 import {
   formatNotesCountLabel,
   getCasePrimaryCategoryTag,
   getResearcherInitial,
   parseRevisionItems,
 } from './research-notes-helpers';
+import { checkVisitOverdueStatus } from '@/services/scoring-engine';
 
 export interface FieldResearchTaskCardProps {
   caseItem: BeneficiaryCase;
@@ -67,6 +61,16 @@ export function FieldResearchTaskCard({
 
   const revisionItems = parseRevisionItems(revisionInstruction);
   const primaryCategoryTag = getCasePrimaryCategoryTag(c);
+
+  const isOverdueState =
+    variant === 'overdue' ||
+    c.status === 'needs_update' ||
+    Boolean(c.isVisitOverdue);
+  const overdueInfo =
+    isOverdueState && c.lastVisitDate
+      ? checkVisitOverdueStatus(c.lastVisitDate, 180)
+      : null;
+  const daysOverdue = overdueInfo?.daysOverdue || 0;
 
   return (
     <article className="p-5 bg-white rounded-2xl border border-slate-200/80 hover:border-slate-300/90 transition-colors shadow-none flex flex-col justify-between gap-4 h-full">
@@ -182,10 +186,16 @@ export function FieldResearchTaskCard({
 
           <span className="text-slate-300" aria-hidden="true">·</span>
 
-          <span className="inline-flex items-center gap-1.5 tabular-nums">
+          <span className="inline-flex items-center gap-1.5 tabular-nums flex-wrap">
             <Calendar size={13} className="text-slate-400 shrink-0" />
-            {variant === 'overdue' && c.lastVisitDate ? (
-              <span>آخر نزول: {c.lastVisitDate}</span>
+            {isOverdueState && c.lastVisitDate ? (
+              <>
+                <span>آخر نزول: {c.lastVisitDate}</span>
+                <span className="text-slate-300" aria-hidden="true">•</span>
+                <span className="text-amber-700 font-medium text-[11px] bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200/60">
+                  تجاوزت المدة ({daysOverdue} يوم تأخير)
+                </span>
+              </>
             ) : (
               <span>تسجيل: {c.registrationDate}</span>
             )}
