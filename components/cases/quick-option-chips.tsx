@@ -16,9 +16,9 @@ interface QuickOptionChipsProps {
   options: QuickChipOption[];
   selectedValues: string[];
   onToggle: (optionLabel: string) => void;
-  addButtonLabel: string;
-  inputPlaceholder: string;
-  onQuickAdd: (newLabel: string) => IntakeOptionActionResult<{ label: string }>;
+  addButtonLabel?: string;
+  inputPlaceholder?: string;
+  onQuickAdd?: (newLabel: string) => IntakeOptionActionResult<{ label: string }>;
 }
 
 export function QuickOptionChips({
@@ -44,6 +44,7 @@ export function QuickOptionChips({
   }, [isAdding]);
 
   const handleConfirmAdd = () => {
+    if (!onQuickAdd) return;
     const res = onQuickAdd(draftValue);
     if (!res.ok) {
       setInlineError(res.error || 'تعذر إضافة هذا الخيار.');
@@ -92,7 +93,7 @@ export function QuickOptionChips({
           );
         })}
 
-        {!isAdding && (
+        {onQuickAdd && !isAdding && (
           <button
             type="button"
             onClick={() => {
@@ -102,12 +103,12 @@ export function QuickOptionChips({
             className="inline-flex items-center gap-1 min-h-[36px] px-3 py-1.5 rounded-xl border border-dashed border-slate-300 bg-white text-slate-600 hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] text-xs font-medium transition-colors cursor-pointer"
           >
             <Plus size={13} className="shrink-0" />
-            <span>{addButtonLabel.replace(/^\+\s*/, '')}</span>
+            <span>{(addButtonLabel || 'إضافة خيار').replace(/^\+\s*/, '')}</span>
           </button>
         )}
       </div>
 
-      {isAdding && (
+      {onQuickAdd && isAdding && (
         <div className="p-2.5 bg-slate-50/80 border border-slate-200 rounded-xl space-y-1.5 animate-in fade-in duration-150">
           <div className="flex items-center gap-1.5">
             <input

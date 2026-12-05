@@ -32,18 +32,6 @@ export function appendSections5To6Questions(
       : 'لم يُسجّل موقع GPS',
   });
 
-  const housingDocsNames = (ms.section5.housingDocuments || [])
-    .map((d) => d.name)
-    .filter(Boolean);
-  const housingDetailParts = [
-    ms.section5.housingUtilities?.length
-      ? `المرافق والتجهيزات: ${ms.section5.housingUtilities.join(' · ')}`
-      : '',
-    housingDocsNames.length > 0
-      ? `مستندات السكن المرفقة: ${housingDocsNames.join(' · ')}`
-      : '',
-  ].filter(Boolean);
-
   pushQuestion({
     key: 's5_housing_type',
     fieldId: 'field-s5-housing-type',
@@ -52,8 +40,6 @@ export function appendSections5To6Questions(
     missingLabel: 'تحديد نوع السكن',
     hasValue: ms.section5.housingType.trim().length > 0,
     answerText: ms.section5.housingType,
-    answerDetail:
-      housingDetailParts.length > 0 ? housingDetailParts.join(' | ') : undefined,
   });
 
   const isRent =
@@ -81,34 +67,32 @@ export function appendSections5To6Questions(
     answerText: ms.section5.housingDescription.trim(),
   });
 
-  const incomeCardsText = (ms.section5.incomeSourceItems || [])
-    .filter((i) => i.monthlyAmount > 0)
-    .map((i) => `${i.kind === 'مصدر دخل آخر' && i.customLabel ? i.customLabel : i.kind}: ${i.monthlyAmount.toLocaleString('en-US')} ج.م`)
-    .join(' · ');
+  const basicIncAmt = Number(ms.section5.basicMonthlyIncome) || 0;
+  const extraIncAmt = Number(ms.section5.additionalMonthlyIncome) || 0;
+  const basicIncDesc = ms.section5.basicIncomeDescription?.trim() || '';
+  const extraIncDesc = ms.section5.additionalIncomeDescription?.trim() || '';
+  const combinedIncDesc =
+    [
+      basicIncDesc ? `الدخل الأساسي: ${basicIncDesc}` : '',
+      extraIncDesc ? `مصادر أخرى: ${extraIncDesc}` : '',
+    ]
+      .filter(Boolean)
+      .join(' | ') || ms.section5.incomeSourcesDescription.trim();
 
   pushQuestion({
     key: 's5_income_sources',
     fieldId: 'field-s5-income-sources',
     sectionId: 'section5_housing_financials',
-    question: 'الدخل الشهري الأساسي والإضافي ومصادره',
+    question: 'الدخل الشهري (دخل أساسي ومصادر أخرى)',
     missingLabel: 'توضيح مصادر الدخل الشهري للأسرة',
     hasValue:
-      ms.section5.incomeSourcesDescription.trim().length > 0 ||
-      (ms.section5.incomeSourceItems?.some((i) => i.monthlyAmount > 0) ?? false),
-    answerText: `الدخل الأساسي: ${(
-      Number(ms.section5.basicMonthlyIncome) || 0
-    ).toLocaleString('en-US')} ج.م · الدخل الإضافي: ${(
-      Number(ms.section5.additionalMonthlyIncome) || 0
-    ).toLocaleString('en-US')} ج.م`,
-    answerDetail:
-      [
-        incomeCardsText ? `تفصيل المصادر: ${incomeCardsText}` : '',
-        ms.section5.incomeSourcesDescription.trim()
-          ? `مصادر الدخل: ${ms.section5.incomeSourcesDescription.trim()}`
-          : '',
-      ]
-        .filter(Boolean)
-        .join(' | ') || undefined,
+      basicIncAmt > 0 ||
+      extraIncAmt > 0 ||
+      basicIncDesc.length > 0 ||
+      extraIncDesc.length > 0 ||
+      ms.section5.incomeSourcesDescription.trim().length > 0,
+    answerText: `دخل أساسي: ${basicIncAmt.toLocaleString('en-US')} ج.م · مصادر أخرى: ${extraIncAmt.toLocaleString('en-US')} ج.م`,
+    answerDetail: combinedIncDesc || undefined,
   });
 
   const firstEmptyExpat = ms.section5.expatMembers.find((ex) => ex.expatSituationDescription.trim().length === 0);

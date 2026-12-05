@@ -92,7 +92,10 @@ export function syncCaseFromMobileSurvey(
     housingDescription: section5.housingDescription.trim(),
     baseMonthlyIncome: basicIncome,
     additionalMonthlyIncome: additionalIncome,
-    incomeSourcesDescription: section5.incomeSourcesDescription.trim(),
+    incomeSourcesDescription:
+      [section5.basicIncomeDescription?.trim(), section5.additionalIncomeDescription?.trim()]
+        .filter(Boolean)
+        .join(' + ') || section5.incomeSourcesDescription.trim(),
     hasExpatMember: section5.hasExpatMember ?? undefined,
     monthlyDebtsAndInstallments: debtsAmount,
     debtsDescription: section5.debtsDescription.trim(),
@@ -204,8 +207,6 @@ export function syncCaseFromMobileSurvey(
       nationalIdsAdults: attachments.nationalIdsAdults,
       birthCertificatesMinors: attachments.birthCertificatesMinors,
       insurancePrintOut: baseCase.documentsChecklist?.insurancePrintOut ?? true,
-      utilityReceipt: baseCase.documentsChecklist?.utilityReceipt ?? true,
-      leaseContractOrRentReceipt: !isRent || rentAmount > 0,
       recentMedicalProof: attachments.recentMedicalProof,
       deathOrDivorceCertificates: attachments.deathOrDivorceCertificates,
     },

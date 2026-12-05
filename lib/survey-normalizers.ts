@@ -3,13 +3,10 @@ import { SURVEY_TERM_LABELS } from './survey-constants';
 import {
   cleanSurveyStr,
   normalizeAidKind,
-  normalizeAssets,
   normalizeBreadwinnerEducation,
   normalizeChildEducation,
   normalizeChildWorkStatus,
   normalizeHealthCoverage,
-  normalizeHousingType,
-  normalizeHousingUtilities,
   normalizeMaritalStatus,
   normalizeNeedReasons,
   normalizePayoutSchedule,
@@ -19,6 +16,7 @@ import {
   normalizeSupportPackages,
   normalizeWorkAbility,
 } from './survey-field-normalizers';
+import { normalizeSurveySection5 } from './survey-section5-normalizer';
 
 export * from './survey-field-normalizers';
 
@@ -49,14 +47,6 @@ export function normalizeMobileSurvey(
   const rawAid = cleanSurveyStr(clone.section6?.requestedAidKind);
   const aidKind =
     preserveEmpty && !rawAid ? '' : normalizeAidKind(clone.section6?.requestedAidKind);
-
-  const normalizeOptionalAssets = () => {
-    const rawAssets = clone.section5?.ownedAssets;
-    if (preserveEmpty && (!Array.isArray(rawAssets) || rawAssets.length === 0)) {
-      return [];
-    }
-    return normalizeAssets(rawAssets);
-  };
 
   const normalizeOptionalReasons = () => {
     const rawReasons = clone.section1?.needReasons;
@@ -165,42 +155,7 @@ export function normalizeMobileSurvey(
         },
       })),
     },
-    section5: {
-      ...clone.section5,
-      housingType:
-        preserveEmpty && !cleanSurveyStr(clone.section5?.housingType)
-          ? ''
-          : normalizeHousingType(clone.section5?.housingType),
-      housingUtilities: normalizeHousingUtilities(clone.section5?.housingUtilities),
-      hasExpatMember: resolveOptionalBoolean(clone.section5?.hasExpatMember, preserveEmpty),
-      incomeSourceItems: Array.isArray(clone.section5?.incomeSourceItems)
-        ? clone.section5.incomeSourceItems.map((item) => ({
-            kind: item.kind,
-            customLabel: item.customLabel ? cleanSurveyStr(item.customLabel) : undefined,
-            monthlyAmount: Math.max(0, Number(item.monthlyAmount) || 0),
-          }))
-        : undefined,
-      expenseItems: Array.isArray(clone.section5?.expenseItems)
-        ? clone.section5.expenseItems.map((item) => ({
-            kind: item.kind,
-            monthlyAmount: Math.max(0, Number(item.monthlyAmount) || 0),
-          }))
-        : undefined,
-      ownedAssets: normalizeOptionalAssets(),
-      housingDocuments: Array.isArray(clone.section5?.housingDocuments)
-        ? clone.section5.housingDocuments
-            .filter((doc) => doc && typeof doc.name === 'string' && doc.name.trim())
-            .map((doc, idx) => ({
-              id: doc.id || `hd-${idx + 1}`,
-              name: cleanSurveyStr(doc.name),
-              size: typeof doc.size === 'number' ? doc.size : undefined,
-              type: doc.type ? cleanSurveyStr(doc.type) : undefined,
-              url: doc.url ? cleanSurveyStr(doc.url) : undefined,
-              progress: 100,
-              status: 'completed' as const,
-            }))
-        : undefined,
-    },
+    section5: normalizeSurveySection5(clone.section5, preserveEmpty),
     section6: {
       ...clone.section6,
       requestedAidKind: aidKind,

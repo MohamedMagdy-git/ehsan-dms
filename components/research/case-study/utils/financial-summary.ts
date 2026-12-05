@@ -27,12 +27,9 @@ export function computeSurveyFinancialSummary(
         )
       : 0);
 
-  const incomeItems = survey.section5.incomeSourceItems;
   const totalIncome =
-    Array.isArray(incomeItems) && incomeItems.length > 0
-      ? incomeItems.reduce((sum, item) => sum + Math.max(0, Number(item.monthlyAmount) || 0), 0)
-      : Math.max(0, Number(survey.section5.basicMonthlyIncome) || 0) +
-        Math.max(0, Number(survey.section5.additionalMonthlyIncome) || 0);
+    Math.max(0, Number(survey.section5.basicMonthlyIncome) || 0) +
+    Math.max(0, Number(survey.section5.additionalMonthlyIncome) || 0);
 
   const isRentHousing =
     survey.section5.housingType === 'إيجار قديم' ||

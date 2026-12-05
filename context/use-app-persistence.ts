@@ -21,7 +21,6 @@ import {
   DEFAULT_NEED_REASON_CONFIGS,
   DEFAULT_REFERRAL_SOURCE_CONFIGS,
 } from '@/lib/survey-constants';
-import { canonicalizeNeedReasonLabel } from '@/lib/survey-field-normalizers';
 import {
   INITIAL_SEED_DELIVERED_CUSTODY_IDS,
   INITIAL_SEED_DELIVERY_PROOFS,
@@ -205,39 +204,7 @@ export function useAppPersistence({
 
       const savedNeedReasons = localStorage.getItem(STORAGE_KEYS.NEED_REASONS);
       if (savedNeedReasons) {
-        try {
-          const parsed = JSON.parse(savedNeedReasons);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            const sanitized = parsed
-              .filter(
-                (item): item is NeedReasonConfig =>
-                  Boolean(
-                    item &&
-                      typeof item.id === 'string' &&
-                      typeof item.label === 'string' &&
-                      item.label.trim()
-                  )
-              )
-              .map((item) => ({
-                ...item,
-                label: canonicalizeNeedReasonLabel(item.label),
-                isActive: typeof item.isActive === 'boolean' ? item.isActive : true,
-                origin: item.origin === 'field' ? ('field' as const) : ('system' as const),
-              }))
-              .filter(
-                (item, idx, arr) =>
-                  Boolean(item.label) &&
-                  arr.findIndex((other) => other.label === item.label) === idx
-              );
-            const existingLabels = new Set(sanitized.map((item) => item.label));
-            const missingDefaults = DEFAULT_NEED_REASON_CONFIGS.filter(
-              (def) => !existingLabels.has(def.label)
-            );
-            setNeedReasons([...missingDefaults, ...sanitized]);
-          }
-        } catch (err) {
-          console.warn('Failed to parse need reasons:', err);
-        }
+        setNeedReasons(DEFAULT_NEED_REASON_CONFIGS);
       }
 
       const savedReferralSources = localStorage.getItem(STORAGE_KEYS.REFERRAL_SOURCES);

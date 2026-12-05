@@ -179,7 +179,10 @@ export function buildCaseUpdatesFromEditSurvey(params: {
       housingDescription: section5.housingDescription.trim(),
       baseMonthlyIncome: basicIncome,
       additionalMonthlyIncome: additionalIncome,
-      incomeSourcesDescription: section5.incomeSourcesDescription.trim(),
+      incomeSourcesDescription:
+        [section5.basicIncomeDescription?.trim(), section5.additionalIncomeDescription?.trim()]
+          .filter(Boolean)
+          .join(' + ') || section5.incomeSourcesDescription.trim(),
       hasExpatMember: Boolean(section5.hasExpatMember),
       monthlyDebtsAndInstallments: debtsAmount,
       debtsDescription: section5.debtsDescription.trim(),
@@ -216,8 +219,6 @@ export function buildCaseUpdatesFromEditSurvey(params: {
       nationalIdsAdults: attachments.nationalIdsAdults,
       birthCertificatesMinors: attachments.birthCertificatesMinors,
       insurancePrintOut: true,
-      utilityReceipt: true,
-      leaseContractOrRentReceipt: !isRent || rentAmount > 0,
       recentMedicalProof: attachments.recentMedicalProof,
       deathOrDivorceCertificates: attachments.deathOrDivorceCertificates,
     },

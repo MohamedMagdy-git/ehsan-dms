@@ -53,7 +53,6 @@ export const MOCK_CASES_CORE_A: BeneficiaryCase[] = [
     attachments: [
       { id: 'att-1', title: 'تقرير مستشفى قصر العيني - الفشل الكلوي', category: 'medical_report', fileName: 'medical_report_kasralainy.pdf', fileSize: '1.8 MB', uploadDate: '2026-08-15' },
       { id: 'att-2', title: 'شهادات وفاة الأب وشهادات ميلاد الأيتام', category: 'national_id', fileName: 'orphan_certificates.pdf', fileSize: '2.4 MB', uploadDate: '2026-08-15' },
-      { id: 'att-3', title: 'عقد إيجار المنزل وإيصالات المرافق', category: 'housing_contract', fileName: 'rent_contract_bulaq.pdf', fileSize: '980 KB', uploadDate: '2026-08-15' },
     ],
   },
   {

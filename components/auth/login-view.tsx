@@ -1,0 +1,230 @@
+'use client';
+
+import React, { useState } from 'react';
+import { AlertCircle, Eye, EyeOff, HandHeart, Info, Loader2, Lock, User, X } from 'lucide-react';
+import { useAuth } from '@/context/auth-context';
+import { useToast } from '@/context/toast-context';
+import { LoginBrandPanel } from './login-brand-panel';
+
+export function LoginView() {
+  const { loginWithCredentials, rememberedIdentifier } = useAuth();
+  const { toast } = useToast();
+
+  const [identifier, setIdentifier] = useState(() => rememberedIdentifier || '');
+  const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(true);
+  const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [showForgotNotice, setShowForgotNotice] = useState(false);
+
+  const handleFillDemoAccount = () => {
+    setIdentifier('ahmed.elgazzar@ehsan.eg');
+    setPassword('ehsan2026');
+    setErrorMessage(null);
+  };
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (isSubmitting) return;
+
+    setErrorMessage(null);
+    setIsSubmitting(true);
+
+    try {
+      const result = await loginWithCredentials({ identifier, password, rememberMe });
+      if (!result.success) {
+        setErrorMessage(result.error || 'تعذر تسجيل الدخول. يرجى المحاولة مرة أخرى.');
+        return;
+      }
+
+      toast.success('تم تسجيل الدخول بنجاح', {
+        description: 'مرحباً بك في لوحة إدارة منظومة إحسان',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen w-full bg-slate-50/60 grid grid-cols-1 lg:grid-cols-2">
+      {/* Right Side in RTL: Admin Login Form Area */}
+      <main className="flex flex-col justify-between px-5 py-7 sm:px-10 sm:py-10 lg:px-16 bg-slate-50/60">
+        {/* Mobile & Tablet Brand Lockup */}
+        <div className="flex lg:hidden items-center justify-center gap-3 pt-2">
+          <div className="w-11 h-11 rounded-2xl bg-[var(--brand-primary)] text-white flex items-center justify-center shadow-xs shrink-0">
+            <HandHeart size={22} />
+          </div>
+          <div className="text-right">
+            <span className="block text-base font-bold text-slate-900 leading-tight">
+              منظومة إحسان
+            </span>
+            <span className="block text-xs text-slate-500 mt-0.5">كفالة ودعم الأسر</span>
+          </div>
+        </div>
+
+        <div className="hidden lg:block h-4" aria-hidden="true" />
+
+        {/* Centered Form Card */}
+        <div className="w-full max-w-[400px] mx-auto my-auto py-8">
+          <div className="bg-white border border-slate-200/85 rounded-2xl p-6 sm:p-8 shadow-[0_8px_30px_-16px_rgba(15,23,42,0.08)]">
+            <header className="mb-6 text-right">
+              <h1 className="text-2xl font-bold text-slate-900 tracking-tight leading-tight">
+                تسجيل الدخول
+              </h1>
+              <p className="text-sm text-slate-500 mt-1.5 leading-relaxed">
+                أهلاً بك مجدداً في لوحة إدارة المنظومة
+              </p>
+            </header>
+
+            <form onSubmit={handleSubmit} noValidate className="space-y-4">
+              {errorMessage && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-xl border border-rose-200/90 bg-rose-50/90 px-3.5 py-2.5 text-xs font-medium text-rose-700 leading-relaxed"
+                >
+                  <AlertCircle size={15} className="shrink-0 mt-0.5 text-rose-600" />
+                  <span>{errorMessage}</span>
+                </div>
+              )}
+
+              {showForgotNotice && (
+                <div
+                  role="status"
+                  className="flex items-start justify-between gap-2.5 rounded-xl border border-slate-200 bg-slate-50/90 px-3.5 py-3 text-xs text-slate-700 leading-relaxed"
+                >
+                  <div className="flex items-start gap-2">
+                    <Info size={15} className="shrink-0 mt-0.5 text-[#005756]" />
+                    <span>
+                      لإعادة تعيين كلمة السر، يرجى التواصل مع مسؤول النظام أو الدعم الفني
+                      الداخلي لتحديث صلاحية الوصول.
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowForgotNotice(false)}
+                    className="p-1 text-slate-400 hover:text-slate-700 rounded-md transition-colors cursor-pointer shrink-0"
+                    aria-label="إغلاق التنبيه"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              )}
+
+              {/* Identifier Field */}
+              <div className="space-y-1.5">
+                <label htmlFor="admin-login-identifier" className="block text-xs font-semibold text-slate-700">
+                  البريد الإلكتروني أو اسم المستخدم
+                </label>
+                <div className="relative">
+                  <User size={17} aria-hidden="true" className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                  <input
+                    id="admin-login-identifier"
+                    name="identifier"
+                    type="text"
+                    autoComplete="username"
+                    dir="auto"
+                    value={identifier}
+                    onChange={(e) => {
+                      setIdentifier(e.target.value);
+                      if (errorMessage) setErrorMessage(null);
+                    }}
+                    placeholder="ahmed.elgazzar@ehsan.eg"
+                    className="w-full h-11 pr-10 pl-3.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/20 focus-visible:border-[#005756] transition-colors"
+                  />
+                </div>
+              </div>
+
+              {/* Password Field */}
+              <div className="space-y-1.5">
+                <label htmlFor="admin-login-password" className="block text-xs font-semibold text-slate-700">
+                  كلمة المرور
+                </label>
+                <div className="relative">
+                  <Lock size={17} aria-hidden="true" className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                  <input
+                    id="admin-login-password"
+                    name="password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (errorMessage) setErrorMessage(null);
+                    }}
+                    placeholder="أدخل كلمة المرور"
+                    className="w-full h-11 pr-10 pl-11 bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/20 focus-visible:border-[#005756] transition-colors"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+                    className="absolute left-1.5 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100/80 transition-colors cursor-pointer"
+                  >
+                    {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                  </button>
+                </div>
+              </div>
+
+              {/* Remember Me & Forgot Password Row */}
+              <div className="flex items-center justify-between gap-2 pt-0.5">
+                <label className="inline-flex items-center gap-2 cursor-pointer select-none min-h-[36px]">
+                  <input
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    className="w-4 h-4 rounded border-slate-300 text-[#005756] accent-[#005756] focus:ring-2 focus:ring-[#005756]/25 cursor-pointer"
+                  />
+                  <span className="text-xs font-medium text-slate-600">تذكر بياناتي</span>
+                </label>
+
+                <button
+                  type="button"
+                  onClick={() => setShowForgotNotice(true)}
+                  className="text-xs font-medium text-slate-500 hover:text-[#005756] transition-colors cursor-pointer py-1"
+                >
+                  نسيت كلمة السر؟
+                </button>
+              </div>
+
+              {/* Submit Action */}
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full h-11 mt-1 inline-flex items-center justify-center gap-2 rounded-xl bg-[#005756] hover:bg-[#004746] active:scale-[0.99] disabled:opacity-75 disabled:cursor-not-allowed text-white text-sm font-semibold shadow-xs shadow-teal-950/15 transition-all cursor-pointer"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 size={17} className="animate-spin" />
+                    <span>جاري تسجيل الدخول...</span>
+                  </>
+                ) : (
+                  <span>تسجيل الدخول للنظام</span>
+                )}
+              </button>
+
+              {/* Quiet Demo Helper */}
+              <div className="pt-1 text-center">
+                <button
+                  type="button"
+                  onClick={handleFillDemoAccount}
+                  className="text-xs text-slate-400 hover:text-[#005756] transition-colors cursor-pointer"
+                >
+                  تعبئة بيانات الحساب التجريبي (ahmed.elgazzar@ehsan.eg)
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        {/* Quiet Copyright Footer */}
+        <footer className="text-center text-xs text-slate-400 pb-1">
+          منظومة إحسان للمساعدات الإنسانية · الإصدار الداخلي v0.9.5
+        </footer>
+      </main>
+
+      {/* Left Side in RTL: Institutional Brand Showcase */}
+      <LoginBrandPanel />
+    </div>
+  );
+}

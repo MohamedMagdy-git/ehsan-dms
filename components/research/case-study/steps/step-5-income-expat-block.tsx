@@ -9,7 +9,6 @@ import type {
 } from '@/types';
 import { CalmBooleanToggle } from '@/components/ui/calm-boolean-toggle';
 import { Step5IncomeSourcesCards } from './step-5-income-sources-cards';
-import { VoiceDictationField } from './voice-dictation-field';
 
 interface Step5IncomeExpatBlockProps {
   section5: SurveySection5HousingFinancials;
@@ -97,16 +96,6 @@ export function Step5IncomeExpatBlock({
         </h4>
 
         <Step5IncomeSourcesCards section5={section5} onChange={onChange} />
-
-        <VoiceDictationField
-          fieldKey="step5_incomeSources"
-          fieldId="field-s5-income-sources"
-          label="تفاصيل إضافية عن مصادر الدخل"
-          required
-          value={section5.incomeSourcesDescription}
-          onChange={(val) => onChange({ ...section5, incomeSourcesDescription: val })}
-          placeholder="مثال: معاش تكافل وكرامة 650 ج.م + يوميات غير منتظمة..."
-        />
       </div>
 
       <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-3.5">

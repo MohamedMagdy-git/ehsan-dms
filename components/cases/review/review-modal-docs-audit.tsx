@@ -27,7 +27,7 @@ export function ReviewModalDocsAudit({
             <span>موقف المرفقات الأساسية والمستندات المرفوعة</span>
           </span>
           <span className="text-[11px] text-slate-500 font-medium tabular-nums">
-            مكتمل {coreDocs.completed} من {coreDocs.total} فئات
+            مكتمل {coreDocs.completed} من {coreDocs.total} فئات مطلوبة
           </span>
         </h3>
 
@@ -40,7 +40,11 @@ export function ReviewModalDocsAudit({
               <span className="font-semibold text-slate-700 truncate">{chk.label}</span>
               <span
                 className={`text-[11px] font-bold shrink-0 ${
-                  chk.done ? 'text-[var(--brand-primary)]' : 'text-amber-700'
+                  chk.applicable === false
+                    ? 'text-slate-400'
+                    : chk.done
+                    ? 'text-[var(--brand-primary)]'
+                    : 'text-amber-700'
                 }`}
               >
                 {chk.statusLabel || (chk.done ? 'مكتمل' : 'ناقص')}

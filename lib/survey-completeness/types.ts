@@ -52,7 +52,7 @@ export interface CoreDocumentsStats {
   isComplete: boolean;
   nonVoiceAttachments: MockAttachment[];
   missingDocLabels: string[];
-  checks: Array<{ label: string; done: boolean; statusLabel?: string }>;
+  checks: Array<{ label: string; done: boolean; applicable?: boolean; statusLabel?: string }>;
 }
 
 export interface SurveyCompletenessResult {

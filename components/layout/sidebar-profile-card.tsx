@@ -1,6 +1,8 @@
 'use client';
 
 import React from 'react';
+import { LogOut } from 'lucide-react';
+import { useAuth } from '@/context/auth-context';
 
 export interface SidebarMobileProfileCardProps {
   collapsed: boolean;
@@ -11,6 +13,8 @@ export function SidebarMobileProfileCard({
   collapsed,
   isOnline,
 }: SidebarMobileProfileCardProps) {
+  const { logout } = useAuth();
+
   return (
     <div className="mt-auto lg:hidden px-2.5 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] border-t border-white/10 shrink-0">
       <div
@@ -30,14 +34,25 @@ export function SidebarMobileProfileCard({
           </div>
 
           {!collapsed && (
-            <div className="flex flex-col justify-center text-right min-w-0 flex-1">
-              <span className="text-white font-semibold text-sm leading-tight truncate">
-                أحمد الجزار
-              </span>
-              <span className="text-white/70 text-xs font-normal leading-tight mt-0.5 truncate">
-                مدير المنظومة
-              </span>
-            </div>
+            <>
+              <div className="flex flex-col justify-center text-right min-w-0 flex-1">
+                <span className="text-white font-semibold text-sm leading-tight truncate">
+                  أحمد الجزار
+                </span>
+                <span className="text-white/70 text-xs font-normal leading-tight mt-0.5 truncate">
+                  مدير المنظومة
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={logout}
+                title="تسجيل الخروج"
+                aria-label="تسجيل الخروج"
+                className="p-2 rounded-xl text-white/70 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+              >
+                <LogOut size={16} />
+              </button>
+            </>
           )}
         </div>
       </div>

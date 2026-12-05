@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { ListChecks, Share2, Sparkles } from 'lucide-react';
 import { useApp } from '@/context/app-context';
 import { useToast } from '@/context/toast-context';
+import { DEFAULT_NEED_REASON_CONFIGS } from '@/lib/survey-constants';
 import { IntakeOptionsSection } from '@/components/settings/intake-options-section';
 import {
   IntakeOptionEditModal,
@@ -13,10 +14,6 @@ import {
 export function IntakeOptionsTab() {
   const {
     needReasons,
-    addNeedReason,
-    updateNeedReason,
-    toggleNeedReason,
-    deleteNeedReason,
     referralSources,
     addReferralSource,
     updateReferralSource,
@@ -27,11 +24,13 @@ export function IntakeOptionsTab() {
 
   const [editTarget, setEditTarget] = useState<EditableIntakeOptionTarget | null>(null);
 
-  const activeReasonsCount = needReasons.filter((r) => r.isActive).length;
+  const lockedNeedReasons = DEFAULT_NEED_REASON_CONFIGS.map((def) => {
+    const existing = needReasons.find((r) => r.label === def.label);
+    return { ...def, id: existing?.id || def.id, isActive: true, origin: 'system' as const };
+  });
+
   const activeReferralsCount = referralSources.filter((s) => s.isActive).length;
-  const fieldAddedCount =
-    needReasons.filter((r) => r.origin === 'field').length +
-    referralSources.filter((s) => s.origin === 'field').length;
+  const fieldAddedCount = referralSources.filter((s) => s.origin === 'field').length;
 
   return (
     <div className="space-y-6">
@@ -40,7 +39,7 @@ export function IntakeOptionsTab() {
           أسباب الاحتياج ومصادر الترشيح
         </h2>
         <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
-          تخصيص الخيارات الظاهرة للباحثين في نافذة تسجيل الحالة واستمارة البحث الميداني، مع مراجعة واعتماد ما يُضاف ميدانياً.
+          مراجعة فئات أسباب الاحتياج المعتمدة، وتخصيص مصادر الترشيح الظاهرة للباحثين في نافذة التسجيل واستمارة البحث الميداني.
         </p>
       </div>
 
@@ -50,10 +49,10 @@ export function IntakeOptionsTab() {
           <div>
             <span className="text-xs text-slate-500 font-medium">أسباب الاحتياج</span>
             <div className="text-xl font-bold tabular-nums text-slate-900 mt-1">
-              {needReasons.length}
+              {lockedNeedReasons.length}
             </div>
             <p className="text-[11px] text-slate-400 mt-0.5">
-              {activeReasonsCount} مفعّل للاختيار بالاستمارة
+              فئات أساسية ثابتة ومقفولة
             </p>
           </div>
           <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-center text-[var(--brand-primary)] shrink-0">
@@ -83,7 +82,7 @@ export function IntakeOptionsTab() {
               {fieldAddedCount}
             </div>
             <p className="text-[11px] text-slate-400 mt-0.5">
-              خيارات أضافها الباحثون أثناء التسجيل
+              مصادر ترشيح أضافها الباحثون أثناء التسجيل
             </p>
           </div>
           <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-center text-[var(--brand-primary)] shrink-0">
@@ -92,41 +91,13 @@ export function IntakeOptionsTab() {
         </div>
       </div>
 
-      {/* Need Reasons Section */}
+      {/* Need Reasons Section — Locked to 3 Core Categories */}
       <IntakeOptionsSection
-        title="قائمة أسباب الاحتياج"
+        title="قائمة أسباب الاحتياج المعتمدة"
         subtitle="تظهر كبطاقات اختيار متعدد في بداية تسجيل الحالة واستمارة البحث الميداني."
-        inputPlaceholder="اكتب سبب احتياج جديد (مثال: سكن مهدد بالإخلاء)..."
-        supportsDescription
-        items={needReasons}
-        onQuickAdd={({ label, description }) => {
-          const res = addNeedReason({ label, description, origin: 'system' });
-          if (res.ok && res.item) {
-            toast.success(`تمت إضافة "${res.item.label}" لقائمة أسباب الاحتياج`);
-          }
-          return res;
-        }}
-        onEdit={(item) =>
-          setEditTarget({
-            kind: 'need_reason',
-            id: item.id,
-            label: item.label,
-            description: item.description,
-            origin: item.origin,
-          })
-        }
-        onToggle={(item) => {
-          toggleNeedReason(item.id);
-          toast.info(`${item.isActive ? 'تم تعطيل' : 'تم تفعيل'} "${item.label}"`);
-        }}
-        onDelete={(item) => {
-          const res = deleteNeedReason(item.id);
-          if (!res.ok) {
-            toast.error(res.error || 'تعذر حذف هذا الخيار');
-            return;
-          }
-          toast.info(`تم حذف "${item.label}" من أسباب الاحتياج`);
-        }}
+        readOnlyMode
+        readOnlyNotice="أسباب الاحتياج مقفولة على الفئات الثلاث المعتمدة (أيتام، أمراض، فقراء) لضمان توحيد التصنيف والتقارير دون إضافة أسباب فرعية."
+        items={lockedNeedReasons}
       />
 
       {/* Referral Sources Section */}
@@ -167,12 +138,9 @@ export function IntakeOptionsTab() {
       <IntakeOptionEditModal
         target={editTarget}
         onClose={() => setEditTarget(null)}
-        onSave={({ label, description }) => {
-          if (!editTarget) return { ok: false, error: 'عنصر غير محدد.' };
-          if (editTarget.kind === 'need_reason') {
-            const res = updateNeedReason(editTarget.id, { label, description });
-            if (res.ok) toast.success(`تم تحديث "${label.trim()}" بنجاح`);
-            return res;
+        onSave={({ label }) => {
+          if (!editTarget || editTarget.kind !== 'referral_source') {
+            return { ok: false, error: 'عنصر غير محدد.' };
           }
           const res = updateReferralSource(editTarget.id, { label });
           if (res.ok) toast.success(`تم تحديث "${label.trim()}" بنجاح`);

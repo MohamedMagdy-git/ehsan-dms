@@ -5,10 +5,7 @@
 export type CoreNeedReasonCategory =
   | 'أيتام'
   | 'أمراض'
-  | 'فقراء'
-  | 'عجز كلي أو جزئي'
-  | 'غارمات وديون'
-  | 'ظروف طارئة / كوارث';
+  | 'فقراء';
 export type NeedReasonCategory = CoreNeedReasonCategory | (string & {});
 
 export const APPROVED_DISEASE_CATEGORIES = [
@@ -151,21 +148,8 @@ export type SurveyHousingType =
   | 'ملك'
   | 'إيجار قديم' | 'إيجار جديد' | 'استضافة مجانية' | 'لا يوجد';
 
-export type HousingUtilityOption =
-  | 'مياه مستقلة' | 'كهرباء قانونية' | 'غاز طبيعي' | 'صرف صحي آمن' | 'مرافق مشتركة / من الجيران';
-
 export type SurveyAssetCategory =
   | 'لا يوجد' | 'عقار' | 'أرض' | 'سيارة' | 'توك توك' | 'محل' | 'ماشية';
-
-export type IncomeSourceKind =
-  | 'معاش تكافل وكرامة' | 'يومية / عمالة غير منتظمة' | 'راتب شهري منتظم'
-  | 'معاش تأميني / تقاعد' | 'مساعدات وتبرعات منتظمة' | 'مصدر دخل آخر';
-
-export interface SurveyIncomeSourceEntry {
-  kind: IncomeSourceKind;
-  customLabel?: string;
-  monthlyAmount: number;
-}
 
 export type MonthlyExpenseKind =
   | 'إيجار السكن الشهري' | 'تكلفة العلاج والأدوية' | 'أقساط وديون معيشية'
@@ -187,12 +171,12 @@ export interface SurveySection5HousingFinancials {
   detailedAddress: string;
   gpsLocation?: { lat: number; lng: number } | null;
   housingType: SurveyHousingType | '';
-  housingUtilities?: HousingUtilityOption[];
   monthlyRentAmount?: number;
   housingDescription: string;
   basicMonthlyIncome: number;
+  basicIncomeDescription?: string;
   additionalMonthlyIncome: number;
-  incomeSourceItems?: SurveyIncomeSourceEntry[];
+  additionalIncomeDescription?: string;
   expenseItems?: SurveyExpenseEntry[];
   incomeSourcesDescription: string;
   hasExpatMember: boolean | null;
@@ -201,7 +185,6 @@ export interface SurveySection5HousingFinancials {
   debtsDescription: string;
   ownedAssets: SurveyAssetCategory[];
   assetsDescription: string;
-  housingDocuments?: SurveyAttachmentItem[];
 }
 
 export type RequestedAidKind = 'مادية' | 'عينية';

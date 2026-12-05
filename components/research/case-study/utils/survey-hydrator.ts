@@ -182,23 +182,29 @@ export function hydrateMobileSurveyFromCase(
         ? 'إيجار قديم'
         : 'إيجار جديد';
 
+  const isRentHousing = mappedHousingType === 'إيجار قديم' || mappedHousingType === 'إيجار جديد';
+  const basicMonthlyIncome = hf?.baseMonthlyIncome ?? target.financials?.directIncome ?? 0;
+  const additionalMonthlyIncome = hf?.additionalMonthlyIncome ?? target.financials?.indirectIncome ?? 0;
+  const fallbackIncomeDesc =
+    hf?.incomeSourcesDescription || legacySnapshot.basicIncomeSources || 'دخل غير منتظم ومعاش تكافل';
+
   base.section5 = {
     detailedAddress: fullAddr,
     gpsLocation:
       hf?.location ||
-      (typeof target.gpsLocation?.latitude === 'number' &&
-      typeof target.gpsLocation?.longitude === 'number'
+      (typeof target.gpsLocation?.latitude === 'number' && typeof target.gpsLocation?.longitude === 'number'
         ? { lat: target.gpsLocation.latitude, lng: target.gpsLocation.longitude }
         : null),
     housingType: mappedHousingType,
-    monthlyRentAmount:
-      hf?.monthlyRent ??
-      (target.financials?.basicExpenses ? Math.round(target.financials.basicExpenses * 0.45) : 900),
+    monthlyRentAmount: isRentHousing
+      ? hf?.monthlyRent ?? (target.financials?.basicExpenses ? Math.round(target.financials.basicExpenses * 0.45) : 900)
+      : 0,
     housingDescription: hf?.housingDescription || legacySnapshot.housingStatus || 'شقة بسيطة تحتاج لدعم',
-    basicMonthlyIncome: hf?.baseMonthlyIncome ?? target.financials?.directIncome ?? 0,
-    additionalMonthlyIncome: hf?.additionalMonthlyIncome ?? target.financials?.indirectIncome ?? 0,
-    incomeSourcesDescription:
-      hf?.incomeSourcesDescription || legacySnapshot.basicIncomeSources || 'دخل غير منتظم ومعاش تكافل',
+    basicMonthlyIncome,
+    basicIncomeDescription: basicMonthlyIncome > 0 ? fallbackIncomeDesc : '',
+    additionalMonthlyIncome,
+    additionalIncomeDescription: additionalMonthlyIncome > 0 && basicMonthlyIncome === 0 ? fallbackIncomeDesc : '',
+    incomeSourcesDescription: fallbackIncomeDesc,
     hasExpatMember: Boolean(hf?.hasExpatMember),
     expatMembers: [],
     monthlyDebtsAmount: hf?.monthlyDebtsAndInstallments ?? legacySnapshot.monthlyDebtsInstallments ?? 0,

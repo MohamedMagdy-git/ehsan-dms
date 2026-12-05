@@ -2,10 +2,8 @@
 
 import React from 'react';
 import { MapPin, Trash2 } from 'lucide-react';
-import type { SurveySection5HousingFinancials } from '@/types';
+import type { SurveyHousingType, SurveySection5HousingFinancials } from '@/types';
 import { HOUSING_TYPE_OPTIONS } from '@/lib/survey-constants';
-import { CalmFileUploader } from '@/components/ui/calm-file-uploader';
-import { Step5HousingUtilities } from './step-5-housing-utilities';
 import { VoiceDictationField } from './voice-dictation-field';
 
 interface Step5HousingBlockProps {
@@ -21,6 +19,9 @@ const SOFT_SELECTED =
 const SOFT_UNSELECTED =
   'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100 font-medium';
 
+const isRentType = (ht: SurveyHousingType | ''): boolean =>
+  ht === 'إيجار قديم' || ht === 'إيجار جديد';
+
 export function Step5HousingBlock({
   section5,
   onChange,
@@ -28,8 +29,23 @@ export function Step5HousingBlock({
   onCaptureGps,
   onClearGps,
 }: Step5HousingBlockProps) {
-  const isRent =
-    section5.housingType === 'إيجار قديم' || section5.housingType === 'إيجار جديد';
+  const isRent = isRentType(section5.housingType);
+
+  const handleSelectHousingType = (nextType: SurveyHousingType) => {
+    const nextIsRent = isRentType(nextType);
+    if (nextIsRent) {
+      onChange({ ...section5, housingType: nextType });
+      return;
+    }
+    onChange({
+      ...section5,
+      housingType: nextType,
+      monthlyRentAmount: 0,
+      expenseItems: section5.expenseItems?.map((item) =>
+        item.kind === 'إيجار السكن الشهري' ? { ...item, monthlyAmount: 0 } : item
+      ),
+    });
+  };
 
   return (
     <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-3.5">
@@ -99,7 +115,7 @@ export function Step5HousingBlock({
               <button
                 key={ht}
                 type="button"
-                onClick={() => onChange({ ...section5, housingType: ht })}
+                onClick={() => handleSelectHousingType(ht)}
                 className={`px-2.5 py-2 rounded-lg text-xs border transition-colors cursor-pointer ${
                   section5.housingType === ht ? SOFT_SELECTED : SOFT_UNSELECTED
                 }`}
@@ -111,7 +127,7 @@ export function Step5HousingBlock({
         </div>
 
         {isRent && (
-          <div className="space-y-1">
+          <div className="md:col-span-2 sm:max-w-xs space-y-1">
             <label className="block text-xs font-bold text-slate-700">
               كم الإيجار الشهري؟ (ج.م) <span className="text-rose-600">*</span>
             </label>
@@ -136,46 +152,15 @@ export function Step5HousingBlock({
           </div>
         )}
 
-        <Step5HousingUtilities
-          selectedUtilities={section5.housingUtilities || []}
-          onChange={(nextUtilities) =>
-            onChange({ ...section5, housingUtilities: nextUtilities })
-          }
-        />
-
-        <div className={isRent ? '' : 'md:col-span-2'}>
+        <div className="md:col-span-2">
           <VoiceDictationField
             fieldKey="step5_housingDescription"
             fieldId="field-s5-housing-description"
-            label="صف السكن"
+            label="وصف السكن"
             required
             value={section5.housingDescription}
             onChange={(val) => onChange({ ...section5, housingDescription: val })}
-            placeholder="عدد الغرف، حالة السقف والحوائط، التهوية والأثاث..."
-          />
-        </div>
-
-        <div className="md:col-span-2 pt-2 border-t border-slate-100">
-          <CalmFileUploader
-            id="field-s5-housing-documents"
-            label="عقد الإيجار أو إيصال المرافق"
-            description="إرفاق صورة عقد الإيجار أو أحدث إيصال كهرباء / مياه / غاز (PDF، JPG، PNG بحد أقصى 15 ميجابايت)"
-            multiple
-            files={section5.housingDocuments || []}
-            onUpload={(uploaded) =>
-              onChange({
-                ...section5,
-                housingDocuments: [...(section5.housingDocuments || []), ...uploaded],
-              })
-            }
-            onRemove={(fileId) =>
-              onChange({
-                ...section5,
-                housingDocuments: (section5.housingDocuments || []).filter(
-                  (f) => f.id !== fileId
-                ),
-              })
-            }
+            placeholder="عدد الغرف، حالة السقف والحوائط، المرافق والكهرباء والمياه، التهوية والأثاث..."
           />
         </div>
       </div>

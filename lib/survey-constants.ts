@@ -7,7 +7,6 @@ import type {
   CoreNeedReasonCategory,
   DiseaseCategory12,
   HealthCoverageType,
-  HousingUtilityOption,
   NeedReasonConfig,
   PayoutScheduleType,
   ReferralSourceConfig,
@@ -78,11 +77,8 @@ export const CORE_NEED_REASON_OPTIONS: Array<{
   description: string;
 }> = [
   { id: 'أيتام', label: 'أيتام', description: 'أسرة فقدت العائل وبها أطفال قُصّر' },
-  { id: 'أمراض', label: 'أمراض', description: 'مرض مزمن يحتاج علاجاً أو جراحة' },
-  { id: 'فقراء', label: 'فقراء', description: 'دخل شهري لا يكفي الاحتياجات الأساسية' },
-  { id: 'عجز كلي أو جزئي', label: 'عجز كلي أو جزئي', description: 'إعاقة أو عجز يعطل عن العمل' },
-  { id: 'غارمات وديون', label: 'غارمات وديون', description: 'ديون معيشية مهددة للمساءلة القانونية' },
-  { id: 'ظروف طارئة / كوارث', label: 'ظروف طارئة / كوارث', description: 'حريق، انهيار، أو وفاة مفاجئة' },
+  { id: 'أمراض', label: 'أمراض', description: 'مرض مزمن أو إعاقة تحتاج علاجاً أو دعماً صحياً' },
+  { id: 'فقراء', label: 'فقراء', description: 'دخل شهري لا يكفي الاحتياجات الأساسية أو التزامات معيشية' },
 ];
 
 export const DEFAULT_NEED_REASON_CONFIGS: NeedReasonConfig[] = CORE_NEED_REASON_OPTIONS.map(
@@ -183,17 +179,6 @@ export const HOUSING_TYPE_OPTIONS: SurveyHousingType[] = [
   'إيجار جديد',
   'استضافة مجانية',
   'لا يوجد',
-];
-
-export const HOUSING_UTILITY_OPTIONS: Array<{
-  value: HousingUtilityOption;
-  description: string;
-}> = [
-  { value: 'مياه مستقلة', description: 'عداد مياه وصنبور خاص بالأسرة' },
-  { value: 'كهرباء قانونية', description: 'عداد كارت أو قديم منتظم' },
-  { value: 'غاز طبيعي', description: 'شبكة غاز موصلة للشقة' },
-  { value: 'صرف صحي آمن', description: 'حمام موصول بشبكة عمومية' },
-  { value: 'مرافق مشتركة / من الجيران', description: 'توصيلات عشوائية أو سحب من الغير' },
 ];
 
 export const ASSET_CATEGORY_OPTIONS: SurveyAssetCategory[] = [

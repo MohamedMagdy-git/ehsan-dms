@@ -68,10 +68,8 @@ export interface MockAttachment {
     | 'national_id'
     | 'medical_report'
     | 'income_proof'
-    | 'housing_contract'
     | 'field_video'
     | 'family_records'
-    | 'utility_bill'
     | 'voice_memo';
   fileName: string;
   fileSize: string;
@@ -83,19 +81,9 @@ export interface MockAttachment {
 export interface DocumentsChecklist {
   nationalIdsAdults: boolean;
   birthCertificatesMinors: boolean;
-  insurancePrintOut: boolean;
-  utilityReceipt: boolean;
-  leaseContractOrRentReceipt: boolean;
+  insurancePrintOut?: boolean;
   recentMedicalProof: boolean;
   deathOrDivorceCertificates: boolean;
-}
-
-export interface HousingFacilities {
-  roofType: 'concrete' | 'wood_straw' | 'damaged';
-  waterConnection: 'independent' | 'shared' | 'none';
-  electricityMeter: 'formal' | 'code_meter' | 'none';
-  hasPrivateBathroom: boolean;
-  basicAppliancesAvailable: string[];
 }
 
 export interface BeneficiaryCase {
@@ -129,7 +117,6 @@ export interface BeneficiaryCase {
   historicalAssistanceTotal: number;
   attachments: MockAttachment[];
   documentsChecklist?: DocumentsChecklist;
-  housingFacilities?: HousingFacilities;
   referralSource?: string;
   caseSummary?: string;
   researcherRecommendation?: string;

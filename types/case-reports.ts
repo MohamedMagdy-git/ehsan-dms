@@ -1,6 +1,6 @@
 import type { CaseStatus, HousingCondition, PriorityLevel } from './case';
 import type { UnifiedMobileSurveyData } from './survey';
-import type { DocumentsChecklist, HousingFacilities } from './case';
+import type { DocumentsChecklist } from './case';
 
 export interface CaseStudyFamilyMember {
   id: string;
@@ -47,7 +47,6 @@ export interface CaseStudyReport {
     accuracy?: number;
     mapsUrl?: string;
   };
-  housingFacilities?: HousingFacilities;
   familyMembers: CaseStudyFamilyMember[];
   basicIncomeSources: string;
   basicIncomeAmount: number;

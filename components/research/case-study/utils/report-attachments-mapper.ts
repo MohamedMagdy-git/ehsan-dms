@@ -57,7 +57,7 @@ export function extractSurveyReportAttachments(
   hasAnyMinor: boolean,
   hasAnySickMember: boolean
 ) {
-  const { section1, section2, section3, section4, section5 } = mobileSurvey;
+  const { section1, section2, section3, section4 } = mobileSurvey;
   const uploadedFiles: UploadedReportFile[] = [];
   let hasAdultIdDoc = false;
   let hasMinorCertDoc = false;
@@ -121,12 +121,6 @@ export function extractSurveyReportAttachments(
     );
   }
 
-  if (section5.housingDocuments?.length) {
-    section5.housingDocuments.forEach((doc) => {
-      pushFile('عقد الإيجار أو إيصال المرافق', 'utility_receipt', doc.name);
-    });
-  }
-
   const needsDeathOrDivorceDoc =
     section1.needReasons.includes('أيتام') ||
     section2.maritalStatus === 'أرمل/ة' ||
@@ -140,8 +134,6 @@ export function extractSurveyReportAttachments(
       deathOrDivorceCertificates: needsDeathOrDivorceDoc ? hasDeathOrDivorceDoc : true,
       recentMedicalProof: hasAnySickMember ? hasMedicalProofDoc : true,
       insurancePrintOut: true,
-      utilityReceipt: true,
-      leaseContractOrRentReceipt: true,
       uploadedFiles,
     },
   };

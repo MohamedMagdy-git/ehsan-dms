@@ -315,8 +315,6 @@ export function useResearchTeamActions({
         nationalIdsAdults: Boolean(report.attachments?.nationalIdsAdults),
         birthCertificatesMinors: Boolean(report.attachments?.birthCertificatesMinors),
         insurancePrintOut: Boolean(report.attachments?.insurancePrintOut),
-        utilityReceipt: Boolean(report.attachments?.utilityReceipt),
-        leaseContractOrRentReceipt: Boolean(report.attachments?.leaseContractOrRentReceipt),
         recentMedicalProof: Boolean(report.attachments?.recentMedicalProof),
         deathOrDivorceCertificates: Boolean(report.attachments?.deathOrDivorceCertificates),
       };
@@ -324,8 +322,7 @@ export function useResearchTeamActions({
       const isIncompleteCoreDocs =
         !coreChecklist.nationalIdsAdults ||
         !coreChecklist.birthCertificatesMinors ||
-        !coreChecklist.insurancePrintOut ||
-        !coreChecklist.utilityReceipt;
+        !coreChecklist.recentMedicalProof;
 
       const mappedAttachments: MockAttachment[] = (report.attachments?.uploadedFiles || []).map((f) => ({
         id: f.id,
@@ -341,9 +338,7 @@ export function useResearchTeamActions({
             ? 'medical_report'
             : f.category === 'income_proof'
             ? 'income_proof'
-            : f.category === 'utility_bill'
-            ? 'utility_bill'
-            : 'housing_contract',
+            : 'family_records',
         fileName: f.fileName,
         fileSize: f.category === 'voiceRecording' ? '320 KB' : '1.4 MB',
         uploadDate: visitDateValue,
@@ -435,7 +430,6 @@ export function useResearchTeamActions({
                 : c.recommendedMonthlyAmount,
             researcherJustification: cleanRecommendation || c.researcherJustification,
             adminRevisionNote: undefined,
-            housingFacilities: report.housingFacilities || c.housingFacilities,
             assignedResearcher: researcherLabel || c.assignedResearcher,
             researcherId: resolveResearcherId(
               researcherLabel || c.assignedResearcher,
@@ -493,7 +487,6 @@ export function useResearchTeamActions({
               ? report.recommendedMonthlyAmount
               : undefined,
           researcherJustification: cleanRecommendation || undefined,
-          housingFacilities: report.housingFacilities,
           assignedResearcher: researcherLabel,
           researcherId: resolveResearcherId(
             researcherLabel,

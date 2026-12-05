@@ -103,9 +103,13 @@ export function buildCaseStudyReportFromMobileSurvey(params: {
         }
       : undefined,
     familyMembers,
-    basicIncomeSources: section5.incomeSourcesDescription.trim() || 'مصادر دخل الأسرة المسجلة',
+    basicIncomeSources:
+      section5.basicIncomeDescription?.trim() ||
+      section5.incomeSourcesDescription.trim() ||
+      'دخل أساسي',
     basicIncomeAmount: basicIncome,
-    additionalIncomeSources: section5.incomeSourcesDescription.trim() || 'دخل إضافي',
+    additionalIncomeSources:
+      section5.additionalIncomeDescription?.trim() || 'مصادر دخل أخرى',
     additionalIncomeAmount: additionalIncome,
     familyAssets: assetsText,
     monthlyBasicExpenses: rentAmount,

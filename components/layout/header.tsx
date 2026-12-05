@@ -2,7 +2,8 @@
 
 import React from 'react';
 import { useApp } from '@/context/app-context';
-import { Menu, Plus } from 'lucide-react';
+import { useAuth } from '@/context/auth-context';
+import { LogOut, Menu, Plus } from 'lucide-react';
 import { AppUserRole } from '@/types';
 import { NetworkStatusBadge } from '@/components/common/network-status-badge';
 import { getSectionMeta } from '@/lib/navigation-config';
@@ -45,6 +46,7 @@ export function Header({
   subtitle,
 }: HeaderProps) {
   const { activeSection, triggerSync, isSyncing } = useApp();
+  const { logout } = useAuth();
   const { isOnline } = useOnlineStatus();
 
   const sectionMeta = getSectionMeta(activeSection, 'admin');
@@ -115,6 +117,16 @@ export function Header({
               {DEFAULT_EXECUTIVE_USER.role}
             </span>
           </div>
+
+          <button
+            type="button"
+            onClick={logout}
+            title="تسجيل الخروج"
+            aria-label="تسجيل الخروج"
+            className="mr-1 p-1.5 rounded-full text-slate-400 hover:text-rose-600 hover:bg-rose-50/80 transition-colors cursor-pointer shrink-0"
+          >
+            <LogOut size={15} />
+          </button>
         </div>
 
         {/* Subtle Vertical Divider before Operational Actions (Desktop) */}

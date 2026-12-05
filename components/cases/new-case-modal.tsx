@@ -7,7 +7,7 @@ import { useToast } from '@/context/toast-context';
 import { ResearcherSelect } from '@/components/cases/researcher-select';
 import { QuickOptionChips } from '@/components/cases/quick-option-chips';
 import { QuickCaseBasicsFields } from '@/components/cases/quick-case-basics-fields';
-import { SURVEY_TERM_LABELS } from '@/lib/survey-constants';
+import { CORE_NEED_REASON_OPTIONS, SURVEY_TERM_LABELS } from '@/lib/survey-constants';
 import { buildQuickCaseDraftPayload, normalizeQuickPhoneDigits } from '@/components/cases/quick-case-payload';
 
 interface NewCaseModalProps {
@@ -16,10 +16,16 @@ interface NewCaseModalProps {
 }
 
 function NewCaseModalContent({ onClose }: { onClose: () => void }) {
-  const { needReasons, referralSources, addNeedReason, addReferralSource, addCase, openFieldSurvey, researchers } = useApp();
+  const { needReasons, referralSources, addReferralSource, addCase, openFieldSurvey, researchers } = useApp();
   const { toast } = useToast();
 
-  const activeNeedReasons = useMemo(() => needReasons.filter((r) => r.isActive), [needReasons]);
+  const activeNeedReasons = useMemo(() => {
+    const allowed = new Set<string>(CORE_NEED_REASON_OPTIONS.map((o) => o.label));
+    const filtered = needReasons.filter((r) => r.isActive && allowed.has(r.label));
+    return filtered.length > 0
+      ? filtered
+      : CORE_NEED_REASON_OPTIONS.map((o, i) => ({ id: `nr-sys-${i + 1}`, label: o.label }));
+  }, [needReasons]);
   const activeReferralSources = useMemo(() => referralSources.filter((s) => s.isActive), [referralSources]);
 
   const defaultResearcher = researchers[0] || SURVEY_TERM_LABELS.defaultManagerName;
@@ -143,18 +149,6 @@ function NewCaseModalContent({ onClose }: { onClose: () => void }) {
             options={activeNeedReasons}
             selectedValues={selectedReasons}
             onToggle={handleToggleReason}
-            addButtonLabel="سبب تاني"
-            inputPlaceholder="اكتب سبب الاحتياج الجديد..."
-            onQuickAdd={(newLabel) => {
-              const res = addNeedReason({ label: newLabel, origin: 'field' });
-              if (res.ok && res.item) {
-                setSelectedReasons((prev) =>
-                  prev.includes(res.item!.label) ? prev : [...prev, res.item!.label]
-                );
-                toast.success(`تمت إضافة "${res.item.label}" واختياره`);
-              }
-              return res;
-            }}
           />
 
           <QuickOptionChips

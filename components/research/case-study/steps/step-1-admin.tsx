@@ -3,6 +3,7 @@
 import React, { useMemo } from 'react';
 import type { NeedReasonCategory, SurveySection1AdminReasons } from '@/types';
 import { useApp } from '@/context/app-context';
+import { CORE_NEED_REASON_OPTIONS } from '@/lib/survey-constants';
 import { canonicalizeNeedReasonLabel } from '@/lib/survey-field-normalizers';
 import { QuickOptionChips } from '@/components/cases/quick-option-chips';
 import { ResearcherSelect } from '@/components/cases/researcher-select';
@@ -32,7 +33,7 @@ export function Step1Admin({
   editMeta,
   onUpdateEditMeta,
 }: Step1AdminProps) {
-  const { needReasons, referralSources, addNeedReason, addReferralSource } = useApp();
+  const { needReasons, referralSources, addReferralSource } = useApp();
 
   const canonicalSelectedReasons = useMemo(
     () =>
@@ -43,25 +44,17 @@ export function Step1Admin({
   );
 
   const needReasonCards = useMemo<NeedReasonCardOption[]>(() => {
-    const base: NeedReasonCardOption[] = [];
-    const seen = new Set<string>();
-    needReasons
-      .filter((r) => r.isActive)
-      .forEach((r) => {
-        const label = canonicalizeNeedReasonLabel(r.label);
-        if (label && !seen.has(label)) {
-          seen.add(label);
-          base.push({ id: r.id, label, description: r.description });
-        }
-      });
-    canonicalSelectedReasons.forEach((selectedLabel, idx) => {
-      if (!seen.has(selectedLabel)) {
-        seen.add(selectedLabel);
-        base.push({ id: `selected-nr-${idx}`, label: selectedLabel });
-      }
+    const allowed = new Set<string>(CORE_NEED_REASON_OPTIONS.map((o) => o.label));
+    const configured = needReasons.filter((r) => allowed.has(r.label));
+    return CORE_NEED_REASON_OPTIONS.map((opt, idx) => {
+      const match = configured.find((r) => r.label === opt.label);
+      return {
+        id: match?.id || `nr-sys-${idx + 1}`,
+        label: opt.label,
+        description: match?.description || opt.description,
+      };
     });
-    return base;
-  }, [needReasons, canonicalSelectedReasons]);
+  }, [needReasons]);
 
   const referralSourceChips = useMemo(() => {
     const base = referralSources
@@ -101,16 +94,6 @@ export function Step1Admin({
           options={needReasonCards}
           selectedValues={canonicalSelectedReasons}
           onToggle={(label) => toggleNeedReason(label)}
-          onQuickAdd={(newLabel) => {
-            const res = addNeedReason({ label: newLabel, origin: 'field' });
-            if (res.ok && res.item && !section1.needReasons.includes(res.item.label)) {
-              onChange({
-                ...section1,
-                needReasons: [...section1.needReasons, res.item.label],
-              });
-            }
-            return res;
-          }}
         />
 
         {showDeathOrDivorceSlot && (

@@ -5,7 +5,6 @@ import type {
   ChildEducationStatus,
   ChildWorkStatus,
   HealthCoverageType,
-  HousingUtilityOption,
   NeedReasonCategory,
   PayoutScheduleType,
   RelativeEducationLevel,
@@ -24,7 +23,6 @@ import {
   CHILD_WORK_OPTIONS,
   HEALTH_COVERAGE_OPTIONS,
   HOUSING_TYPE_OPTIONS,
-  HOUSING_UTILITY_OPTIONS,
   MARITAL_STATUS_OPTIONS,
   PAYOUT_SCHEDULE_OPTIONS,
   RELATIVE_EDUCATION_OPTIONS,
@@ -173,42 +171,28 @@ export function normalizeAssets(raw?: unknown[]): SurveyAssetCategory[] {
   return valid.length > 0 ? valid : ['لا يوجد'];
 }
 
+const APPROVED_NEED_REASON_SET = new Set(['أيتام', 'أمراض', 'فقراء']);
+const LEGACY_POVERTY_TOKENS = [
+  'غارمون', 'غارمات', 'ديون', 'غارمات / ديون', 'غارمون / ديون',
+  'غارمات وديون', 'ظروف طارئة / كوارث', 'عرض',
+];
+
 export function canonicalizeNeedReasonLabel(raw?: unknown): string {
   const v = cleanSurveyStr(raw);
   if (!v) return '';
-  if (
-    v === 'غارمون' ||
-    v === 'غارمات' ||
-    v === 'ديون' ||
-    v === 'غارمات / ديون' ||
-    v === 'غارمون / ديون'
-  ) {
-    return 'غارمات وديون';
-  }
-  if (v === 'عرض') {
-    return 'ظروف طارئة / كوارث';
-  }
-  return v;
+  if (APPROVED_NEED_REASON_SET.has(v)) return v;
+  if (v === 'عجز كلي أو جزئي' || /عجز|إعاق|مرض/u.test(v)) return 'أمراض';
+  if (/يتيم|أيتام/u.test(v)) return 'أيتام';
+  if (LEGACY_POVERTY_TOKENS.includes(v) || /غارم|دين|طارئة|كارث|فقر/u.test(v)) return 'فقراء';
+  return '';
 }
 
 export function normalizeNeedReasons(raw?: unknown[]): NeedReasonCategory[] {
   if (!Array.isArray(raw) || raw.length === 0) return ['فقراء'];
   const cleaned = Array.from(
-    new Set(raw.map((r) => canonicalizeNeedReasonLabel(r)).filter(Boolean))
+    new Set(raw.map((r) => canonicalizeNeedReasonLabel(r)).filter((r) => APPROVED_NEED_REASON_SET.has(r)))
   );
   return cleaned.length > 0 ? cleaned : ['فقراء'];
-}
-
-export function normalizeHousingUtilities(raw?: unknown[]): HousingUtilityOption[] {
-  if (!Array.isArray(raw) || raw.length === 0) return [];
-  const allowed = new Set<string>(HOUSING_UTILITY_OPTIONS.map((o) => o.value));
-  return Array.from(
-    new Set(
-      raw
-        .map((item) => cleanSurveyStr(item))
-        .filter((item): item is HousingUtilityOption => allowed.has(item))
-    )
-  );
 }
 
 export function normalizeSupportPackages(raw?: unknown[]): SupportPackageOption[] {

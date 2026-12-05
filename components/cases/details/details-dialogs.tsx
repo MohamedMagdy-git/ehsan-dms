@@ -37,7 +37,7 @@ export function DetailsDialogs({
   );
   const [attachmentTitle, setAttachmentTitle] = useState('');
   const [attachmentCategory, setAttachmentCategory] = useState<
-    'national_id' | 'medical_report' | 'income_proof' | 'housing_contract' | 'field_video'
+    'national_id' | 'medical_report' | 'income_proof' | 'field_video'
   >('medical_report');
   const [attachmentFileName, setAttachmentFileName] = useState('');
 
@@ -192,7 +192,6 @@ export function DetailsDialogs({
                       { value: 'medical_report', label: 'تقرير طبي أو روشتة علاج' },
                       { value: 'national_id', label: 'بطاقة رقم قومي أو شهادة ميلاد' },
                       { value: 'income_proof', label: 'برنت تأمينات أو مفردات مرتب' },
-                      { value: 'housing_contract', label: 'عقد إيجار أو وصل مرافق' },
                       { value: 'field_video', label: 'مرفق معاينة ميدانية' },
                     ]}
                     ariaLabel="نوع المستند"

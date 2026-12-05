@@ -2,8 +2,9 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import dynamic from 'next/dynamic';
-import { AuthProvider } from '@/context/auth-context';
+import { AuthProvider, useAuth } from '@/context/auth-context';
 import { AppProvider, useApp } from '@/context/app-context';
+import { LoginView } from '@/components/auth/login-view';
 import { Sidebar } from '@/components/layout/sidebar';
 import { Header } from '@/components/layout/header';
 import { DashboardView } from '@/components/dashboard/dashboard-view';
@@ -183,12 +184,35 @@ function MainApp() {
   );
 }
 
+function AuthGate() {
+  const { isAuthenticated, isAuthReady } = useAuth();
+
+  if (!isAuthReady) {
+    return (
+      <div className="min-h-screen bg-[var(--app-canvas)] flex items-center justify-center">
+        <div
+          className="w-8 h-8 rounded-full border-2 border-[#005756]/20 border-t-[#005756] animate-spin"
+          aria-label="جاري تهيئة الجلسة"
+        />
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return <LoginView />;
+  }
+
+  return (
+    <AppProvider>
+      <MainApp />
+    </AppProvider>
+  );
+}
+
 export default function Page() {
   return (
     <AuthProvider>
-      <AppProvider>
-        <MainApp />
-      </AppProvider>
+      <AuthGate />
     </AuthProvider>
   );
 }

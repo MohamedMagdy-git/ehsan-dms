@@ -28,8 +28,11 @@ export function isReportWithinSixMonths(
 export function getNonVoiceAttachments(attachments?: MockAttachment[]): MockAttachment[] {
   return (attachments || []).filter((a) => {
     const fileLower = (a.fileName || '').toLowerCase();
+    const cat = a.category as string;
     return (
-      a.category !== 'voice_memo' &&
+      cat !== 'voice_memo' &&
+      cat !== 'housing_contract' &&
+      cat !== 'utility_bill' &&
       !fileLower.endsWith('.webm') &&
       !fileLower.endsWith('.mp3') &&
       !fileLower.endsWith('.wav')
@@ -166,20 +169,28 @@ export function getCoreDocumentsStats(c: BeneficiaryCase): CoreDocumentsStats {
       )
     : true;
 
-  const checks: Array<{ label: string; done: boolean; statusLabel?: string }> = [
+  const checks: Array<{
+    label: string;
+    done: boolean;
+    applicable: boolean;
+    statusLabel?: string;
+  }> = [
     {
       label: 'بطاقات البالغين',
       done: adultIdsDone,
+      applicable: true,
       statusLabel: adultIdsDone ? 'مكتمل' : 'ناقص',
     },
     {
       label: 'شهادات ميلاد القُصّر',
       done: minorCertsDone,
+      applicable: totalMinors > 0,
       statusLabel: totalMinors === 0 ? 'لا يوجد قُصّر' : minorCertsDone ? 'مكتمل' : 'ناقص',
     },
     {
       label: 'شهادة الوفاة / قسيمة الطلاق',
       done: deathOrDivorceDone,
+      applicable: needsDeathOrDivorce,
       statusLabel: !needsDeathOrDivorce
         ? 'غير مطلوب'
         : deathOrDivorceDone
@@ -189,13 +200,17 @@ export function getCoreDocumentsStats(c: BeneficiaryCase): CoreDocumentsStats {
     {
       label: 'إثباتات المرض الحديثة',
       done: medicalProofDone,
+      applicable: hasSickMembers,
       statusLabel: !hasSickMembers ? 'لا يوجد مرضى' : medicalProofDone ? 'مكتمل' : 'ناقص',
     },
   ];
 
-  const completed = checks.filter((item) => item.done).length;
-  const missingDocLabels = checks.filter((item) => !item.done).map((item) => item.label);
-  const total = 4;
+  const applicableChecks = checks.filter((item) => item.applicable);
+  const completed = applicableChecks.filter((item) => item.done).length;
+  const total = Math.max(1, applicableChecks.length);
+  const missingDocLabels = applicableChecks
+    .filter((item) => !item.done)
+    .map((item) => item.label);
 
   return {
     completed,
