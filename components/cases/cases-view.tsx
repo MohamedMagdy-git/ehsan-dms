@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { MapPin } from 'lucide-react';
+import { FilePlus2 } from 'lucide-react';
 import { useApp } from '@/context/app-context';
 import type { BeneficiaryCase } from '@/types';
 import { CaseReviewApprovalModal } from '@/components/cases/case-review-approval-modal';
@@ -110,10 +110,10 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
             <button
               type="button"
               onClick={() => openFieldSurvey()}
-              className="inline-flex items-center gap-2 h-9 px-4 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 hover:border-slate-300 rounded-xl shadow-none transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="w-full justify-center sm:w-auto sm:justify-start inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300 shadow-none text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <MapPin size={15} className="text-slate-400" />
-              <span>بحث ميداني</span>
+              <FilePlus2 size={15} className="text-slate-400" />
+              <span>بدء بحث حالة</span>
             </button>
           </div>
         </div>

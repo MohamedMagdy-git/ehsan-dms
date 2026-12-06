@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { motion, MotionConfig, useReducedMotion } from 'motion/react';
+import { MotionConfig, useReducedMotion } from 'motion/react';
 import { useApp } from '@/context/app-context';
 import { useToast } from '@/context/toast-context';
 import type { BeneficiaryCase } from '@/types';
@@ -40,7 +40,7 @@ export function CaseReviewApprovalModal({
   } = useApp();
   const { toast } = useToast();
   const prefersReducedMotion = useReducedMotion();
-  const sheet = useReviewSheet({ isOpen, onClose });
+  const sheet = useReviewSheet(onClose);
 
   const surveyComp = caseItem ? calculateFieldSurveyCompleteness(caseItem) : null;
 
@@ -104,28 +104,16 @@ export function CaseReviewApprovalModal({
     <MotionConfig reducedMotion="user">
       <div
         onClick={(e) => {
-          if (e.target === e.currentTarget) sheet.requestClose();
+          if (e.target === e.currentTarget) sheet.handleClose();
         }}
         className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs sm:flex sm:items-center sm:justify-center sm:p-4 font-sans"
         dir="rtl"
       >
-        <motion.div
-          key={caseItem.id}
-          initial={sheet.isMobileViewport ? { y: '100%' } : false}
-          animate={
-            sheet.isMobileViewport
-              ? { y: sheet.isClosing ? '100%' : sheet.offsetY }
-              : { y: 0 }
-          }
-          transition={
-            sheet.isMobileViewport && !sheet.isDragging
-              ? { type: 'spring', stiffness: 360, damping: 34, mass: 0.85 }
-              : { duration: 0 }
-          }
-          onAnimationComplete={() => {
-            if (sheet.isClosing) sheet.finalizeClose();
-          }}
-          className="fixed inset-x-0 bottom-0 sm:relative sm:inset-auto w-full max-w-4xl max-h-[90vh] bg-white rounded-t-2xl sm:rounded-2xl shadow-xl flex flex-col overflow-hidden border-t sm:border border-slate-200"
+        <div
+          style={{ transform: `translateY(${sheet.dragY}px)` }}
+          className={`fixed inset-x-0 bottom-0 z-50 flex flex-col max-h-[90vh] bg-white rounded-t-2xl rounded-b-none shadow-2xl sm:static sm:inset-auto sm:max-h-[85vh] sm:rounded-2xl w-full max-w-4xl overflow-hidden border-t sm:border border-slate-200 ${
+            !sheet.isDragging ? 'transition-transform duration-200 ease-out' : ''
+          }`}
         >
           <ReviewModalHeader
             caseItem={caseItem}
@@ -135,10 +123,10 @@ export function CaseReviewApprovalModal({
             missingCount={surveyComp.missingItems.length}
             prefersReducedMotion={prefersReducedMotion}
             onSelectTab={setActiveTab}
-            onClose={sheet.requestClose}
-            onPointerDown={sheet.handlePointerDown}
-            onPointerMove={sheet.handlePointerMove}
-            onPointerUp={sheet.handlePointerEnd}
+            onClose={sheet.handleClose}
+            onTouchStart={sheet.handleTouchStart}
+            onTouchMove={sheet.handleTouchMove}
+            onTouchEnd={sheet.handleTouchEnd}
           />
 
           <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-3 sm:p-6 space-y-5 bg-white min-w-0">
@@ -205,7 +193,7 @@ export function CaseReviewApprovalModal({
           onConfirmReturn={handleConfirmReturn}
           onConfirmReject={handleConfirmReject}
         />
-        </motion.div>
+        </div>
       </div>
     </MotionConfig>
   );

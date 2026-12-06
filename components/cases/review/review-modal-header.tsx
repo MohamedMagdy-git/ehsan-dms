@@ -15,9 +15,9 @@ interface ReviewModalHeaderProps {
   prefersReducedMotion: boolean | null;
   onSelectTab: (tab: 'summary' | 'full_survey') => void;
   onClose: () => void;
-  onPointerDown?: (e: React.PointerEvent<HTMLDivElement>) => void;
-  onPointerMove?: (e: React.PointerEvent<HTMLDivElement>) => void;
-  onPointerUp?: (e: React.PointerEvent<HTMLDivElement>) => void;
+  onTouchStart?: (e: React.TouchEvent<HTMLDivElement>) => void;
+  onTouchMove?: (e: React.TouchEvent<HTMLDivElement>) => void;
+  onTouchEnd?: () => void;
 }
 
 function getPriorityMeta(priority: PriorityLevel, rating?: 1 | 2 | 3 | 4 | 5 | null) {
@@ -42,9 +42,9 @@ export function ReviewModalHeader({
   prefersReducedMotion,
   onSelectTab,
   onClose,
-  onPointerDown,
-  onPointerMove,
-  onPointerUp,
+  onTouchStart,
+  onTouchMove,
+  onTouchEnd,
 }: ReviewModalHeaderProps) {
   const canonicalStatus = normalizeCaseStatus(caseItem.status, caseItem.isVisitOverdue);
   const priorityMeta = getPriorityMeta(caseItem.priority, ms.section6.priorityRating);
@@ -55,53 +55,44 @@ export function ReviewModalHeader({
   return (
     <>
       <div
-        role="slider"
-        tabIndex={0}
-        aria-label="اسحب الشريط لأسفل لإغلاق النافذة"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={90}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
-        onKeyDown={(e) => {
-          if (e.key === 'ArrowDown' || e.key === 'Escape') onClose();
-        }}
-        className="sm:hidden w-full flex items-center justify-center shrink-0 touch-none select-none cursor-grab active:cursor-grabbing bg-slate-50"
+        onTouchStart={onTouchStart}
+        onTouchMove={onTouchMove}
+        onTouchEnd={onTouchEnd}
+        onTouchCancel={onTouchEnd}
+        className="bg-slate-50 border-b border-slate-200/80 shrink-0 touch-none select-none sm:touch-auto sm:select-auto"
       >
-        <div className="w-12 h-1.5 bg-slate-200 rounded-full mx-auto my-2.5 sm:hidden" />
-      </div>
+        <div className="w-12 h-1.5 bg-slate-300 hover:bg-slate-400 rounded-full mx-auto my-2.5 sm:hidden cursor-grab active:cursor-grabbing touch-none" />
 
-      <div className="bg-slate-50 border-b border-slate-200/80 px-4 sm:px-6 pt-1 pb-3.5 sm:py-4 flex items-start justify-between shrink-0 gap-3">
-        <div className="min-w-0 space-y-1">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate max-w-full">
-              {ms.section2.fullName || caseItem.primaryName || caseItem.fullName}
-            </h2>
-            <span className={CASE_STATUS_META[canonicalStatus].badgeClassName}>
-              {CASE_STATUS_META[canonicalStatus].label}
-            </span>
+        <div className="px-4 sm:px-6 pt-1 pb-3.5 sm:py-4 flex items-start justify-between gap-3">
+          <div className="min-w-0 space-y-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate max-w-full">
+                {ms.section2.fullName || caseItem.primaryName || caseItem.fullName}
+              </h2>
+              <span className={CASE_STATUS_META[canonicalStatus].badgeClassName}>
+                {CASE_STATUS_META[canonicalStatus].label}
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 tabular-nums truncate">
+              <span>{caseItem.code}</span>
+              <span className="mx-1.5 text-slate-300" aria-hidden="true">·</span>
+              <span>{locationLabel}</span>
+              <span className="mx-1.5 text-slate-300" aria-hidden="true">·</span>
+              <span className={priorityMeta.textCls}>{priorityMeta.label}</span>
+              <span className="mx-1.5 text-slate-300" aria-hidden="true">·</span>
+              <span>{researcherLabel}</span>
+            </p>
           </div>
-          <p className="text-xs text-slate-500 tabular-nums truncate">
-            <span>{caseItem.code}</span>
-            <span className="mx-1.5 text-slate-300" aria-hidden="true">·</span>
-            <span>{locationLabel}</span>
-            <span className="mx-1.5 text-slate-300" aria-hidden="true">·</span>
-            <span className={priorityMeta.textCls}>{priorityMeta.label}</span>
-            <span className="mx-1.5 text-slate-300" aria-hidden="true">·</span>
-            <span>{researcherLabel}</span>
-          </p>
-        </div>
 
-        <button
-          type="button"
-          onClick={onClose}
-          className="text-slate-400 hover:text-slate-700 p-1.5 min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg hover:bg-slate-200/60 transition-colors cursor-pointer shrink-0"
-          aria-label="إغلاق النافذة"
-        >
-          <X size={20} />
-        </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-slate-400 hover:text-slate-700 p-1.5 min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg hover:bg-slate-200/60 transition-colors cursor-pointer shrink-0"
+            aria-label="إغلاق النافذة"
+          >
+            <X size={20} />
+          </button>
+        </div>
       </div>
 
       {/* 2-Tab Bar */}

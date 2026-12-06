@@ -55,20 +55,21 @@ export function Header({
   const mobileTitle = sectionMeta.mobileTitle || desktopTitle;
 
   return (
-    <header className="h-[calc(3.75rem+env(safe-area-inset-top,0px))] md:h-16 pt-[env(safe-area-inset-top,0px)] md:pt-0 md:py-0 backdrop-blur-md bg-white/90 border-b border-slate-200/70 px-3 sm:px-4 lg:px-8 flex items-center justify-between gap-2.5 sm:gap-4 sticky top-0 z-30 shadow-xs shadow-slate-900/[0.03] transition-colors w-full">
+    <header className="h-[calc(3.75rem+env(safe-area-inset-top,0px))] md:h-16 pt-[env(safe-area-inset-top,0px)] md:pt-0 md:py-0 backdrop-blur-md bg-white/90 border-b border-slate-200/70 px-3.5 sm:px-5 lg:px-8 flex items-center justify-between gap-2 sm:gap-4 sticky top-0 z-30 shadow-xs shadow-slate-900/[0.03] transition-colors w-full">
       {/* Zone 1: Mobile toggle & Page Header */}
       <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
         <button
+          type="button"
           onClick={onOpenMobile}
-          className="lg:hidden p-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100/80 active:scale-95 transition-all cursor-pointer"
+          className="lg:hidden w-9 h-9 flex items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100/80 active:scale-95 transition-all cursor-pointer shrink-0"
           aria-label="فتح القائمة"
         >
-          <Menu size={22} />
+          <Menu size={21} />
         </button>
 
         {/* Mobile Header Title */}
-        <div className="block md:hidden min-w-0 py-1">
-          <h2 className="text-sm font-bold text-slate-900 tracking-tight leading-tight truncate">
+        <div className="block md:hidden min-w-0 flex-1">
+          <h2 className="text-[15px] font-bold text-slate-900 tracking-tight leading-tight truncate">
             {mobileTitle}
           </h2>
         </div>
@@ -87,7 +88,7 @@ export function Header({
       </div>
 
       {/* Zone 2 & 3: Status, Static Admin Profile Badge & Quick Actions */}
-      <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
         {/* Live Network & Offline Sync Status */}
         <NetworkStatusBadge onTriggerSync={triggerSync} isSyncing={isSyncing} />
 
@@ -149,10 +150,12 @@ export function Header({
           <button
             type="button"
             onClick={onOpenNewCase}
-            className="inline-flex items-center gap-2 h-9 px-4 text-xs font-medium text-white bg-[#005756] hover:bg-[#004746] rounded-xl shadow-none transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            aria-label="تسجيل حالة جديدة"
+            title="تسجيل حالة جديدة"
+            className="flex sm:inline-flex items-center justify-center w-9 h-9 p-0 sm:w-auto sm:px-4 sm:gap-2 text-xs font-medium text-white bg-[#005756] hover:bg-[#004746] rounded-xl shadow-none transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
-            <Plus size={15} className="shrink-0" />
-            <span>تسجيل حالة جديدة</span>
+            <Plus size={17} className="sm:w-[15px] sm:h-[15px] shrink-0" />
+            <span className="hidden sm:inline">تسجيل حالة جديدة</span>
           </button>
         </div>
       </div>

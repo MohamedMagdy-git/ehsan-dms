@@ -57,13 +57,13 @@ export function Sidebar({
     <>
       {mobileOpen && (
         <div
-          className="fixed inset-0 bg-slate-950/40 backdrop-blur-xs z-40 lg:hidden animate-in fade-in duration-200"
+          className="fixed inset-0 bg-slate-950/45 backdrop-blur-xs z-[55] lg:hidden animate-in fade-in duration-200"
           onClick={onCloseMobile}
         />
       )}
 
       <aside
-        className={`fixed top-0 bottom-0 right-0 z-50 bg-[var(--brand-sidebar)] text-white flex flex-col transition-all duration-200 border-l border-white/10 ${
+        className={`fixed inset-y-0 right-0 h-dvh lg:h-auto z-[60] bg-[var(--brand-sidebar)] text-white flex flex-col shadow-none transition-all duration-200 border-l border-white/10 ${
           collapsed ? 'w-20' : 'w-72'
         } ${mobileOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'}`}
       >
@@ -115,7 +115,7 @@ export function Sidebar({
         {/* Categorized Navigation Groups */}
         <MotionConfig reducedMotion="user">
           <nav
-            className={`flex-1 py-3 space-y-2.5 overflow-y-auto ${
+            className={`flex-1 min-h-0 py-3 space-y-2.5 overflow-y-auto ${
               collapsed ? 'px-2' : 'px-2.5'
             }`}
           >
