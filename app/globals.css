@@ -10,6 +10,7 @@
   --font-mono: var(--font-sans);
   --animate-orb-drift-a: ehsan-orb-drift-a 14s ease-in-out infinite;
   --animate-orb-drift-b: ehsan-orb-drift-b 18s ease-in-out infinite;
+  --animate-splash-pulse: ehsan-splash-pulse 0.9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
 @layer base {
@@ -56,30 +57,13 @@
 }
 
 /* Custom scrollbars for data tables and panels */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: #f1f5f9;
-}
-::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 4px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
-}
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #f1f5f9; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
-/* Tabular numerals for all financial figures and metrics */
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-}
-
-/* Remove tap blue flash highlight on mobile touches */
-* {
-  -webkit-tap-highlight-color: transparent;
-}
+.tabular-nums { font-variant-numeric: tabular-nums; }
+* { -webkit-tap-highlight-color: transparent; }
 
 /* Subtle brand highlight for jump-to-missing-field focus */
 .survey-field-focus-highlight {
@@ -108,28 +92,40 @@
   70% { transform: translate3d(80px, -420px, 0) scale(0.92); opacity: 0.85; }
 }
 
-.brand-metallic-shimmer {
-  background-image: linear-gradient(110deg, rgba(255, 255, 255, 0.96) 36%, #cbfbf1 47%, #ffffff 50%, #5eead4 53%, rgba(255, 255, 255, 0.96) 64%);
+@keyframes ehsan-splash-pulse {
+  0%, 100% { transform: scale(0.96); box-shadow: 0 0 0 0 rgba(0, 87, 86, 0.28); }
+  50% { transform: scale(1.03); box-shadow: 0 0 0 10px rgba(94, 234, 212, 0); }
+}
+
+.brand-metallic-shimmer,
+.brand-splash-shimmer {
   background-size: 240% 100%;
   background-position: 180% 0;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: ehsan-metallic-sweep 8s cubic-bezier(0.25, 0.1, 0.25, 1) infinite;
   will-change: background-position;
+}
+.brand-metallic-shimmer {
+  background-image: linear-gradient(110deg, rgba(255, 255, 255, 0.96) 36%, #cbfbf1 47%, #ffffff 50%, #5eead4 53%, rgba(255, 255, 255, 0.96) 64%);
+  animation: ehsan-metallic-sweep 8s cubic-bezier(0.25, 0.1, 0.25, 1) infinite;
+}
+.brand-splash-shimmer {
+  background-image: linear-gradient(110deg, #005756 32%, #0d9488 44%, #5eead4 50%, #0d9488 56%, #005756 68%);
+  animation: ehsan-metallic-sweep 0.9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .survey-field-focus-highlight {
-    transition: none;
-  }
-  .brand-metallic-shimmer {
+  .survey-field-focus-highlight { transition: none; }
+  .brand-metallic-shimmer,
+  .brand-splash-shimmer {
     animation: none;
     background-image: none;
     -webkit-background-clip: border-box;
     background-clip: border-box;
-    color: #ffffff;
   }
+  .brand-metallic-shimmer { color: #ffffff; }
+  .brand-splash-shimmer { color: var(--brand-primary); }
 }
 
 /* ==========================================================

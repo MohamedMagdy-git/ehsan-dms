@@ -20,6 +20,7 @@ import { DonorPortalView } from '@/components/donor-portal/donor-portal-view';
 import { ReportsView } from '@/components/reports/reports-view';
 import { SettingsView } from '@/components/settings/settings-view';
 import { GlobalConnectivityBanner } from '@/components/common/global-connectivity-banner';
+import { BrandedSplash } from '@/components/common/branded-splash';
 import { Footer } from '@/components/layout/footer';
 import { MobileBottomNav } from '@/components/layout/mobile-bottom-nav';
 
@@ -188,14 +189,7 @@ function AuthGate() {
   const { isAuthenticated, isAuthReady } = useAuth();
 
   if (!isAuthReady) {
-    return (
-      <div className="min-h-screen bg-[var(--app-canvas)] flex items-center justify-center">
-        <div
-          className="w-8 h-8 rounded-full border-2 border-[#005756]/20 border-t-[#005756] animate-spin"
-          aria-label="جاري تهيئة الجلسة"
-        />
-      </div>
-    );
+    return <BrandedSplash fullScreen />;
   }
 
   if (!isAuthenticated) {
