@@ -57,7 +57,7 @@ function RoleCardVisual({
       <div className="absolute inset-0 ring-1 ring-inset ring-white/10 pointer-events-none" />
 
       {/* Smooth Feathered Bottom Gradient Overlay (Zero Hard Edges) */}
-      <div className="absolute inset-x-0 bottom-0 z-10 w-full px-3 pt-8 pb-2.5 bg-gradient-to-t from-black/85 via-black/40 to-transparent flex items-center justify-between gap-2">
+      <div className="absolute inset-x-0 bottom-0 z-10 w-full px-3 pt-12 pb-2.5 bg-gradient-to-t from-black/85 via-black/40 to-transparent flex items-center justify-between gap-2">
         <span className="text-white/95 text-xs font-medium tracking-wide drop-shadow-sm truncate">
           {caption}
         </span>

@@ -33,10 +33,18 @@ export function LoginBrandPanel() {
       aria-label="الهوية المؤسسية لمنظومة إحسان"
       className="hidden lg:flex flex-col justify-between relative overflow-hidden bg-gradient-to-br from-[#0F1B1F] via-[#121E22] to-[#004544] text-white p-12 xl:p-14 select-none"
     >
-      {/* Subtle architectural radial glow & hairline grid */}
+      {/* Subtle architectural radial glow, floating emerald-teal orbs & hairline grid */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_18%_18%,rgba(0,87,86,0.38),transparent_54%),radial-gradient(circle_at_85%_88%,rgba(0,107,106,0.22),transparent_48%)]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-4 -right-12 w-96 h-96 rounded-full bg-[radial-gradient(circle,rgba(94,234,212,0.34)_0%,rgba(16,185,129,0.22)_38%,rgba(0,107,106,0.08)_65%,transparent_76%)] blur-2xl will-change-transform animate-orb-drift-a motion-reduce:animate-none"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-4 -left-12 w-[26rem] h-[26rem] rounded-full bg-[radial-gradient(circle,rgba(52,211,153,0.30)_0%,rgba(20,184,166,0.20)_40%,rgba(0,87,86,0.08)_66%,transparent_76%)] blur-3xl will-change-transform animate-orb-drift-b motion-reduce:animate-none"
       />
       <div
         aria-hidden="true"
@@ -49,7 +57,7 @@ export function LoginBrandPanel() {
           <HandHeart size={22} className="text-white" />
         </div>
         <div>
-          <span className="block text-lg font-bold tracking-tight text-white leading-tight">
+          <span className="inline-block py-0.5 text-lg font-bold tracking-tight leading-tight brand-metallic-shimmer">
             منظومة إحسان
           </span>
           <span className="block text-xs text-white/75 mt-0.5">
