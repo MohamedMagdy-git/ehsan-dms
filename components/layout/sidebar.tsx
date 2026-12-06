@@ -75,12 +75,12 @@ export function Sidebar({
         >
           {!collapsed ? (
             <>
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-[14px] bg-white/[0.08] border border-white/15 flex items-center justify-center relative shrink-0">
+              <div className="group flex items-center gap-3 cursor-default">
+                <div className="w-10 h-10 rounded-[14px] bg-white/[0.08] border border-white/15 flex items-center justify-center relative shrink-0 transition-all duration-300 group-hover:scale-105 group-hover:bg-white/[0.13] group-hover:border-white/25 group-hover:shadow-[0_0_16px_rgba(94,234,212,0.22)] motion-reduce:transition-none motion-reduce:group-hover:scale-100">
                   <HandHeart size={20} className="relative z-10 text-white" />
                 </div>
                 <div>
-                  <h1 className="font-bold text-base leading-tight tracking-tight text-white">
+                  <h1 className="inline-block py-0.5 font-bold text-base leading-tight tracking-tight brand-hover-shimmer">
                     منظومة إحسان
                   </h1>
                   <p className="text-xs text-white/70 mt-0.5">

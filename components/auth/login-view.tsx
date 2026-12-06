@@ -49,9 +49,19 @@ export function LoginView() {
   return (
     <div className="min-h-screen w-full bg-slate-50/60 grid grid-cols-1 lg:grid-cols-2">
       {/* Right Side in RTL: Admin Login Form Area */}
-      <main className="flex flex-col justify-between px-5 py-7 sm:px-10 sm:py-10 lg:px-16 bg-slate-50/60">
+      <main className="relative overflow-hidden flex flex-col justify-between px-5 py-7 sm:px-10 sm:py-10 lg:px-16 bg-slate-50/80 lg:bg-slate-50/60">
+        {/* Mobile & Tablet Subtle Architectural Hairline Grid & Radial Glow */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 lg:hidden bg-[linear-gradient(to_right,rgba(15,23,42,0.035)_1px,transparent_1px),linear-gradient(to_bottom,rgba(15,23,42,0.035)_1px,transparent_1px)] bg-[size:48px_48px]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 m-auto w-80 h-80 sm:w-[26rem] sm:h-[26rem] rounded-full lg:hidden bg-[radial-gradient(circle,rgba(0,87,86,0.06)_0%,rgba(0,87,86,0.04)_45%,transparent_72%)] blur-3xl"
+        />
+
         {/* Mobile & Tablet Brand Lockup */}
-        <div className="flex lg:hidden items-center justify-center gap-3 pt-2">
+        <div className="relative z-10 flex lg:hidden items-center justify-center gap-3 pt-2">
           <div className="w-11 h-11 rounded-2xl bg-[var(--brand-primary)] text-white flex items-center justify-center shadow-xs shrink-0">
             <HandHeart size={22} />
           </div>
@@ -66,7 +76,7 @@ export function LoginView() {
         <div className="hidden lg:block h-4" aria-hidden="true" />
 
         {/* Centered Form Card */}
-        <div className="w-full max-w-[400px] mx-auto my-auto py-8">
+        <div className="relative z-10 w-full max-w-[400px] mx-auto my-auto py-8">
           <div className="bg-white border border-slate-200/85 rounded-2xl p-6 sm:p-8 shadow-[0_8px_30px_-16px_rgba(15,23,42,0.08)]">
             <header className="mb-6 text-right">
               <h1 className="text-2xl font-bold text-slate-900 tracking-tight leading-tight">
@@ -218,7 +228,7 @@ export function LoginView() {
         </div>
 
         {/* Quiet Copyright Footer */}
-        <footer className="text-center text-xs text-slate-400 pb-1">
+        <footer className="relative z-10 text-center text-xs text-slate-400 pb-1">
           منظومة إحسان للمساعدات الإنسانية · الإصدار التجريبي v0.9.5
         </footer>
       </main>
