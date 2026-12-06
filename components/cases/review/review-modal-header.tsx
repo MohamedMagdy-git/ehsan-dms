@@ -15,6 +15,9 @@ interface ReviewModalHeaderProps {
   prefersReducedMotion: boolean | null;
   onSelectTab: (tab: 'summary' | 'full_survey') => void;
   onClose: () => void;
+  onPointerDown?: (e: React.PointerEvent<HTMLDivElement>) => void;
+  onPointerMove?: (e: React.PointerEvent<HTMLDivElement>) => void;
+  onPointerUp?: (e: React.PointerEvent<HTMLDivElement>) => void;
 }
 
 function getPriorityMeta(priority: PriorityLevel, rating?: 1 | 2 | 3 | 4 | 5 | null) {
@@ -39,6 +42,9 @@ export function ReviewModalHeader({
   prefersReducedMotion,
   onSelectTab,
   onClose,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
 }: ReviewModalHeaderProps) {
   const canonicalStatus = normalizeCaseStatus(caseItem.status, caseItem.isVisitOverdue);
   const priorityMeta = getPriorityMeta(caseItem.priority, ms.section6.priorityRating);
@@ -48,7 +54,26 @@ export function ReviewModalHeader({
 
   return (
     <>
-      <div className="bg-slate-50 border-b border-slate-200/80 px-4 sm:px-6 py-3.5 sm:py-4 flex items-start justify-between shrink-0 gap-3">
+      <div
+        role="slider"
+        tabIndex={0}
+        aria-label="اسحب الشريط لأسفل لإغلاق النافذة"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={90}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowDown' || e.key === 'Escape') onClose();
+        }}
+        className="sm:hidden w-full flex items-center justify-center shrink-0 touch-none select-none cursor-grab active:cursor-grabbing bg-slate-50"
+      >
+        <div className="w-12 h-1.5 bg-slate-200 rounded-full mx-auto my-2.5 sm:hidden" />
+      </div>
+
+      <div className="bg-slate-50 border-b border-slate-200/80 px-4 sm:px-6 pt-1 pb-3.5 sm:py-4 flex items-start justify-between shrink-0 gap-3">
         <div className="min-w-0 space-y-1">
           <div className="flex items-center gap-2 flex-wrap">
             <h2 className="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate max-w-full">

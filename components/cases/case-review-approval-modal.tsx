@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useReducedMotion } from 'motion/react';
+import { motion, MotionConfig, useReducedMotion } from 'motion/react';
 import { useApp } from '@/context/app-context';
 import { useToast } from '@/context/toast-context';
 import type { BeneficiaryCase } from '@/types';
@@ -15,6 +15,7 @@ import { ReviewModalHeader } from './review/review-modal-header';
 import { ReviewModalSummaryTab } from './review/review-modal-summary-tab';
 import { ReviewModalDialogs } from './review/review-modal-dialogs';
 import { buildReviewCaseDerivedData } from './review/review-modal-helpers';
+import { useReviewSheet } from './review/use-review-sheet';
 
 interface CaseReviewApprovalModalProps {
   caseItem: BeneficiaryCase | null;
@@ -39,6 +40,7 @@ export function CaseReviewApprovalModal({
   } = useApp();
   const { toast } = useToast();
   const prefersReducedMotion = useReducedMotion();
+  const sheet = useReviewSheet({ isOpen, onClose });
 
   const surveyComp = caseItem ? calculateFieldSurveyCompleteness(caseItem) : null;
 
@@ -99,23 +101,47 @@ export function CaseReviewApprovalModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/75 backdrop-blur-xs p-0 sm:p-4 overflow-y-auto font-sans"
-      dir="rtl"
-    >
-      <div className="relative w-full max-w-4xl h-[92vh] sm:h-auto sm:max-h-[92vh] bg-white rounded-t-2xl sm:rounded-2xl shadow-xl flex flex-col overflow-hidden border border-slate-200">
-        <ReviewModalHeader
-          caseItem={caseItem}
-          ms={ms}
-          activeTab={activeTab}
-          totalFields={surveyComp.totalFields}
-          missingCount={surveyComp.missingItems.length}
-          prefersReducedMotion={prefersReducedMotion}
-          onSelectTab={setActiveTab}
-          onClose={onClose}
-        />
+    <MotionConfig reducedMotion="user">
+      <div
+        onClick={(e) => {
+          if (e.target === e.currentTarget) sheet.requestClose();
+        }}
+        className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs sm:flex sm:items-center sm:justify-center sm:p-4 font-sans"
+        dir="rtl"
+      >
+        <motion.div
+          key={caseItem.id}
+          initial={sheet.isMobileViewport ? { y: '100%' } : false}
+          animate={
+            sheet.isMobileViewport
+              ? { y: sheet.isClosing ? '100%' : sheet.offsetY }
+              : { y: 0 }
+          }
+          transition={
+            sheet.isMobileViewport && !sheet.isDragging
+              ? { type: 'spring', stiffness: 360, damping: 34, mass: 0.85 }
+              : { duration: 0 }
+          }
+          onAnimationComplete={() => {
+            if (sheet.isClosing) sheet.finalizeClose();
+          }}
+          className="fixed inset-x-0 bottom-0 sm:relative sm:inset-auto w-full max-w-4xl max-h-[90vh] bg-white rounded-t-2xl sm:rounded-2xl shadow-xl flex flex-col overflow-hidden border-t sm:border border-slate-200"
+        >
+          <ReviewModalHeader
+            caseItem={caseItem}
+            ms={ms}
+            activeTab={activeTab}
+            totalFields={surveyComp.totalFields}
+            missingCount={surveyComp.missingItems.length}
+            prefersReducedMotion={prefersReducedMotion}
+            onSelectTab={setActiveTab}
+            onClose={sheet.requestClose}
+            onPointerDown={sheet.handlePointerDown}
+            onPointerMove={sheet.handlePointerMove}
+            onPointerUp={sheet.handlePointerEnd}
+          />
 
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 bg-white min-w-0">
+          <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-3 sm:p-6 space-y-5 bg-white min-w-0">
           {activeTab === 'full_survey' ? (
             <CaseSurveyQAList
               caseData={caseItem}
@@ -179,7 +205,8 @@ export function CaseReviewApprovalModal({
           onConfirmReturn={handleConfirmReturn}
           onConfirmReject={handleConfirmReject}
         />
+        </motion.div>
       </div>
-    </div>
+    </MotionConfig>
   );
 }

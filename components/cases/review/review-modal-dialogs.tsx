@@ -128,17 +128,17 @@ export function ReviewModalDialogs({
         </div>
       )}
 
-      <div className="bg-slate-50 px-4 sm:px-6 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:py-3.5 border-t border-slate-200/80 shrink-0 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onSetActiveAction('approve')}
-            className="bg-[#005756] text-white hover:bg-[#004746] rounded-lg h-9 px-4 text-xs font-medium transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
-          >
-            <CheckCircle2 size={15} className="shrink-0" />
-            <span>اعتماد الحالة</span>
-          </button>
+      <div className="bg-slate-50 px-4 sm:px-6 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:py-3.5 border-t border-slate-200/80 shrink-0 flex flex-col sm:flex-row sm:items-center sm:gap-2">
+        <button
+          type="button"
+          onClick={() => onSetActiveAction('approve')}
+          className="w-full sm:w-auto h-10 sm:h-9 sm:px-4 bg-[#005756] text-white rounded-lg font-medium text-xs flex items-center justify-center gap-2 hover:bg-[#004746] transition-colors cursor-pointer whitespace-nowrap"
+        >
+          <CheckCircle2 size={15} className="shrink-0" />
+          <span>اعتماد الحالة</span>
+        </button>
 
+        <div className="flex items-center gap-2 w-full mt-2 sm:mt-0 sm:flex-1 sm:justify-between">
           <button
             type="button"
             onClick={() => {
@@ -149,21 +149,21 @@ export function ReviewModalDialogs({
               }
               onSetActiveAction('return');
             }}
-            className="bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-none rounded-lg h-9 px-3 text-xs font-medium transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="flex-1 sm:flex-initial h-9 sm:px-3 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-none rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
           >
             <RotateCcw size={14} className="text-slate-400 shrink-0" />
             <span>إعادة للاستكمال</span>
           </button>
-        </div>
 
-        <button
-          type="button"
-          onClick={() => onSetActiveAction('reject')}
-          className="bg-white text-rose-600 hover:bg-rose-50 border border-rose-200 shadow-none rounded-lg h-9 px-3 text-xs font-medium transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
-        >
-          <Ban size={14} className="shrink-0" />
-          <span>رفض الملف</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => onSetActiveAction('reject')}
+            className="flex-1 sm:flex-initial h-9 sm:px-3 bg-rose-50/50 border border-rose-200 text-rose-600 hover:bg-rose-100/60 shadow-none rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <Ban size={14} className="shrink-0" />
+            <span>رفض الملف</span>
+          </button>
+        </div>
       </div>
     </>
   );
