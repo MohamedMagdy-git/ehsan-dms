@@ -10,7 +10,6 @@ interface ReviewModalDialogsProps {
   caseItem: BeneficiaryCase;
   ms: UnifiedMobileSurveyData;
   surveyComp: SurveyCompletenessResult;
-  isAttachmentsComplete: boolean;
   activeAction: 'none' | 'approve' | 'return' | 'reject';
   approvalNotes: string;
   revisionReason: string;
@@ -24,14 +23,12 @@ interface ReviewModalDialogsProps {
   onConfirmApprove: () => void;
   onConfirmReturn: () => void;
   onConfirmReject: () => void;
-  onCloseModal: () => void;
 }
 
 export function ReviewModalDialogs({
   caseItem,
   ms,
   surveyComp,
-  isAttachmentsComplete,
   activeAction,
   approvalNotes,
   revisionReason,
@@ -45,7 +42,6 @@ export function ReviewModalDialogs({
   onConfirmApprove,
   onConfirmReturn,
   onConfirmReject,
-  onCloseModal,
 }: ReviewModalDialogsProps) {
   return (
     <>
@@ -132,19 +128,15 @@ export function ReviewModalDialogs({
         </div>
       )}
 
-      <div className="bg-slate-50 px-4 sm:px-6 py-3 border-t border-slate-200/80 shrink-0 flex flex-wrap items-center justify-between gap-2.5">
+      <div className="bg-slate-50 px-4 sm:px-6 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:py-3.5 border-t border-slate-200/80 shrink-0 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => onSetActiveAction('approve')}
-            className="px-4 py-2 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="bg-[#005756] text-white hover:bg-[#004746] rounded-lg h-9 px-4 text-xs font-medium transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
-            <CheckCircle2 size={15} />
-            <span>
-              {surveyComp.isComplete && isAttachmentsComplete
-                ? 'اعتماد الحالة (مكتمل 100%)'
-                : 'اعتماد الحالة'}
-            </span>
+            <CheckCircle2 size={15} className="shrink-0" />
+            <span>اعتماد الحالة</span>
           </button>
 
           <button
@@ -157,36 +149,21 @@ export function ReviewModalDialogs({
               }
               onSetActiveAction('return');
             }}
-            className="px-3.5 py-2 border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            className="bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-none rounded-lg h-9 px-3 text-xs font-medium transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
-            <RotateCcw size={14} className="text-slate-400" />
-            <span>إعادة لاستكمال البيانات</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onSetActiveAction('reject')}
-            className="px-3 py-2 border border-rose-200 bg-white text-rose-700 hover:bg-rose-50 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-          >
-            <Ban size={14} />
-            <span>رفض وحذف الملف</span>
+            <RotateCcw size={14} className="text-slate-400 shrink-0" />
+            <span>إعادة للاستكمال</span>
           </button>
         </div>
 
-        <div className="flex items-center gap-3">
-          <span className="hidden sm:inline text-xs font-medium text-slate-500 tabular-nums">
-            اكتمال الاستمارة:{' '}
-            <strong className="text-slate-800">{surveyComp.completenessPercentage}%</strong> (
-            {surveyComp.completedFields}/{surveyComp.totalFields})
-          </span>
-          <button
-            type="button"
-            onClick={onCloseModal}
-            className="px-4 py-2 border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
-          >
-            إغلاق
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => onSetActiveAction('reject')}
+          className="bg-white text-rose-600 hover:bg-rose-50 border border-rose-200 shadow-none rounded-lg h-9 px-3 text-xs font-medium transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+        >
+          <Ban size={14} className="shrink-0" />
+          <span>رفض الملف</span>
+        </button>
       </div>
     </>
   );

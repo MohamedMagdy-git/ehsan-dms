@@ -4,6 +4,7 @@ import React, { useState, useCallback } from 'react';
 import { motion, MotionConfig } from 'motion/react';
 import { useApp } from '@/context/app-context';
 import type { CaseDetailsTab } from '@/context/app-context.types';
+import { normalizeCaseStatus } from '@/lib/case-status';
 import {
   DeliveryProofPreviewModal,
   type DeliveryProofPreviewTarget,
@@ -14,6 +15,7 @@ import { useCaseDetailsData } from './details/use-case-details-data';
 import { useCaseDetailsSheet } from './details/use-case-details-sheet';
 import { DetailsHeader } from './details/details-header';
 import { DetailsTabBar } from './details/details-tab-bar';
+import { DetailsFooter } from './details/details-footer';
 import { TabOverview } from './details/tab-overview';
 import { TabFamilyHealth } from './details/tab-family-health';
 import { TabFinancialsSurvey } from './details/tab-financials-survey';
@@ -76,6 +78,11 @@ export function CaseDetailsModal({ initialTab }: CaseDetailsModalProps = {}) {
 
   if (!selectedCaseId || !data.currentCase || !data.checklist) return null;
   const { currentCase, checklist } = data;
+  const canonicalStatus = normalizeCaseStatus(currentCase.status, currentCase.isVisitOverdue);
+  const isPendingApproval =
+    canonicalStatus === 'pending_review' || canonicalStatus === 'needs_revision';
+  const showManagerReviewBtn =
+    permissions.canManageCases && !data.isResearcherPOV && isPendingApproval;
 
   return (
     <MotionConfig reducedMotion="user">
@@ -109,12 +116,8 @@ export function CaseDetailsModal({ initialTab }: CaseDetailsModalProps = {}) {
         >
           <DetailsHeader
             currentCase={currentCase}
-            canViewPII={permissions.canViewBeneficiaryPII}
-            canManageCases={permissions.canManageCases}
-            isResearcherPOV={data.isResearcherPOV}
             isAdmin={currentUserRole === 'admin'}
             sheetSnap={sheet.sheetSnap}
-            latestDeliveryProofEntry={data.latestDeliveryProofEntry}
             onPointerDown={sheet.handleSheetPointerDown}
             onPointerMove={sheet.handleSheetPointerMove}
             onPointerUp={sheet.handleSheetPointerEnd}
@@ -124,10 +127,7 @@ export function CaseDetailsModal({ initialTab }: CaseDetailsModalProps = {}) {
               else sheet.setIsClosing(true);
             }}
             onClose={sheet.requestClose}
-            onOpenReviewApproval={() => setIsReviewApprovalOpen(true)}
-            onEditCase={() => setEditingCase(currentCase)}
             onOpenExceptionDialog={() => setShowExceptionDialog(true)}
-            onPreviewDeliveryProof={setPreviewProofTarget}
           />
 
           <DetailsTabBar
@@ -202,19 +202,13 @@ export function CaseDetailsModal({ initialTab }: CaseDetailsModalProps = {}) {
             )}
           </div>
 
-          <div className="px-4 sm:px-6 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between shrink-0">
-            <span className="text-slate-500 text-xs tabular-nums">
-              كود الحالة: {currentCase.code} · اكتمال الاستمارة:{' '}
-              <strong className="text-slate-800">{checklist.completenessPercentage}%</strong>
-            </span>
-            <button
-              type="button"
-              onClick={sheet.requestClose}
-              className="px-4 py-2 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg font-semibold text-xs transition-colors cursor-pointer"
-            >
-              إغلاق
-            </button>
-          </div>
+          <DetailsFooter
+            canManageCases={permissions.canManageCases}
+            showManagerReviewBtn={showManagerReviewBtn}
+            onOpenReviewApproval={() => setIsReviewApprovalOpen(true)}
+            onEditCase={() => setEditingCase(currentCase)}
+            onClose={sheet.requestClose}
+          />
         </motion.div>
 
         <DetailsDialogs

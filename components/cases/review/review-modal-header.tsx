@@ -42,45 +42,37 @@ export function ReviewModalHeader({
 }: ReviewModalHeaderProps) {
   const canonicalStatus = normalizeCaseStatus(caseItem.status, caseItem.isVisitOverdue);
   const priorityMeta = getPriorityMeta(caseItem.priority, ms.section6.priorityRating);
+  const locationLabel = caseItem.district || caseItem.governorate || 'غير محدد';
+  const researcherLabel =
+    ms.section1.caseManagerName || caseItem.assignedResearcher || 'غير محدد';
 
   return (
     <>
-      <div className="bg-slate-50 border-b border-slate-200/80 px-4 sm:px-6 py-3.5 sm:py-4 flex items-start sm:items-center justify-between shrink-0 gap-3">
-        <div className="min-w-0">
+      <div className="bg-slate-50 border-b border-slate-200/80 px-4 sm:px-6 py-3.5 sm:py-4 flex items-start justify-between shrink-0 gap-3">
+        <div className="min-w-0 space-y-1">
           <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 leading-tight">
+            <h2 className="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate max-w-full">
               {ms.section2.fullName || caseItem.primaryName || caseItem.fullName}
             </h2>
-            {caseItem.secondaryName && (
-              <span className="text-xs text-slate-500 font-normal">({caseItem.secondaryName})</span>
-            )}
             <span className={CASE_STATUS_META[canonicalStatus].badgeClassName}>
               {CASE_STATUS_META[canonicalStatus].label}
             </span>
           </div>
-          <p className="text-xs text-slate-500 flex items-center gap-x-2 gap-y-1 mt-1 flex-wrap tabular-nums">
+          <p className="text-xs text-slate-500 tabular-nums truncate">
             <span>{caseItem.code}</span>
-            <span aria-hidden="true">·</span>
-            <span>مسؤول الحالة: {ms.section1.caseManagerName || caseItem.assignedResearcher || 'غير محدد'}</span>
-            {ms.section1.visitorName && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>الزائر: {ms.section1.visitorName}</span>
-              </>
-            )}
-            <span aria-hidden="true">·</span>
-            <span>
-              تاريخ الزيارة: {ms.section1.visitDate || caseItem.lastVisitDate || caseItem.registrationDate}
-            </span>
-            <span aria-hidden="true">·</span>
+            <span className="mx-1.5 text-slate-300" aria-hidden="true">·</span>
+            <span>{locationLabel}</span>
+            <span className="mx-1.5 text-slate-300" aria-hidden="true">·</span>
             <span className={priorityMeta.textCls}>{priorityMeta.label}</span>
+            <span className="mx-1.5 text-slate-300" aria-hidden="true">·</span>
+            <span>{researcherLabel}</span>
           </p>
         </div>
 
         <button
           type="button"
           onClick={onClose}
-          className="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg hover:bg-slate-200/60 transition-colors cursor-pointer shrink-0"
+          className="text-slate-400 hover:text-slate-700 p-1.5 min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg hover:bg-slate-200/60 transition-colors cursor-pointer shrink-0"
           aria-label="إغلاق النافذة"
         >
           <X size={20} />

@@ -219,7 +219,7 @@ export function LoginView() {
 
         {/* Quiet Copyright Footer */}
         <footer className="text-center text-xs text-slate-400 pb-1">
-          منظومة إحسان للمساعدات الإنسانية · الإصدار الداخلي v0.9.5
+          منظومة إحسان للمساعدات الإنسانية · الإصدار التجريبي v0.9.5
         </footer>
       </main>
 

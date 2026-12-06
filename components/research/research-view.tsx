@@ -155,11 +155,11 @@ export function ResearchView() {
           </div>
 
           <div className="flex items-center gap-2">
-            <button type="button" onClick={() => openFieldSurvey()} className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[40px] bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer">
+            <button type="button" onClick={() => openFieldSurvey()} className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 h-9 px-4 text-xs font-medium text-white bg-[#005756] hover:bg-[#004746] rounded-xl shadow-none transition-colors whitespace-nowrap shrink-0 cursor-pointer">
               <MapPin size={15} />
               <span>ابدأ بحث حالة</span>
             </button>
-            <button type="button" onClick={() => setShowNewVisitModal(true)} className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[40px] bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-lg border border-slate-200/80 transition-colors whitespace-nowrap shrink-0 cursor-pointer">
+            <button type="button" onClick={() => setShowNewVisitModal(true)} className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 h-9 px-4 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 hover:border-slate-300 rounded-xl shadow-none transition-colors whitespace-nowrap shrink-0 cursor-pointer">
               <Plus size={15} className="text-slate-400" />
               <span>تسجيل زيارة سريعة</span>
             </button>

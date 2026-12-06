@@ -110,7 +110,7 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
             <button
               type="button"
               onClick={() => openFieldSurvey()}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-white border border-slate-200/80 hover:bg-slate-50 hover:text-[var(--brand-primary)] text-slate-700 text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-2 h-9 px-4 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 hover:border-slate-300 rounded-xl shadow-none transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <MapPin size={15} className="text-slate-400" />
               <span>بحث ميداني</span>

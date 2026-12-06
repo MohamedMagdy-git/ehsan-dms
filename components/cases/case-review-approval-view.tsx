@@ -85,7 +85,7 @@ export function CaseReviewApprovalView() {
           <button
             type="button"
             onClick={() => setActiveSection('cases')}
-            className="px-3.5 py-2 min-h-[40px] bg-white border border-slate-200/80 hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center justify-center gap-2 h-9 px-4 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 hover:border-slate-300 rounded-xl shadow-none transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <ArrowRight size={14} className="text-slate-400" />
             <span>رجوع لسجل الحالات</span>

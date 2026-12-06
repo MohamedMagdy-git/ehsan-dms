@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Banknote, HandHeart, MapPin, Scale } from 'lucide-react';
+import { Banknote, FileSearch, HandHeart, Scale } from 'lucide-react';
 
 interface OperationalPillar {
   id: string;
@@ -12,17 +12,17 @@ interface OperationalPillar {
 const OPERATIONAL_PILLARS: OperationalPillar[] = [
   {
     id: 'field-audit',
-    text: 'تدقيق ميداني بالأدلة الصوتية والجغرافية.',
-    icon: MapPin,
+    text: 'إدارة الحالات واستخراج كشوفات النزول الميداني للباحث',
+    icon: FileSearch,
   },
   {
     id: 'smart-scoring',
-    text: 'محرك تقييم ذكي يحدد أولويات الاحتياج تلقائياً.',
+    text: 'حساب آلي لنسبة العجز المالي ودرجة الأولوية',
     icon: Scale,
   },
   {
     id: 'transparent-cycles',
-    text: 'دورات صرف وتوزيع مالي منضبطة وشفافة.',
+    text: 'تنظيم كشوفات الصرف ومتابعة الميزانية الشهرية',
     icon: Banknote,
   },
 ];
@@ -65,8 +65,7 @@ export function LoginBrandPanel() {
             إدارة وتخصيص المساعدات بدقة وعدالة
           </h2>
           <p className="text-sm text-white/70 leading-relaxed max-w-md">
-            منصة تنفيذية موحدة لإدارة الحالات المستحقة، ومراجعة الأبحاث الميدانية،
-            واعتماد دورات الدعم الشهري.
+            منظومة ذكية لمتابعة الأبحاث الميدانية وتخصيص المساعدات الشهرية لمستحقيها.
           </p>
         </div>
 
