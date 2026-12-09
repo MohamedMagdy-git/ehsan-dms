@@ -99,11 +99,24 @@
 }
 
 @keyframes ehsan-hover-sweep {
-  0% { background-position: 160% 0; }
-  100% { background-position: -160% 0; }
+  0% { background-position: 100% 0; }
+  100% { background-position: 0% 0; }
 }
 
-.brand-metallic-shimmer,
+@keyframes ehsan-logo-sweep {
+  0% { transform: translateX(-1400px) skewX(-20deg); opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translateX(2100px) skewX(-20deg); opacity: 0; }
+}
+
+@keyframes ehsan-light-sweep-periodic {
+  0% { transform: translateX(-140%) skewX(-20deg); opacity: 0; }
+  4% { opacity: 1; }
+  21% { transform: translateX(260%) skewX(-20deg); opacity: 1; }
+  24%, 100% { transform: translateX(260%) skewX(-20deg); opacity: 0; }
+}
+
 .brand-splash-shimmer {
   background-size: 240% 100%;
   background-position: 180% 0;
@@ -111,39 +124,65 @@
   background-clip: text;
   color: transparent;
   will-change: background-position;
-}
-.brand-metallic-shimmer {
-  background-image: linear-gradient(110deg, rgba(255, 255, 255, 0.96) 36%, #cbfbf1 47%, #ffffff 50%, #5eead4 53%, rgba(255, 255, 255, 0.96) 64%);
-  animation: ehsan-metallic-sweep 8s cubic-bezier(0.25, 0.1, 0.25, 1) infinite;
-}
-.brand-splash-shimmer {
   background-image: linear-gradient(110deg, #005756 32%, #0d9488 44%, #5eead4 50%, #0d9488 56%, #005756 68%);
   animation: ehsan-metallic-sweep 0.9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
-.brand-hover-shimmer { color: #ffffff; }
+
+.brand-hover-shimmer {
+  color: #ffffff;
+}
+
 .group:hover .brand-hover-shimmer {
-  background-image: linear-gradient(110deg, #ffffff 34%, #cbfbf1 46%, #ffffff 50%, #5eead4 54%, #ffffff 66%);
-  background-size: 240% 100%;
-  background-position: 160% 0;
+  background-image: linear-gradient(110deg, #ffffff 38%, #99f6e4 46%, #5eead4 50%, #99f6e4 54%, #ffffff 62%);
+  background-size: 300% 100%;
+  background-position: 100% 0;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: ehsan-hover-sweep 0.9s cubic-bezier(0.22, 1, 0.36, 1) 1 forwards;
+  will-change: background-position;
+  animation: ehsan-hover-sweep 0.85s cubic-bezier(0.22, 1, 0.36, 1) 1 forwards;
+}
+
+.brand-logo-sweep-hover {
+  transform: translateX(-1400px) skewX(-20deg);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.group:hover .brand-logo-sweep-hover {
+  animation: ehsan-logo-sweep 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.12s 1 forwards;
+}
+
+.brand-light-sweep-periodic {
+  transform: translateX(-140%) skewX(-20deg);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: ehsan-light-sweep-periodic 4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .survey-field-focus-highlight { transition: none; }
-  .brand-metallic-shimmer,
-  .brand-splash-shimmer,
+  .brand-splash-shimmer {
+    animation: none;
+    background-image: none;
+    -webkit-background-clip: border-box;
+    background-clip: border-box;
+    color: var(--brand-primary);
+  }
+  .brand-hover-shimmer,
   .group:hover .brand-hover-shimmer {
     animation: none;
     background-image: none;
     -webkit-background-clip: border-box;
     background-clip: border-box;
+    color: #ffffff;
   }
-  .brand-metallic-shimmer,
-  .group:hover .brand-hover-shimmer { color: #ffffff; }
-  .brand-splash-shimmer { color: var(--brand-primary); }
+  .brand-logo-sweep-hover,
+  .group:hover .brand-logo-sweep-hover,
+  .brand-light-sweep-periodic {
+    animation: none;
+    opacity: 0;
+  }
 }
 
 /* ==========================================================

@@ -4,7 +4,7 @@ import { ServiceWorkerRegister } from '@/components/common/service-worker-regist
 import { ToastProvider } from '@/context/toast-context';
 
 export const viewport: Viewport = {
-  themeColor: '#ffffff',
+  themeColor: '#005756',
   colorScheme: 'light',
   width: 'device-width',
   initialScale: 1,
@@ -14,14 +14,21 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: 'منظومة إحسان | إدارة الحالات وتخصيص المساعدات',
   description: 'منصة شاملة لإدارة حالات المستحقين، والبحث الميداني الدوري، وإدارة التبرعات، وتخصيص الميزانية الشهرية المتغيرة وفق معايير الاحتياج والأولوية.',
+  manifest: '/manifest.webmanifest',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
     title: 'إحسان',
   },
   icons: {
-    icon: '/icon.svg',
-    apple: '/icon.svg',
+    icon: [
+      { url: '/icon.svg?v=2', type: 'image/svg+xml' },
+      { url: '/api/pwa-icon?size=192&v=2', sizes: '192x192', type: 'image/png' },
+      { url: '/api/pwa-icon?size=512&v=2', sizes: '512x512', type: 'image/png' },
+    ],
+    apple: [
+      { url: '/api/pwa-icon?size=180&v=2', sizes: '180x180', type: 'image/png' },
+    ],
   },
   openGraph: {
     title: 'منظومة إحسان | إدارة الحالات وتخصيص المساعدات',
@@ -43,7 +50,7 @@ export default function RootLayout({
   return (
     <html lang="ar" dir="rtl" className="h-full overflow-x-hidden" suppressHydrationWarning>
       <head>
-        <meta name="theme-color" content="#ffffff" />
+        <meta name="theme-color" content="#005756" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="color-scheme" content="light" />
       </head>

@@ -1,16 +1,14 @@
 // Service Worker for Ehsan Platform (منظومة إحسان)
 // Provides offline resilience, app-shell caching, and network resilience for field researchers.
 
-const CACHE_NAME = 'ehsan-app-v2';
+const CACHE_NAME = 'ehsan-app-v3';
 const PRECACHE_ASSETS = [
   '/',
   '/manifest.webmanifest',
-  '/icon.svg',
-  '/pwa-192x192.png',
-  '/pwa-512x512.png',
-  '/pwa-maskable-512x512.png',
-  '/apple-touch-icon.png',
-  '/favicon.ico',
+  '/icon.svg?v=2',
+  '/api/pwa-icon?size=192&v=2',
+  '/api/pwa-icon?size=512&v=2',
+  '/apple-icon',
 ];
 
 // Install Event: Precaches the App Shell
@@ -89,7 +87,12 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Handle images and fonts: Cache-first with background revalidation
-  if (url.pathname.match(/\.(png|jpg|jpeg|svg|webp|ico|woff2?)$/)) {
+  if (
+    url.pathname.match(/\.(png|jpg|jpeg|svg|webp|ico|woff2?)$/) ||
+    url.pathname === '/api/pwa-icon' ||
+    url.pathname === '/apple-icon' ||
+    url.pathname === '/icon'
+  ) {
     event.respondWith(
       caches.match(request).then((cached) => {
         if (cached) {

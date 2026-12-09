@@ -53,10 +53,14 @@ export function LoginBrandPanel() {
       />
 
       {/* Top Brand Mark */}
-      <div className="relative z-10 flex items-center gap-3.5">
-        <IhsanLogo variant="white" className="w-9 h-9" />
-        <div>
-          <span className="inline-block py-0.5 text-lg font-bold tracking-tight leading-tight brand-metallic-shimmer">
+      <div className="relative z-10 inline-flex w-fit items-center gap-3.5 overflow-hidden rounded-xl px-2.5 py-1.5 -mx-2.5 -my-1.5">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-y-2 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/25 to-transparent brand-light-sweep-periodic motion-reduce:hidden motion-reduce:animate-none"
+        />
+        <IhsanLogo variant="white" className="w-9 h-9 relative z-10" />
+        <div className="relative z-10">
+          <span className="inline-block py-0.5 text-lg font-bold tracking-tight leading-tight text-white">
             منظومة إحسان
           </span>
           <span className="block text-xs text-white/75 mt-0.5">

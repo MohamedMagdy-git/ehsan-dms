@@ -70,10 +70,10 @@ export function MobileBottomNav() {
         type="button"
         aria-current={isActive ? 'page' : undefined}
         onClick={() => setActiveSection(item.id)}
-        className={`group pointer-events-auto min-h-[46px] py-1.5 px-1 rounded-xl flex flex-col items-center justify-center active:scale-90 transition-all duration-200 ease-out select-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/25 ${
+        className={`group pointer-events-auto min-h-[46px] py-1.5 px-1 rounded-xl flex flex-col items-center justify-center active:scale-95 transition-all duration-150 ease-out motion-reduce:transition-none select-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/25 ${
           isActive
-            ? 'bg-[#005756]/10 text-[#005756] font-bold'
-            : 'text-slate-600 hover:text-slate-800 font-medium'
+            ? 'bg-[#005756]/10 text-[#005756] font-semibold'
+            : 'text-slate-500 hover:text-slate-800 font-medium'
         }`}
       >
         <span className="pointer-events-none relative inline-flex items-center justify-center">

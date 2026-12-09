@@ -75,10 +75,10 @@ export function Sidebar({
         >
           {!collapsed ? (
             <>
-              <div className="flex items-center gap-3 cursor-default min-w-0">
-                <IhsanLogo variant="white" className="w-9 h-9 shrink-0" />
+              <div className="group flex items-center gap-3 cursor-default min-w-0">
+                <IhsanLogo variant="white" hoverShimmer className="w-9 h-9 shrink-0" />
                 <div className="min-w-0">
-                  <h1 className="inline-block py-0.5 font-bold text-base leading-tight tracking-tight brand-hover-shimmer">
+                  <h1 className="inline-block py-0.5 font-bold text-base leading-tight tracking-tight text-white brand-hover-shimmer">
                     منظومة إحسان
                   </h1>
                   <p className="text-xs text-white/70 mt-0.5">
