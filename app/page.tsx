@@ -9,13 +9,11 @@ import { Sidebar } from '@/components/layout/sidebar';
 import { Header } from '@/components/layout/header';
 import { DashboardView } from '@/components/dashboard/dashboard-view';
 import { CasesView } from '@/components/cases/cases-view';
-import { CaseReviewApprovalView } from '@/components/cases/case-review-approval-view';
 import { ResearchView } from '@/components/research/research-view';
 import { ResearcherProfileView } from '@/components/research/researcher-profile-view';
 import { ResearcherGuideView } from '@/components/research/guide/researcher-guide-view';
 import { DonationsView } from '@/components/donations/donations-view';
 import { AllocationView } from '@/components/allocation/allocation-view';
-import { FastTrackView } from '@/components/fast-track/fast-track-view';
 import { DonorPortalView } from '@/components/donor-portal/donor-portal-view';
 import { ReportsView } from '@/components/reports/reports-view';
 import { SettingsView } from '@/components/settings/settings-view';
@@ -139,13 +137,11 @@ function MainApp() {
           {effectiveSection === 'cases' && (
             <CasesView onOpenNewCase={() => setIsNewCaseModalOpen(true)} />
           )}
-          {effectiveSection === 'cases-review' && <CaseReviewApprovalView />}
           {effectiveSection === 'donations' && (
             <DonationsView
               onOpenNewDonation={() => setIsNewDonationModalOpen(true)}
             />
           )}
-          {effectiveSection === 'fast-track' && <FastTrackView />}
           {effectiveSection === 'allocation' && <AllocationView />}
           {effectiveSection === 'donor-portal' && <DonorPortalView />}
           {effectiveSection === 'reports' && <ReportsView />}

@@ -8,8 +8,7 @@ import {
   Wallet,
   CheckCircle2,
   Mic,
-  FileCheck2,
-  MapPin,
+  Calendar,
 } from 'lucide-react';
 
 export interface StepPreviewProps {
@@ -242,7 +241,7 @@ export function Step04DeliveryPreview({
           >
             <CheckCircle2 size={14} />
           </motion.span>
-          <span>تم التسليم وتوثيق الإيصال</span>
+          <span>تم التسليم</span>
         </span>
       </div>
 
@@ -254,34 +253,14 @@ export function Step04DeliveryPreview({
             y: animateActive ? [1, 0] : 0,
           }}
           transition={{ duration: reducedMotion ? 0 : 0.25 }}
-          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border transition-colors duration-300 ${
+          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border transition-colors duration-300 tabular-nums ${
             isActive
               ? 'bg-[var(--brand-tint)] text-[var(--brand-primary)] border-[var(--brand-tint-border)] font-medium'
               : 'bg-slate-50 text-slate-600 border-slate-200'
           }`}
         >
-          <FileCheck2 size={11} className="text-[var(--brand-primary)]" />
-          <span>صورة الإيصال</span>
-        </motion.span>
-
-        <motion.span
-          initial={false}
-          animate={{
-            opacity: isActive ? 1 : 0.8,
-            y: animateActive ? [1, 0] : 0,
-          }}
-          transition={{
-            duration: reducedMotion ? 0 : 0.25,
-            delay: animateActive ? 0.18 : 0,
-          }}
-          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border transition-colors duration-300 ${
-            isActive
-              ? 'bg-[var(--brand-tint)] text-[var(--brand-primary)] border-[var(--brand-tint-border)] font-medium'
-              : 'bg-slate-50 text-slate-600 border-slate-200'
-          }`}
-        >
-          <MapPin size={11} className="text-[var(--brand-primary)]" />
-          <span>موقع GPS</span>
+          <Calendar size={11} className="text-[var(--brand-primary)]" />
+          <span>تاريخ التسليم · 2026-10-16</span>
         </motion.span>
       </div>
     </div>

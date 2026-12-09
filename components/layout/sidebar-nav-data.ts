@@ -8,8 +8,6 @@ import {
   UserCheck,
   FileSpreadsheet,
   Sliders,
-  Zap,
-  ShieldCheck,
   BookOpenCheck,
 } from 'lucide-react';
 import { NAVIGATION_SECTIONS } from '@/lib/navigation-config';
@@ -30,13 +28,11 @@ export interface NavGroup {
 }
 
 export interface NavGroupsParams {
-  totalCases: number;
   overdueVisitsCases: number;
   pendingReviewCount: number;
 }
 
 export function buildAdminNavGroups({
-  totalCases,
   overdueVisitsCases,
   pendingReviewCount,
 }: NavGroupsParams): NavGroup[] {
@@ -61,7 +57,7 @@ export function buildAdminNavGroups({
           id: 'cases',
           label: NAVIGATION_SECTIONS.cases.sidebarLabel,
           icon: Users,
-          badge: totalCases,
+          badge: pendingReviewCount > 0 ? `${pendingReviewCount}` : null,
         },
         {
           id: 'research',
@@ -69,12 +65,6 @@ export function buildAdminNavGroups({
           icon: ClipboardList,
           badge: overdueVisitsCases > 0 ? `${overdueVisitsCases} متأخر` : null,
           badgeUrgent: overdueVisitsCases > 0,
-        },
-        {
-          id: 'cases-review',
-          label: NAVIGATION_SECTIONS['cases-review'].sidebarLabel,
-          icon: ShieldCheck,
-          badge: pendingReviewCount > 0 ? `${pendingReviewCount}` : null,
         },
         {
           id: 'researcher-profile',
@@ -99,13 +89,6 @@ export function buildAdminNavGroups({
           label: NAVIGATION_SECTIONS.donations.sidebarLabel,
           icon: HeartHandshake,
           badge: null,
-        },
-        {
-          id: 'fast-track',
-          label: NAVIGATION_SECTIONS['fast-track'].sidebarLabel,
-          icon: Zap,
-          badge: null,
-          comingSoon: true,
         },
         {
           id: 'allocation',

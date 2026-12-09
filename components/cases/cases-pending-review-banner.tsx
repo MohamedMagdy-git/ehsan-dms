@@ -1,22 +1,24 @@
 'use client';
 
 import React from 'react';
-import { ArrowLeft, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, RotateCcw, ShieldCheck } from 'lucide-react';
 
 interface CasesPendingReviewBannerProps {
   pendingReviewCount: number;
   pendingOnlyCount: number;
   revisionCount: number;
-  onReviewNow: () => void;
+  isFilteredToAwaiting: boolean;
+  onToggleFilter: () => void;
 }
 
 export function CasesPendingReviewBanner({
   pendingReviewCount,
   pendingOnlyCount,
   revisionCount,
-  onReviewNow,
+  isFilteredToAwaiting,
+  onToggleFilter,
 }: CasesPendingReviewBannerProps) {
-  if (pendingReviewCount <= 0) return null;
+  if (pendingReviewCount <= 0 && !isFilteredToAwaiting) return null;
 
   const countLabel =
     pendingReviewCount === 1
@@ -53,11 +55,24 @@ export function CasesPendingReviewBanner({
 
       <button
         type="button"
-        onClick={onReviewNow}
-        className="bg-[#005756] hover:bg-[#004746] text-white text-xs font-semibold px-3.5 py-2 rounded-xl inline-flex items-center gap-1.5 shadow-xs transition-all duration-150 shrink-0 whitespace-nowrap cursor-pointer"
+        onClick={onToggleFilter}
+        className={
+          isFilteredToAwaiting
+            ? 'bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/80 text-xs font-semibold px-3.5 py-2 rounded-xl inline-flex items-center gap-1.5 shadow-none transition-colors duration-150 shrink-0 whitespace-nowrap cursor-pointer'
+            : 'bg-[#005756] hover:bg-[#004746] text-white text-xs font-semibold px-3.5 py-2 rounded-xl inline-flex items-center gap-1.5 shadow-xs transition-all duration-150 shrink-0 whitespace-nowrap cursor-pointer'
+        }
       >
-        <span>مراجعة الآن</span>
-        <ArrowLeft size={14} className="text-white shrink-0" />
+        {isFilteredToAwaiting ? (
+          <>
+            <RotateCcw size={13} className="text-slate-400 shrink-0" />
+            <span>عرض كل الحالات</span>
+          </>
+        ) : (
+          <>
+            <span>مراجعة الآن</span>
+            <ArrowLeft size={14} className="text-white shrink-0" />
+          </>
+        )}
       </button>
     </div>
   );

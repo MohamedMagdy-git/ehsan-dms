@@ -1,17 +1,23 @@
 'use client';
 
 import React from 'react';
-import { Eye, MapPin, RotateCcw, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, Eye, MapPin, RotateCcw, ShieldCheck } from 'lucide-react';
 import type { BeneficiaryCase } from '@/types';
 import { CASE_STATUS_META, normalizeCaseStatus } from '@/lib/case-status';
 import { getEffectiveCasePriorityInfo } from '@/services/scoring-engine';
-import { calculateFieldSurveyCompleteness } from '@/lib/survey-completeness';
+import {
+  calculateFieldSurveyCompleteness,
+  getCoreDocumentsStats,
+} from '@/lib/survey-completeness';
 
 interface CasesMobileListProps {
   cases: BeneficiaryCase[];
   canManageCases: boolean;
   onSelectCase: (caseId: string) => void;
-  onOpenReviewModal: (c: BeneficiaryCase) => void;
+  onOpenReviewModal: (
+    c: BeneficiaryCase,
+    initialAction?: 'none' | 'approve' | 'return' | 'reject'
+  ) => void;
   onOpenFieldSurvey: (caseId: string) => void;
 }
 
@@ -35,9 +41,14 @@ export function CasesMobileList({
         cases.map((c) => {
           const priorityInfo = getEffectiveCasePriorityInfo(c);
           const completeness = calculateFieldSurveyCompleteness(c);
+          const docStats = getCoreDocumentsStats(c);
           const canonicalStatus = normalizeCaseStatus(c.status, c.isVisitOverdue);
           const statusMeta = CASE_STATUS_META[canonicalStatus];
           const isDeletedCase = canonicalStatus === 'deleted';
+          const isReadyToApprove =
+            canonicalStatus === 'pending_review' &&
+            completeness.missingCount === 0 &&
+            docStats.isComplete;
 
           return (
             <div
@@ -81,10 +92,14 @@ export function CasesMobileList({
               </div>
 
               <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-100">
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 flex-wrap">
                   <span className={statusMeta.badgeClassName}>{statusMeta.label}</span>
                   <span className="text-xs text-slate-500 tabular-nums">
                     {completeness.completenessPercentage}%
+                  </span>
+                  <span className="text-slate-300" aria-hidden="true">·</span>
+                  <span className="text-[11px] text-slate-500 tabular-nums">
+                    الأوراق: {docStats.completed}/{docStats.total}
                   </span>
                 </div>
                 <div className="text-left tabular-nums">
@@ -105,29 +120,50 @@ export function CasesMobileList({
                 ) : null}
               </div>
 
-              <div className="flex items-center gap-2 pt-1" onClick={(e) => e.stopPropagation()}>
+              <div className="flex flex-wrap items-center gap-2 pt-1" onClick={(e) => e.stopPropagation()}>
                 <button
                   type="button"
                   onClick={() => onSelectCase(c.id)}
-                  className="flex-1 min-h-[44px] py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+                  className="flex-1 min-w-[110px] min-h-[44px] py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
                 >
                   <Eye size={15} className="text-slate-500" />
                   <span>التفاصيل</span>
                 </button>
                 {isDeletedCase ? null : canonicalStatus === 'pending_review' ? (
-                  <button
-                    type="button"
-                    onClick={() => onOpenReviewModal(c)}
-                    className="flex-1 min-h-[44px] py-2 px-3 rounded-xl bg-white border border-slate-200/80 hover:bg-slate-50 hover:text-[var(--brand-primary)] text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
-                  >
-                    <ShieldCheck size={15} className="text-slate-400" />
-                    <span>فحص واعتماد</span>
-                  </button>
+                  isReadyToApprove ? (
+                    <button
+                      type="button"
+                      onClick={() => onOpenReviewModal(c, 'approve')}
+                      className="flex-1 min-w-[130px] min-h-[44px] py-2 px-3 rounded-xl bg-[#005756] hover:bg-[#004746] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+                    >
+                      <CheckCircle2 size={15} />
+                      <span>اعتماد الحالة</span>
+                    </button>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => onOpenReviewModal(c, 'none')}
+                        className="flex-1 min-w-[130px] min-h-[44px] py-2 px-3 rounded-xl bg-white border border-slate-200/80 hover:bg-slate-50 hover:text-[var(--brand-primary)] text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+                      >
+                        <ShieldCheck size={15} className="text-slate-400" />
+                        <span>فحص واعتماد</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onOpenReviewModal(c, 'return')}
+                        className="w-full min-h-[44px] py-2 px-3 rounded-xl bg-white border border-slate-200/80 hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+                      >
+                        <RotateCcw size={14} className="text-slate-400" />
+                        <span>إعادة لاستكمال البيانات</span>
+                      </button>
+                    </>
+                  )
                 ) : canonicalStatus === 'needs_revision' ? (
                   <button
                     type="button"
-                    onClick={() => onOpenReviewModal(c)}
-                    className="flex-1 min-h-[44px] py-2 px-3 rounded-xl bg-white border border-slate-200/80 hover:bg-slate-50 hover:text-[var(--brand-primary)] text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+                    onClick={() => onOpenReviewModal(c, 'none')}
+                    className="flex-1 min-w-[130px] min-h-[44px] py-2 px-3 rounded-xl bg-white border border-slate-200/80 hover:bg-slate-50 hover:text-[var(--brand-primary)] text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
                   >
                     <RotateCcw size={15} className="text-slate-400" />
                     <span>متابعة التعديل</span>
@@ -136,7 +172,7 @@ export function CasesMobileList({
                   <button
                     type="button"
                     onClick={() => onOpenFieldSurvey(c.id)}
-                    className="flex-1 min-h-[44px] py-2 px-3 rounded-xl bg-white border border-slate-200/80 hover:bg-slate-50 hover:text-[var(--brand-primary)] text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+                    className="flex-1 min-w-[130px] min-h-[44px] py-2 px-3 rounded-xl bg-white border border-slate-200/80 hover:bg-slate-50 hover:text-[var(--brand-primary)] text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
                   >
                     <MapPin size={14} className="text-slate-400" />
                     <span>{canonicalStatus === 'draft' ? 'بدء بحث' : 'بحث ميداني'}</span>

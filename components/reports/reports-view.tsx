@@ -11,20 +11,20 @@ import {
   Clock,
   User,
   CheckCircle2,
-  FileCheck2,
 } from 'lucide-react';
 import { exportQuickFieldDeliveryToExcel } from '@/services/excel-export';
 import { BeneficiaryCase } from '@/types';
 import { CustodyPrintModal } from '@/components/reports/custody-print-modal';
 import { QuickFieldDeliveryModal } from '@/components/reports/quick-field-delivery-modal';
 import { tafqeetNumberToArabicWords } from '@/lib/tafqeet';
-import { getDefaultDeliveryNote, getEffectivePayoutMethod } from '@/lib/payout-helpers';
+import { getDefaultDeliveryNote } from '@/lib/payout-helpers';
 import { formatAllocationCycleDropdownLabel } from '@/services/allocation-engine';
 import { CustomSelect } from '@/components/ui/custom-select';
 import {
-  DeliveryProofPreviewModal,
-  DeliveryProofPreviewTarget,
+  DeliveryConfirmModal,
+  DeliveryConfirmTarget,
 } from '@/components/custody/delivery-proof-modal';
+import { buildCycleCustodyDeliveryItem } from '@/lib/delivery-proof-helpers';
 
 function formatBeneficiaryDisplayName(caseObj?: BeneficiaryCase, fallbackName?: string): string {
   if (!caseObj) return fallbackName || 'غير محدد';
@@ -49,8 +49,10 @@ export function ReportsView() {
     generateOrRefreshAllocation,
     syncDraftAllocations,
     cases,
-    getDeliveryProof,
+    getDeliveredDate,
     deliveredCustodyIds,
+    confirmCustodyItemDelivered,
+    revertCustodyItemDelivery,
     reportsTargetPeriod,
     setReportsTargetPeriod,
   } = useApp();
@@ -101,7 +103,8 @@ export function ReportsView() {
   const [selectedResearcher, setSelectedResearcher] = useState<string>('all');
   const [isQuickPrintModalOpen, setIsQuickPrintModalOpen] = useState(false);
   const [isSolidarityModalOpen, setIsSolidarityModalOpen] = useState(false);
-  const [previewProofTarget, setPreviewProofTarget] = useState<DeliveryProofPreviewTarget | null>(null);
+  const [deliveryConfirmTarget, setDeliveryConfirmTarget] =
+    useState<DeliveryConfirmTarget | null>(null);
   const prefersReducedMotion = useReducedMotion();
   const sectionTransition = prefersReducedMotion
     ? { duration: 0 }
@@ -328,12 +331,12 @@ export function ReportsView() {
                     const custodyItemId = currentAllocation
                       ? `cycle-${currentAllocation.id}-${item.id}`
                       : undefined;
-                    const proof =
-                      getDeliveryProof(item.caseId, currentAllocation?.period, custodyItemId) ||
-                      item.deliveryProof;
+                    const deliveredDate =
+                      getDeliveredDate(item.caseId, currentAllocation?.period, custodyItemId) ||
+                      item.deliveredDate;
                     const isDelivered =
                       (custodyItemId && deliveredCustodyIds.includes(custodyItemId)) ||
-                      Boolean(proof);
+                      Boolean(deliveredDate);
 
                     return (
                       <tr key={item.id} className="hover:bg-slate-50/60 transition-colors">
@@ -361,42 +364,50 @@ export function ReportsView() {
 
                         {/* 4. حالة التسليم */}
                         <td className="py-3 px-3 whitespace-nowrap text-center">
-                          {proof ? (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setPreviewProofTarget({
-                                  caseName: displayName,
-                                  caseCode: item.caseCode,
-                                  amount: item.approvedAmount,
-                                  batchTitle:
-                                    currentAllocation?.batchTitle ||
-                                    currentAllocation?.periodLabel ||
-                                    currentPeriod,
-                                  researcherName: caseObj?.assignedResearcher,
-                                  payoutMethod: caseObj
-                                    ? getEffectivePayoutMethod(caseObj.payoutMethod)
-                                    : undefined,
-                                  walletNumber: caseObj?.walletNumber,
-                                  proof,
-                                })
-                              }
-                              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap bg-[var(--brand-tint)] hover:bg-teal-100/70 text-[var(--brand-primary)] transition-colors cursor-pointer"
-                              title="اضغط لمعاينة صورة وتفاصيل إثبات التسليم"
-                            >
-                              <FileCheck2 className="w-3.5 h-3.5 text-[var(--brand-primary)] shrink-0" />
-                              <span>موثق بإثبات</span>
-                            </button>
-                          ) : isDelivered ? (
-                            <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap bg-[var(--brand-tint)] text-[var(--brand-primary)]">
-                              <CheckCircle2 className="w-3.5 h-3.5 text-[var(--brand-primary)] shrink-0" />
-                              <span>تم التسليم</span>
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap bg-slate-100 text-slate-600">
-                              <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                              <span>بانتظار التسليم</span>
-                            </span>
+                          {currentAllocation && (
+                            isDelivered ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setDeliveryConfirmTarget({
+                                    custodyItem: buildCycleCustodyDeliveryItem({
+                                      allocation: currentAllocation,
+                                      item,
+                                      caseObj,
+                                      isDelivered: true,
+                                      deliveredDate,
+                                    }),
+                                    isDelivered: true,
+                                    deliveredDate,
+                                  })
+                                }
+                                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap bg-[var(--brand-tint)] hover:bg-teal-100/70 text-[var(--brand-primary)] transition-colors cursor-pointer tabular-nums"
+                              >
+                                <CheckCircle2 className="w-3.5 h-3.5 text-[var(--brand-primary)] shrink-0" />
+                                <span>
+                                  {deliveredDate ? `تم التسليم · ${deliveredDate}` : 'تم التسليم'}
+                                </span>
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setDeliveryConfirmTarget({
+                                    custodyItem: buildCycleCustodyDeliveryItem({
+                                      allocation: currentAllocation,
+                                      item,
+                                      caseObj,
+                                      isDelivered: false,
+                                    }),
+                                    isDelivered: false,
+                                  })
+                                }
+                                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap bg-slate-100 hover:bg-slate-200/80 text-slate-600 hover:text-slate-800 transition-colors cursor-pointer"
+                              >
+                                <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                                <span>بانتظار التسليم</span>
+                              </button>
+                            )
                           )}
                         </td>
 
@@ -441,12 +452,12 @@ export function ReportsView() {
                 const custodyItemId = currentAllocation
                   ? `cycle-${currentAllocation.id}-${item.id}`
                   : undefined;
-                const proof =
-                  getDeliveryProof(item.caseId, currentAllocation?.period, custodyItemId) ||
-                  item.deliveryProof;
+                const deliveredDate =
+                  getDeliveredDate(item.caseId, currentAllocation?.period, custodyItemId) ||
+                  item.deliveredDate;
                 const isDelivered =
                   (custodyItemId && deliveredCustodyIds.includes(custodyItemId)) ||
-                  Boolean(proof);
+                  Boolean(deliveredDate);
 
                 return (
                   <div key={item.id} className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs space-y-3">
@@ -466,42 +477,50 @@ export function ReportsView() {
                           <span>{item.approvedAmount.toLocaleString('en-US')}</span>
                           <span className="text-xs mr-0.5"> ج.م</span>
                         </div>
-                        {proof ? (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setPreviewProofTarget({
-                                caseName: displayName,
-                                caseCode: item.caseCode,
-                                amount: item.approvedAmount,
-                                batchTitle:
-                                  currentAllocation?.batchTitle ||
-                                  currentAllocation?.periodLabel ||
-                                  currentPeriod,
-                                researcherName: caseObj?.assignedResearcher,
-                                payoutMethod: caseObj
-                                  ? getEffectivePayoutMethod(caseObj.payoutMethod)
-                                  : undefined,
-                                walletNumber: caseObj?.walletNumber,
-                                proof,
-                              })
-                            }
-                            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap bg-[var(--brand-tint)] hover:bg-teal-100/70 text-[var(--brand-primary)] transition-colors cursor-pointer"
-                            title="اضغط لمعاينة صورة وتفاصيل إثبات التسليم"
-                          >
-                            <FileCheck2 className="w-3.5 h-3.5 text-[var(--brand-primary)] shrink-0" />
-                            <span>موثق بإثبات</span>
-                          </button>
-                        ) : isDelivered ? (
-                          <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap bg-[var(--brand-tint)] text-[var(--brand-primary)]">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-[var(--brand-primary)] shrink-0" />
-                            <span>تم التسليم</span>
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap bg-slate-100 text-slate-600">
-                            <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                            <span>بانتظار التسليم</span>
-                          </span>
+                        {currentAllocation && (
+                          isDelivered ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setDeliveryConfirmTarget({
+                                  custodyItem: buildCycleCustodyDeliveryItem({
+                                    allocation: currentAllocation,
+                                    item,
+                                    caseObj,
+                                    isDelivered: true,
+                                    deliveredDate,
+                                  }),
+                                  isDelivered: true,
+                                  deliveredDate,
+                                })
+                              }
+                              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap bg-[var(--brand-tint)] hover:bg-teal-100/70 text-[var(--brand-primary)] transition-colors cursor-pointer tabular-nums"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5 text-[var(--brand-primary)] shrink-0" />
+                              <span>
+                                {deliveredDate ? `تم التسليم · ${deliveredDate}` : 'تم التسليم'}
+                              </span>
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setDeliveryConfirmTarget({
+                                  custodyItem: buildCycleCustodyDeliveryItem({
+                                    allocation: currentAllocation,
+                                    item,
+                                    caseObj,
+                                    isDelivered: false,
+                                  }),
+                                  isDelivered: false,
+                                })
+                              }
+                              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap bg-slate-100 hover:bg-slate-200/80 text-slate-600 hover:text-slate-800 transition-colors cursor-pointer"
+                            >
+                              <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                              <span>بانتظار التسليم</span>
+                            </button>
+                          )
                         )}
                       </div>
                     </div>
@@ -559,10 +578,12 @@ export function ReportsView() {
         />
       )}
 
-      {/* 3. Delivery Proof Preview Modal */}
-      <DeliveryProofPreviewModal
-        target={previewProofTarget}
-        onClose={() => setPreviewProofTarget(null)}
+      {/* 3. Field Delivery Date Confirmation Modal */}
+      <DeliveryConfirmModal
+        target={deliveryConfirmTarget}
+        onClose={() => setDeliveryConfirmTarget(null)}
+        onConfirm={confirmCustodyItemDelivered}
+        onRevert={revertCustodyItemDelivery}
       />
     </>
   );

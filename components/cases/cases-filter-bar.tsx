@@ -61,6 +61,7 @@ export function CasesFilterBar({
           onChange={onStatusFilterChange}
           options={[
             { value: 'all', label: 'كل الحالات' },
+            { value: 'awaiting_approval', label: 'بانتظار المراجعة أو الاستكمال' },
             ...CANONICAL_CASE_STATUS_OPTIONS.map((opt) => ({
               value: opt.value,
               label: opt.label,

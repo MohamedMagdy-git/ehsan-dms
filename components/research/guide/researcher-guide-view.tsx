@@ -9,11 +9,20 @@ import { StatusDictionaryGrid } from './status-dictionary-grid';
 import { FieldFaqAccordion } from './field-faq-accordion';
 
 export function ResearcherGuideView() {
-  const { setActiveSection, openFieldSurvey } = useApp();
+  const { setActiveSection, openFieldSurvey, setCasesTargetFilter } = useApp();
   const { user } = useAuth();
   const prefersReducedMotion = useReducedMotion();
 
   const isResearcherPOV = user.role === 'researcher';
+
+  const handleNavigateSection = (sec: string) => {
+    if (sec === 'cases-awaiting') {
+      setCasesTargetFilter('awaiting_approval');
+      setActiveSection('cases');
+      return;
+    }
+    setActiveSection(sec);
+  };
 
   const sectionTransition = prefersReducedMotion
     ? { duration: 0 }
@@ -30,14 +39,14 @@ export function ResearcherGuideView() {
       <WorkflowBentoPipeline
         isResearcherPOV={isResearcherPOV}
         onOpenSurvey={() => openFieldSurvey()}
-        onNavigateSection={(sec) => setActiveSection(sec)}
+        onNavigateSection={handleNavigateSection}
       />
 
       {/* 2. Status Dictionary & Researcher Action Guide */}
       <StatusDictionaryGrid
         isResearcherPOV={isResearcherPOV}
         onOpenSurvey={() => openFieldSurvey()}
-        onNavigateSection={(sec) => setActiveSection(sec)}
+        onNavigateSection={handleNavigateSection}
       />
 
       {/* 3. Field FAQ Accordion */}

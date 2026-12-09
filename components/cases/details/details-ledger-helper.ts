@@ -1,7 +1,5 @@
 import type {
   BeneficiaryCase,
-  DeliveryProof,
-  FastTrackDisbursementOrder,
   MonthlyAllocation,
 } from '@/types';
 import type { LedgerEntry } from './details-types';
@@ -9,14 +7,19 @@ import type { LedgerEntry } from './details-types';
 export function buildBeneficiaryLedger(params: {
   currentCase: BeneficiaryCase;
   allocations?: Record<string, MonthlyAllocation>;
-  caseFastTrackOrders: FastTrackDisbursementOrder[];
-  getDeliveryProof: (
+  deliveredCustodyIds: string[];
+  getDeliveredDate: (
     caseId: string,
     period?: string,
     custodyItemId?: string
-  ) => DeliveryProof | undefined;
+  ) => string | undefined;
 }): LedgerEntry[] {
-  const { currentCase, allocations, caseFastTrackOrders, getDeliveryProof } = params;
+  const {
+    currentCase,
+    allocations,
+    deliveredCustodyIds,
+    getDeliveredDate,
+  } = params;
   const entries: LedgerEntry[] = [];
   const caseId = currentCase.id;
   const caseCode = currentCase.code;
@@ -36,8 +39,24 @@ export function buildBeneficiaryLedger(params: {
               : '-');
         const title = alloc.batchTitle || `كفالات ${alloc.periodLabel || alloc.period}`;
 
-        let status: LedgerEntry['status'] = isApproved ? 'delivered' : 'draft';
-        let statusLabel = isApproved ? 'تم الصرف' : 'تحت المراجعة';
+        const custodyItemId = `cycle-${alloc.id}-${item.id}`;
+        const resolvedDeliveredDate =
+          getDeliveredDate(caseId, alloc.period, custodyItemId) || item.deliveredDate;
+        const isCustodyDelivered =
+          deliveredCustodyIds.includes(custodyItemId) || Boolean(resolvedDeliveredDate);
+
+        let status: LedgerEntry['status'] = isApproved
+          ? isCustodyDelivered
+            ? 'delivered'
+            : 'approved'
+          : 'draft';
+        let statusLabel = isApproved
+          ? isCustodyDelivered
+            ? resolvedDeliveredDate
+              ? `تم التسليم · ${resolvedDeliveredDate}`
+              : 'تم التسليم'
+            : 'بانتظار التسليم'
+          : 'تحت المراجعة';
 
         if (item.isExcluded) {
           status = 'excluded';
@@ -50,21 +69,12 @@ export function buildBeneficiaryLedger(params: {
             ? `[تعديل المبلغ]: ${item.adjustmentReason}`
             : item.reasoning;
 
-        const custodyItemId = `cycle-${alloc.id}-${item.id}`;
-        const resolvedProof =
-          getDeliveryProof(caseId, alloc.period, custodyItemId) || item.deliveryProof;
-
         entries.push({
           id: `alloc-${alloc.id}-${item.id}`,
           batchTitle: title,
           date,
-          category: item.fundSourceName || 'الصندوق العام',
-          fundSourceBadge:
-            item.fundSource === 'restricted_case'
-              ? 'تبرع للحالة بالاسم'
-              : item.fundSource === 'restricted_purpose'
-                ? 'تبرع لغرض محدد'
-                : 'صندوق عام',
+          category: item.fundSourceName || 'الخزينة الموحدة',
+          fundSourceBadge: 'الخزينة الموحدة',
           proposedAmount: item.proposedAmount,
           approvedAmount: item.approvedAmount,
           notes: notes || '-',
@@ -73,47 +83,12 @@ export function buildBeneficiaryLedger(params: {
           voucherNo: isApproved
             ? `إيصال صرف #${alloc.period.replace('-', '')}-${caseCode.replace('CASE-', '')}`
             : `مسودة #${alloc.period}`,
-          isFastTrack: false,
-          deliveryProof: resolvedProof,
+          deliveredDate: resolvedDeliveredDate,
           period: alloc.period,
         });
       }
     });
   }
-
-  caseFastTrackOrders.forEach((order) => {
-    const ftCustodyId = `ft-${order.id}`;
-    const resolvedProof =
-      getDeliveryProof(caseId, undefined, ftCustodyId) || order.deliveryProof;
-
-    entries.push({
-      id: `ft-${order.id}`,
-      batchTitle: `مساعدة فورية (${order.shariaCategoryName})`,
-      date: order.deliveredDate || order.issuedDate,
-      category: order.shariaCategoryName,
-      fundSourceBadge: 'مساعدة فورية',
-      proposedAmount: order.amount,
-      approvedAmount: order.status === 'cancelled' ? 0 : order.amount,
-      notes: `${order.purposeNote}${order.deliveryNotes ? ` · تسليم: ${order.deliveryNotes}` : ''}`,
-      status:
-        order.status === 'delivered'
-          ? 'delivered'
-          : order.status === 'cancelled'
-            ? 'cancelled'
-            : 'approved',
-      statusLabel:
-        order.status === 'delivered'
-          ? 'تم التسليم'
-          : order.status === 'cancelled'
-            ? 'ملغي'
-            : 'جاري التسليم',
-      voucherNo: order.deliveryReceiptNo
-        ? `${order.voucherCode} (إيصال: ${order.deliveryReceiptNo})`
-        : order.voucherCode,
-      isFastTrack: true,
-      deliveryProof: resolvedProof,
-    });
-  });
 
   entries.sort((a, b) => b.date.localeCompare(a.date));
   return entries;

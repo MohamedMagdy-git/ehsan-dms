@@ -8,22 +8,19 @@ import {
   MonthlyAllocation,
   ScoringRulesConfig,
   AuditLog,
-  ShariaDonationCategory,
   ChronicDiseaseConfig,
   NeedReasonConfig,
   ReferralSourceConfig,
-  FastTrackDisbursementOrder,
   CaseNote,
-  DeliveryProof,
   ResearcherProfile,
+  OrganizationBrandingInfo,
 } from '@/types';
 import {
   DEFAULT_NEED_REASON_CONFIGS,
   DEFAULT_REFERRAL_SOURCE_CONFIGS,
 } from '@/lib/survey-constants';
 import {
-  INITIAL_SEED_DELIVERED_CUSTODY_IDS,
-  INITIAL_SEED_DELIVERY_PROOFS,
+  INITIAL_SEED_DELIVERED_DATES,
 } from '@/lib/delivery-proof-helpers';
 import {
   INITIAL_CASES,
@@ -39,6 +36,7 @@ import {
 import { normalizeVisitResearcher } from '@/lib/researcher-relations';
 import {
   STORAGE_KEYS,
+  DEFAULT_ORGANIZATION_BRANDING,
   normalizeCaseWithLifecycle,
   buildInitialResearcherProfiles,
 } from '@/context/app-context.helpers';
@@ -56,16 +54,12 @@ export interface UseAppPersistenceParams {
   setScoringConfig: React.Dispatch<React.SetStateAction<ScoringRulesConfig>>;
   auditLogs: AuditLog[];
   setAuditLogs: React.Dispatch<React.SetStateAction<AuditLog[]>>;
-  shariaCategories: ShariaDonationCategory[];
-  setShariaCategories: React.Dispatch<React.SetStateAction<ShariaDonationCategory[]>>;
   chronicDiseases: ChronicDiseaseConfig[];
   setChronicDiseases: React.Dispatch<React.SetStateAction<ChronicDiseaseConfig[]>>;
   needReasons: NeedReasonConfig[];
   setNeedReasons: React.Dispatch<React.SetStateAction<NeedReasonConfig[]>>;
   referralSources: ReferralSourceConfig[];
   setReferralSources: React.Dispatch<React.SetStateAction<ReferralSourceConfig[]>>;
-  fastTrackOrders: FastTrackDisbursementOrder[];
-  setFastTrackOrders: React.Dispatch<React.SetStateAction<FastTrackDisbursementOrder[]>>;
   caseNotes: CaseNote[];
   setCaseNotes: React.Dispatch<React.SetStateAction<CaseNote[]>>;
   researcherProfiles: ResearcherProfile[];
@@ -73,8 +67,10 @@ export interface UseAppPersistenceParams {
   researchers: string[];
   deliveredCustodyIds: string[];
   setDeliveredCustodyIds: React.Dispatch<React.SetStateAction<string[]>>;
-  deliveryProofs: Record<string, DeliveryProof>;
-  setDeliveryProofs: React.Dispatch<React.SetStateAction<Record<string, DeliveryProof>>>;
+  deliveredDates: Record<string, string>;
+  setDeliveredDates: React.Dispatch<React.SetStateAction<Record<string, string>>>;
+  organizationBranding: OrganizationBrandingInfo;
+  setOrganizationBranding: React.Dispatch<React.SetStateAction<OrganizationBrandingInfo>>;
   isHydrated: boolean;
   setIsHydrated: React.Dispatch<React.SetStateAction<boolean>>;
 }
@@ -92,16 +88,12 @@ export function useAppPersistence({
   setScoringConfig,
   auditLogs,
   setAuditLogs,
-  shariaCategories,
-  setShariaCategories,
   chronicDiseases,
   setChronicDiseases,
   needReasons,
   setNeedReasons,
   referralSources,
   setReferralSources,
-  fastTrackOrders,
-  setFastTrackOrders,
   caseNotes,
   setCaseNotes,
   researcherProfiles,
@@ -109,8 +101,10 @@ export function useAppPersistence({
   researchers,
   deliveredCustodyIds,
   setDeliveredCustodyIds,
-  deliveryProofs,
-  setDeliveryProofs,
+  deliveredDates,
+  setDeliveredDates,
+  organizationBranding,
+  setOrganizationBranding,
   isHydrated,
   setIsHydrated,
 }: UseAppPersistenceParams): void {
@@ -178,15 +172,6 @@ export function useAppPersistence({
             restrictionType: 'unrestricted',
           }));
           setDonations(hydratedDonations);
-        }
-      }
-
-      const savedCategories = localStorage.getItem(STORAGE_KEYS.SHARIA_CATEGORIES);
-      if (savedCategories) {
-        try {
-          setShariaCategories(JSON.parse(savedCategories));
-        } catch (err) {
-          console.warn('Failed to parse sharia categories:', err);
         }
       }
 
@@ -375,9 +360,6 @@ export function useAppPersistence({
         });
       }
 
-      // الإصدار الأول (Phase 1): إلغاء وتصفير أي أذونات صرف فوري موروثة من التخزين المحلي القديم
-      setFastTrackOrders([]);
-
       const savedNotes = localStorage.getItem(STORAGE_KEYS.CASE_NOTES);
       if (savedNotes) {
         try {
@@ -449,32 +431,60 @@ export function useAppPersistence({
       }
 
       const savedDeliveredCustody = localStorage.getItem(STORAGE_KEYS.DELIVERED_CUSTODY);
-      if (savedDeliveredCustody) {
+      if (savedDeliveredCustody !== null) {
         try {
           const parsed = JSON.parse(savedDeliveredCustody);
           if (Array.isArray(parsed)) {
             const validIds = parsed.filter((id): id is string => typeof id === 'string');
-            setDeliveredCustodyIds(
-              Array.from(new Set([...INITIAL_SEED_DELIVERED_CUSTODY_IDS, ...validIds]))
-            );
+            setDeliveredCustodyIds(Array.from(new Set(validIds)));
           }
         } catch (err) {
           console.warn('Failed to parse delivered custody IDs:', err);
         }
       }
 
-      const savedDeliveryProofs = localStorage.getItem(STORAGE_KEYS.DELIVERY_PROOFS);
-      if (savedDeliveryProofs) {
+      const savedDeliveryDates = localStorage.getItem(STORAGE_KEYS.DELIVERY_DATES);
+      if (savedDeliveryDates !== null) {
         try {
-          const parsed = JSON.parse(savedDeliveryProofs);
+          const parsed = JSON.parse(savedDeliveryDates);
           if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-            setDeliveryProofs({
-              ...INITIAL_SEED_DELIVERY_PROOFS,
-              ...(parsed as Record<string, DeliveryProof>),
+            const sanitized: Record<string, string> = {};
+            for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
+              if (typeof v === 'string' && v.trim()) {
+                sanitized[k] = v.trim();
+              }
+            }
+            setDeliveredDates(sanitized);
+          }
+        } catch (err) {
+          console.warn('Failed to parse delivery dates:', err);
+        }
+      } else {
+        setDeliveredDates(INITIAL_SEED_DELIVERED_DATES);
+      }
+
+      const savedBranding = localStorage.getItem(STORAGE_KEYS.ORGANIZATION_BRANDING);
+      if (savedBranding) {
+        try {
+          const parsed = JSON.parse(savedBranding);
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            setOrganizationBranding({
+              associationName:
+                typeof parsed.associationName === 'string'
+                  ? parsed.associationName
+                  : DEFAULT_ORGANIZATION_BRANDING.associationName,
+              registrationNumber:
+                typeof parsed.registrationNumber === 'string'
+                  ? parsed.registrationNumber
+                  : DEFAULT_ORGANIZATION_BRANDING.registrationNumber,
+              governorateOrBranch:
+                typeof parsed.governorateOrBranch === 'string'
+                  ? parsed.governorateOrBranch
+                  : DEFAULT_ORGANIZATION_BRANDING.governorateOrBranch,
             });
           }
         } catch (err) {
-          console.warn('Failed to parse delivery proofs:', err);
+          console.warn('Failed to parse organization branding:', err);
         }
       }
     } catch (e) {
@@ -543,15 +553,6 @@ export function useAppPersistence({
   useEffect(() => {
     if (!isHydrated) return;
     try {
-      localStorage.setItem(STORAGE_KEYS.SHARIA_CATEGORIES, JSON.stringify(shariaCategories));
-    } catch (e) {
-      console.warn('Failed to save sharia categories to localStorage:', e);
-    }
-  }, [shariaCategories, isHydrated]);
-
-  useEffect(() => {
-    if (!isHydrated) return;
-    try {
       localStorage.setItem(STORAGE_KEYS.CHRONIC_DISEASES, JSON.stringify(chronicDiseases));
     } catch (e) {
       console.warn('Failed to save chronic diseases to localStorage:', e);
@@ -575,15 +576,6 @@ export function useAppPersistence({
       console.warn('Failed to save referral sources to localStorage:', e);
     }
   }, [referralSources, isHydrated]);
-
-  useEffect(() => {
-    if (!isHydrated) return;
-    try {
-      localStorage.setItem(STORAGE_KEYS.FAST_TRACK_ORDERS, JSON.stringify(fastTrackOrders));
-    } catch (e) {
-      console.warn('Failed to save fast track orders to localStorage:', e);
-    }
-  }, [fastTrackOrders, isHydrated]);
 
   useEffect(() => {
     if (!isHydrated) return;
@@ -616,9 +608,21 @@ export function useAppPersistence({
   useEffect(() => {
     if (!isHydrated) return;
     try {
-      localStorage.setItem(STORAGE_KEYS.DELIVERY_PROOFS, JSON.stringify(deliveryProofs));
+      localStorage.setItem(STORAGE_KEYS.DELIVERY_DATES, JSON.stringify(deliveredDates));
     } catch (e) {
-      console.warn('Failed to save delivery proofs to localStorage:', e);
+      console.warn('Failed to save delivery dates to localStorage:', e);
     }
-  }, [deliveryProofs, isHydrated]);
+  }, [deliveredDates, isHydrated]);
+
+  useEffect(() => {
+    if (!isHydrated) return;
+    try {
+      localStorage.setItem(
+        STORAGE_KEYS.ORGANIZATION_BRANDING,
+        JSON.stringify(organizationBranding)
+      );
+    } catch (e) {
+      console.warn('Failed to save organization branding to localStorage:', e);
+    }
+  }, [organizationBranding, isHydrated]);
 }

@@ -21,20 +21,6 @@ export const NAVIGATION_SECTIONS: Record<string, SectionMeta> = {
     headerTitle: 'إدارة الحالات',
     headerDescription: 'بيانات الأسر والحالات المسجلة وملفاتهم الميدانية.',
   },
-  'cases-review': {
-    id: 'cases-review',
-    sidebarLabel: 'حالات بانتظار الاعتماد',
-    mobileTitle: 'حالات بانتظار الاعتماد',
-    headerTitle: 'حالات بانتظار الاعتماد',
-    headerDescription: 'مراجعة الحالات المرفوعة من الباحثين واعتمادها للدعم.',
-  },
-  review: {
-    id: 'cases-review',
-    sidebarLabel: 'حالات بانتظار الاعتماد',
-    mobileTitle: 'حالات بانتظار الاعتماد',
-    headerTitle: 'حالات بانتظار الاعتماد',
-    headerDescription: 'مراجعة الحالات المرفوعة من الباحثين واعتمادها للدعم.',
-  },
   research: {
     id: 'research',
     sidebarLabel: 'الزيارات الميدانية',
@@ -62,13 +48,6 @@ export const NAVIGATION_SECTIONS: Record<string, SectionMeta> = {
     mobileTitle: 'التبرعات والخزينة',
     headerTitle: 'سجل التبرعات والخزينة',
     headerDescription: 'متابعة التبرعات المستلمة والسيولة المتاحة بالخزينة الموحدة.',
-  },
-  'fast-track': {
-    id: 'fast-track',
-    sidebarLabel: 'الصرف الفوري والمقيد',
-    mobileTitle: 'الصرف الفوري',
-    headerTitle: 'الصرف الطارئ والمقيد',
-    headerDescription: 'إصدار أذونات المساعدات العاجلة والحالات الطارئة.',
   },
   allocation: {
     id: 'allocation',

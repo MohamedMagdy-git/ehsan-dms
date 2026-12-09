@@ -1,4 +1,4 @@
-import { MonthlyAllocation, BeneficiaryCase, AllocationItem, FastTrackDisbursementOrder, Donation } from '@/types';
+import { MonthlyAllocation, BeneficiaryCase, AllocationItem, Donation } from '@/types';
 import { getPriorityLabel } from './scoring-engine';
 import { tafqeetNumberToArabicWords } from '@/lib/tafqeet';
 import { getDefaultDeliveryNote } from '@/lib/payout-helpers';
@@ -498,8 +498,8 @@ export async function exportMonthlyAllocationToExcel(
       ...(budgetIncrementsSum > 0 ? [
         { 'بيان الميزانية': 'زيادات السقف المعتمدة لاحقاً (ج.م)', 'القيمة الرقمية': budgetIncrementsSum },
       ] : []),
-      { 'بيان الميزانية': 'إجمالي الاستقطاعات المباشرة - طوارئ واستثناءات (ج.م)', 'القيمة الرقمية': allocation.summary.directDeductionsTotal ?? 0 },
-      { 'بيان الميزانية': 'منها: حالات طارئة مقطوعة لمرة واحدة (ج.م)', 'القيمة الرقمية': allocation.summary.oneTimeEmergencyTotal ?? 0 },
+      { 'بيان الميزانية': 'مساعدات مقطوعة واستثناءات (ج.م)', 'القيمة الرقمية': allocation.summary.directDeductionsTotal ?? 0 },
+      { 'بيان الميزانية': 'منها: حالات مقطوعة لمرة واحدة (ج.م)', 'القيمة الرقمية': allocation.summary.oneTimeEmergencyTotal ?? 0 },
       { 'بيان الميزانية': 'منها: استثناءات يدوية مباشرة (ج.م)', 'القيمة الرقمية': allocation.summary.manualExceptionsTotal ?? 0 },
       { 'بيان الميزانية': 'صافي المبلغ للتوزيع الدوري (ج.م)', 'القيمة الرقمية': allocation.summary.netDistributablePool ?? allocation.totalBudget },
       { 'بيان الميزانية': 'المخصص للأسر الدورية المستوفية (ج.م)', 'القيمة الرقمية': allocation.summary.regularAllocatedTotal ?? allocation.summary.totalAllocated },
@@ -623,50 +623,7 @@ export async function exportOverdueToExcel(overdueCases: BeneficiaryCase[]): Pro
 }
 
 /**
- * تصدير كشف أذونات الصرف المالي الفوري
- */
-export async function exportVouchersToExcel(orders: FastTrackDisbursementOrder[]): Promise<void> {
-  try {
-    const XLSX = await import('xlsx');
-    const data = orders.map((o, index) => ({
-      'م': index + 1,
-      'كود الإذن': o.voucherCode,
-      'اسم المستفيد': o.beneficiaryPrimaryName + (o.beneficiarySecondaryName ? ` (${o.beneficiarySecondaryName})` : ''),
-      'الرقم القومي': o.beneficiaryNationalId,
-      'المبلغ المصروف (ج.م)': o.amount,
-      'المصرف الشرعي': o.shariaCategoryName,
-      'الباحث المكلف بالصرف': o.assignedResearcher,
-      'تاريخ التحرير': o.issuedDate,
-      'حالة التسليم': o.status === 'delivered' ? 'تم التسليم الميداني' : 'قيد التسليم',
-      'الغرض المشروط': o.purposeNote || '',
-    }));
-
-    const worksheet = XLSX.utils.json_to_sheet(data);
-    worksheet['!cols'] = [
-      { wch: 6 },
-      { wch: 16 },
-      { wch: 32 },
-      { wch: 18 },
-      { wch: 20 },
-      { wch: 22 },
-      { wch: 22 },
-      { wch: 16 },
-      { wch: 20 },
-      { wch: 35 },
-    ];
-    worksheet['!views'] = [{ rightToLeft: true }];
-
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'أذونات الصرف الفوري');
-    XLSX.writeFile(workbook, `كشف_أذونات_الصرف_الفوري_${new Date().toISOString().slice(0, 10)}.xlsx`);
-  } catch (error) {
-    console.error('Failed to export vouchers Excel report:', error);
-    throw error;
-  }
-}
-
-/**
- * تصدير كشف التبرعات والأرصدة المقيدة
+ * تصدير كشف التبرعات والأرصدة بالخزينة الموحدة
  */
 export async function exportDonationsToExcel(donations: Donation[]): Promise<void> {
   try {
@@ -678,8 +635,8 @@ export async function exportDonationsToExcel(donations: Donation[]): Promise<voi
       'المبلغ (ج.م)': d.amount,
       'تاريخ التحصيل': d.receivedDate,
       'قناة التحصيل': d.channel,
-      'نوع التقييد': d.restrictionType === 'unrestricted' ? 'عام مفتوح' : d.restrictionType === 'restricted_purpose' ? 'مقيد بغرض' : 'مقيد بالاسم',
-      'ملاحظات والتزام الصرف': d.notes || '',
+      'حساب الإيداع': 'الخزينة الموحدة',
+      'ملاحظات': d.notes || '',
     }));
 
     const worksheet = XLSX.utils.json_to_sheet(data);

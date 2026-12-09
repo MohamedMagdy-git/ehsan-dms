@@ -1,20 +1,7 @@
 import type { PriorityLevel } from './case';
 
 export type DonationChannel = 'bank_transfer' | 'instapay' | 'vodafone_cash' | 'cash_hand' | 'cheque';
-export type DonationRestriction = 'unrestricted' | 'restricted_purpose' | 'restricted_case';
-export type DonationPurpose = 'medical' | 'food' | 'housing_repair' | 'orphan_sponsorship' | 'general_aid';
-
-export type ShariaCategoryColor = 'emerald' | 'purple' | 'rose' | 'teal' | 'amber' | 'cyan' | 'indigo';
-
-export interface ShariaDonationCategory {
-  id: string;
-  name: string;
-  description: string;
-  color: ShariaCategoryColor;
-  iconName?: string;
-  isActive: boolean;
-  isSystemDefault?: boolean;
-}
+export type DonationRestriction = 'unrestricted';
 
 export interface ChronicDiseaseConfig {
   id: string;
@@ -51,26 +38,12 @@ export interface Donation {
   channel: DonationChannel;
   status: 'received' | 'pledged';
   restrictionType: DonationRestriction;
-  designatedPurpose?: DonationPurpose;
-  shariaCategoryId?: string;
-  shariaCategoryName?: string;
-  designatedCaseId?: string;
-  designatedCaseName?: string;
   allocatedAmount: number;
   remainingAmount: number;
   manualReceiptNo?: string;
   notes?: string;
 }
 
-export interface DeliveryProof {
-  imageDataUrl: string;
-  capturedAt: string;
-  location?: {
-    lat: number;
-    lng: number;
-  };
-  deliveryNote?: string;
-}
 
 export type AllocationItemNature =
   | 'recurring_regular'
@@ -98,7 +71,7 @@ export interface AllocationItem {
   adjustmentReason?: string;
   isVisitOverdue?: boolean;
   overdueMonthsElapsed?: number;
-  deliveryProof?: DeliveryProof;
+  deliveredDate?: string;
 }
 
 export type AllocationCycleType = 'regular' | 'exceptional';
@@ -191,4 +164,10 @@ export interface ScoringRulesConfig {
   dataUpdateIntervalDays?: number;
   maxAssistanceCap: number;
   minAssistanceFloor: number;
+}
+
+export interface OrganizationBrandingInfo {
+  associationName: string;
+  registrationNumber: string;
+  governorateOrBranch: string;
 }

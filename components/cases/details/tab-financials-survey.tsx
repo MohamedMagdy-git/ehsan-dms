@@ -3,7 +3,6 @@
 import React from 'react';
 import { ClipboardList } from 'lucide-react';
 import type { BeneficiaryCase } from '@/types';
-import type { DeliveryProofPreviewTarget } from '@/components/custody/delivery-proof-modal';
 import { CaseSurveyQAList } from '@/components/cases/case-survey-qa-list';
 import { DetailsLedgerSection } from './details-ledger-section';
 import type { LedgerEntry } from './details-types';
@@ -12,18 +11,14 @@ interface TabFinancialsSurveyProps {
   currentCase: BeneficiaryCase;
   totalMembersMedicalCost: number;
   beneficiaryLedger: LedgerEntry[];
-  fastTrackCount: number;
   canViewPII: boolean;
-  onPreviewDeliveryProof: (target: DeliveryProofPreviewTarget) => void;
 }
 
 export function TabFinancialsSurvey({
   currentCase,
   totalMembersMedicalCost,
   beneficiaryLedger,
-  fastTrackCount,
   canViewPII,
-  onPreviewDeliveryProof,
 }: TabFinancialsSurveyProps) {
   const hf = currentCase.housingAndFinance;
   const evalAssessment = currentCase.assessment;
@@ -140,8 +135,6 @@ export function TabFinancialsSurvey({
       <DetailsLedgerSection
         currentCase={currentCase}
         beneficiaryLedger={beneficiaryLedger}
-        fastTrackCount={fastTrackCount}
-        onPreviewDeliveryProof={onPreviewDeliveryProof}
       />
 
       {/* 4. تفاصيل البحث الميداني الكاملة (سؤال وجواب) */}

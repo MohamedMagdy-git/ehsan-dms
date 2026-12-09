@@ -5,10 +5,6 @@ import { motion, MotionConfig } from 'motion/react';
 import { useApp } from '@/context/app-context';
 import type { CaseDetailsTab } from '@/context/app-context.types';
 import { normalizeCaseStatus } from '@/lib/case-status';
-import {
-  DeliveryProofPreviewModal,
-  type DeliveryProofPreviewTarget,
-} from '@/components/custody/delivery-proof-modal';
 import { CaseReviewApprovalModal } from '@/components/cases/case-review-approval-modal';
 import { normalizeToUnifiedTab, type CaseDetailsUnifiedTab } from './details/details-types';
 import { useCaseDetailsData } from './details/use-case-details-data';
@@ -58,8 +54,6 @@ export function CaseDetailsModal({ initialTab }: CaseDetailsModalProps = {}) {
   const [showReassignDialog, setShowReassignDialog] = useState(false);
   const [showAddAttachmentDialog, setShowAddAttachmentDialog] = useState(false);
   const [isReviewApprovalOpen, setIsReviewApprovalOpen] = useState(false);
-  const [previewProofTarget, setPreviewProofTarget] =
-    useState<DeliveryProofPreviewTarget | null>(null);
 
   const data = useCaseDetailsData(selectedCaseId);
 
@@ -172,9 +166,7 @@ export function CaseDetailsModal({ initialTab }: CaseDetailsModalProps = {}) {
                 currentCase={currentCase}
                 totalMembersMedicalCost={data.totalMembersMedicalCost}
                 beneficiaryLedger={data.beneficiaryLedger}
-                fastTrackCount={data.caseFastTrackOrders.length}
                 canViewPII={permissions.canViewBeneficiaryPII}
-                onPreviewDeliveryProof={setPreviewProofTarget}
               />
             )}
             {activeTab === 'completeness_docs' && (
@@ -229,7 +221,6 @@ export function CaseDetailsModal({ initialTab }: CaseDetailsModalProps = {}) {
           onCloseAddAttachment={() => setShowAddAttachmentDialog(false)}
           onAddAttachment={(att) => addCaseAttachment(currentCase.id, att)}
         />
-        <DeliveryProofPreviewModal target={previewProofTarget} onClose={() => setPreviewProofTarget(null)} />
         {isReviewApprovalOpen && (
           <CaseReviewApprovalModal caseItem={currentCase} isOpen={isReviewApprovalOpen} onClose={() => setIsReviewApprovalOpen(false)} />
         )}

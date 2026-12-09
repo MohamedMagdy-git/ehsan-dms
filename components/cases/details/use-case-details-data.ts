@@ -15,9 +15,9 @@ export function useCaseDetailsData(selectedCaseId: string | null) {
     cases,
     visits,
     caseNotes,
-    fastTrackOrders,
     allocations,
-    getDeliveryProof,
+    deliveredCustodyIds,
+    getDeliveredDate,
   } = useApp();
 
   const currentCase = useMemo(
@@ -38,11 +38,6 @@ export function useCaseDetailsData(selectedCaseId: string | null) {
             .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
         : [],
     [caseNotes, selectedCaseId, user]
-  );
-
-  const caseFastTrackOrders = useMemo(
-    () => (selectedCaseId ? fastTrackOrders.filter((o) => o.caseId === selectedCaseId) : []),
-    [fastTrackOrders, selectedCaseId]
   );
 
   const checklist = useMemo(
@@ -69,16 +64,11 @@ export function useCaseDetailsData(selectedCaseId: string | null) {
         ? buildBeneficiaryLedger({
             currentCase,
             allocations,
-            caseFastTrackOrders,
-            getDeliveryProof,
+            deliveredCustodyIds,
+            getDeliveredDate,
           })
         : [],
-    [allocations, currentCase, caseFastTrackOrders, getDeliveryProof]
-  );
-
-  const latestDeliveryProofEntry = useMemo(
-    () => beneficiaryLedger.find((e) => Boolean(e.deliveryProof)),
-    [beneficiaryLedger]
+    [allocations, currentCase, deliveredCustodyIds, getDeliveredDate]
   );
 
   const activityCount = accessibleCaseNotes.length + caseVisits.length;
@@ -108,12 +98,10 @@ export function useCaseDetailsData(selectedCaseId: string | null) {
     currentCase,
     caseVisits,
     accessibleCaseNotes,
-    caseFastTrackOrders,
     checklist,
     members,
     totalMembersMedicalCost,
     beneficiaryLedger,
-    latestDeliveryProofEntry,
     activityCount,
     tabs,
   };

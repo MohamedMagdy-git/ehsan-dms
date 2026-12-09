@@ -1,35 +1,21 @@
 'use client';
 
 import React, { useState } from 'react';
-import { FileSpreadsheet, Download, Receipt, FileCheck2 } from 'lucide-react';
+import { FileSpreadsheet, Download, Receipt } from 'lucide-react';
 import type { BeneficiaryCase } from '@/types';
-import { getEffectivePayoutMethod } from '@/lib/payout-helpers';
-import type { DeliveryProofPreviewTarget } from '@/components/custody/delivery-proof-modal';
 import { exportLedgerToCsv } from './details-ledger-helper';
 import type { LedgerEntry } from './details-types';
 
 interface DetailsLedgerSectionProps {
   currentCase: BeneficiaryCase;
   beneficiaryLedger: LedgerEntry[];
-  fastTrackCount: number;
-  onPreviewDeliveryProof: (target: DeliveryProofPreviewTarget) => void;
 }
 
 export function DetailsLedgerSection({
   currentCase,
   beneficiaryLedger,
-  fastTrackCount,
-  onPreviewDeliveryProof,
 }: DetailsLedgerSectionProps) {
-  const [ledgerFilter, setLedgerFilter] = useState<'all' | 'periodic' | 'fast_track'>('all');
   const [downloadNotice, setDownloadNotice] = useState(false);
-
-  const filteredLedger =
-    ledgerFilter === 'periodic'
-      ? beneficiaryLedger.filter((e) => !e.isFastTrack)
-      : ledgerFilter === 'fast_track'
-        ? beneficiaryLedger.filter((e) => e.isFastTrack)
-        : beneficiaryLedger;
 
   const totalDelivered = beneficiaryLedger
     .filter((e) => e.status === 'delivered')
@@ -46,30 +32,6 @@ export function DetailsLedgerSection({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <div className="flex items-center bg-slate-100 p-0.5 rounded-lg text-[11px] font-semibold tabular-nums">
-            {[
-              { key: 'all' as const, label: `الكل (${beneficiaryLedger.length})` },
-              {
-                key: 'periodic' as const,
-                label: `شهرية (${beneficiaryLedger.filter((e) => !e.isFastTrack).length})`,
-              },
-              { key: 'fast_track' as const, label: `فورية (${fastTrackCount})` },
-            ].map((opt) => (
-              <button
-                key={opt.key}
-                type="button"
-                onClick={() => setLedgerFilter(opt.key)}
-                className={`px-2 py-1 rounded-md transition cursor-pointer ${
-                  ledgerFilter === opt.key
-                    ? 'bg-white text-slate-800'
-                    : 'text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-
           <button
             type="button"
             onClick={() => {
@@ -93,7 +55,7 @@ export function DetailsLedgerSection({
         </div>
       )}
 
-      {filteredLedger.length === 0 ? (
+      {beneficiaryLedger.length === 0 ? (
         <div className="py-6 text-center text-slate-500 text-xs border border-dashed border-slate-200 rounded-xl bg-slate-50/50">
           <Receipt size={20} className="mx-auto text-slate-400 mb-1" />
           <p className="font-semibold text-slate-700">لم يتم صرف أي مساعدات لهذه الحالة حتى الآن</p>
@@ -108,11 +70,11 @@ export function DetailsLedgerSection({
                   <th className="py-2.5 px-3 whitespace-nowrap">التاريخ</th>
                   <th className="py-2.5 px-3">المصرف</th>
                   <th className="py-2.5 px-3 whitespace-nowrap">المبلغ المنصرف</th>
-                  <th className="py-2.5 px-3 whitespace-nowrap">الحالة والإثبات</th>
+                  <th className="py-2.5 px-3 whitespace-nowrap">الحالة</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-800">
-                {filteredLedger.map((row) => (
+                {beneficiaryLedger.map((row) => (
                   <tr key={row.id} className="hover:bg-slate-50/70">
                     <td className="py-2.5 px-3 font-semibold text-slate-800">{row.batchTitle}</td>
                     <td className="py-2.5 px-3 tabular-nums text-slate-500 whitespace-nowrap">
@@ -123,32 +85,15 @@ export function DetailsLedgerSection({
                       {row.approvedAmount.toLocaleString('en-US')} ج.م
                     </td>
                     <td className="py-2.5 px-3 whitespace-nowrap">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-[11px] font-semibold text-slate-600">
-                          {row.statusLabel}
-                        </span>
-                        {row.deliveryProof && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onPreviewDeliveryProof({
-                                caseName: currentCase.primaryName || currentCase.fullName,
-                                caseCode: currentCase.code,
-                                amount: row.approvedAmount,
-                                batchTitle: row.batchTitle,
-                                researcherName: currentCase.assignedResearcher,
-                                payoutMethod: getEffectivePayoutMethod(currentCase.payoutMethod),
-                                walletNumber: currentCase.walletNumber,
-                                proof: row.deliveryProof!,
-                              })
-                            }
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-50 hover:bg-slate-100 text-[var(--brand-primary)] border border-slate-200 text-[10px] font-semibold cursor-pointer"
-                          >
-                            <FileCheck2 size={10} />
-                            <span>الإثبات</span>
-                          </button>
-                        )}
-                      </div>
+                      <span
+                        className={`text-[11px] font-semibold tabular-nums ${
+                          row.status === 'delivered'
+                            ? 'text-[var(--brand-primary)]'
+                            : 'text-slate-600'
+                        }`}
+                      >
+                        {row.statusLabel}
+                      </span>
                     </td>
                   </tr>
                 ))}

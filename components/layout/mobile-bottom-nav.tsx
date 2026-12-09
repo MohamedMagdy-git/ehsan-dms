@@ -1,30 +1,25 @@
 'use client';
 
 import React from 'react';
-import { motion, LayoutGroup, useReducedMotion } from 'motion/react';
 import { useApp } from '@/context/app-context';
 import { normalizeCaseStatus } from '@/lib/case-status';
 import {
   LayoutGrid,
-  ClipboardList,
-  ShieldCheck,
+  Users,
   Wallet,
   FileSpreadsheet,
+  Plus,
 } from 'lucide-react';
 
 interface MobileNavItem {
   id: string;
   label: string;
-  icon: React.ComponentType<{ size?: number; className?: string }>;
+  icon: React.ComponentType<{ size?: number; strokeWidth?: number; className?: string }>;
   badge: number | null;
-  isUrgentBadge?: boolean;
-  onPress?: () => void;
 }
 
 export function MobileBottomNav() {
-  const { activeSection, setActiveSection, cases } = useApp();
-
-  const prefersReducedMotion = useReducedMotion();
+  const { activeSection, setActiveSection, cases, setIsNewCaseModalOpen } = useApp();
 
   const isDonorPortal = activeSection === 'donor-portal';
   if (isDonorPortal) return null;
@@ -34,7 +29,7 @@ export function MobileBottomNav() {
       (c) => normalizeCaseStatus(c.status, c.isVisitOverdue) === 'pending_review'
     ).length ?? 0;
 
-  const navItems: MobileNavItem[] = [
+  const rightTabs: MobileNavItem[] = [
     {
       id: 'dashboard',
       label: 'الرئيسية',
@@ -42,18 +37,14 @@ export function MobileBottomNav() {
       badge: null,
     },
     {
-      id: 'research',
-      label: 'بحث الحالة',
-      icon: ClipboardList,
-      badge: null,
-    },
-    {
-      id: 'cases-review',
-      label: 'الاعتماد',
-      icon: ShieldCheck,
+      id: 'cases',
+      label: 'إدارة الحالات',
+      icon: Users,
       badge: pendingReviewCount > 0 ? pendingReviewCount : null,
-      isUrgentBadge: true,
     },
+  ];
+
+  const leftTabs: MobileNavItem[] = [
     {
       id: 'allocation',
       label: 'الميزانية',
@@ -68,87 +59,81 @@ export function MobileBottomNav() {
     },
   ];
 
-  const indicatorTransition = prefersReducedMotion
-    ? { duration: 0 }
-    : { type: 'spring' as const, stiffness: 420, damping: 36, mass: 0.7 };
+  const renderTabButton = (item: MobileNavItem) => {
+    const Icon = item.icon;
+    const isActive = activeSection === item.id;
+    const strokeWidth = isActive ? 2.2 : 1.8;
 
-  const tapTransition = prefersReducedMotion
-    ? { duration: 0 }
-    : { type: 'spring' as const, stiffness: 600, damping: 30, mass: 0.5 };
+    return (
+      <button
+        key={item.id}
+        type="button"
+        aria-current={isActive ? 'page' : undefined}
+        onClick={() => setActiveSection(item.id)}
+        className={`group pointer-events-auto min-h-[46px] py-1.5 px-1 rounded-xl flex flex-col items-center justify-center active:scale-90 transition-all duration-200 ease-out select-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/25 ${
+          isActive
+            ? 'bg-[#005756]/10 text-[#005756] font-bold'
+            : 'text-slate-600 hover:text-slate-800 font-medium'
+        }`}
+      >
+        <span className="pointer-events-none relative inline-flex items-center justify-center">
+          <span
+            className={`inline-flex items-center justify-center transition-transform duration-200 ease-out motion-reduce:transition-none ${
+              isActive ? '-translate-y-0.5 scale-105' : 'translate-y-0 scale-100'
+            }`}
+          >
+            <Icon size={19} strokeWidth={strokeWidth} aria-hidden="true" />
+          </span>
+
+          {item.badge !== null && (
+            <span
+              className={`absolute -top-1.5 -left-2.5 min-w-[16px] h-4 px-1 rounded-full bg-[#005756] text-white text-[9px] font-bold tabular-nums flex items-center justify-center ring-2 ring-white transition-transform duration-200 ease-out group-active:scale-110 ${
+                isActive ? 'scale-105' : 'scale-100'
+              }`}
+            >
+              {item.badge}
+            </span>
+          )}
+        </span>
+
+        <span className="pointer-events-none text-[10.5px] leading-tight mt-0.5 whitespace-nowrap transition-colors duration-200 ease-out">
+          {item.label}
+        </span>
+      </button>
+    );
+  };
 
   return (
     <nav
+      dir="rtl"
       aria-label="شريط التنقل السريع للهاتف"
-      className="md:hidden fixed bottom-[max(0.75rem,env(safe-area-inset-bottom,0.75rem))] inset-x-4 max-w-md mx-auto z-40 rounded-2xl bg-white/90 backdrop-blur-md border border-slate-200/80 shadow-[0_10px_25px_-5px_rgba(0,0,0,0.1)] p-1.5"
+      className="md:hidden fixed bottom-0 inset-x-0 w-full z-40 pointer-events-auto bg-white/80 backdrop-blur-lg supports-[backdrop-filter]:bg-white/75 border-t border-slate-200/70 shadow-[0_-4px_20px_rgba(15,23,42,0.04)] px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
     >
-      <LayoutGroup id="mobile-bottom-nav-admin">
-        <div className="grid items-center gap-1 grid-cols-5">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActionItem = Boolean(item.onPress);
-            const isActive = !isActionItem && activeSection === item.id;
-            return (
-              <motion.button
-                key={item.id}
-                type="button"
-                aria-current={isActive ? 'page' : undefined}
-                onClick={() => {
-                  if (item.onPress) {
-                    item.onPress();
-                  } else {
-                    setActiveSection(item.id);
-                  }
-                }}
-                whileTap={prefersReducedMotion ? undefined : { scale: 0.93 }}
-                transition={tapTransition}
-                className={`relative flex flex-col items-center justify-center h-[52px] min-h-[44px] py-1 px-1 rounded-xl cursor-pointer select-none transition-colors duration-200 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] ${
-                  isActive
-                    ? 'text-[var(--brand-primary)]'
-                    : 'text-slate-500 hover:bg-slate-100/80 hover:text-slate-800'
-                }`}
-              >
-                {isActive && (
-                  <motion.div
-                    layoutId="activeMobileNavIndicator"
-                    initial={false}
-                    transition={indicatorTransition}
-                    className="pointer-events-none absolute inset-0 rounded-xl bg-[var(--brand-tint)] border border-[var(--brand-tint-border)]"
-                    aria-hidden="true"
-                  />
-                )}
-                <div className="relative z-10 flex flex-col items-center justify-center transition-all duration-200">
-                  <div className="relative">
-                    <Icon
-                      size={19}
-                      className={`transition-colors duration-200 ${
-                        isActive ? 'stroke-[2.25]' : 'stroke-[1.75]'
-                      }`}
-                    />
-                    {item.badge !== null && (
-                      <span
-                        className={`absolute -top-1.5 -left-2.5 min-w-[16px] h-4 px-1 rounded-full text-[9px] font-bold tabular-nums flex items-center justify-center ring-2 ring-white ${
-                          item.isUrgentBadge
-                            ? 'bg-rose-600 text-white'
-                            : 'bg-[var(--brand-primary)] text-white'
-                        }`}
-                      >
-                        {item.badge}
-                      </span>
-                    )}
-                  </div>
-                  <span
-                    className={`text-[10.5px] whitespace-nowrap mt-1 leading-none transition-colors duration-200 ${
-                      isActive ? 'font-bold' : 'font-medium'
-                    }`}
-                  >
-                    {item.label}
-                  </span>
-                </div>
-              </motion.button>
-            );
-          })}
+      <div className="grid grid-cols-5 items-center gap-1 pointer-events-auto">
+        {rightTabs.map(renderTabButton)}
+
+        <div className="relative flex items-center justify-center overflow-visible pointer-events-auto">
+          <button
+            type="button"
+            onClick={() => setIsNewCaseModalOpen(true)}
+            aria-label="تسجيل حالة جديدة"
+            className="group pointer-events-auto relative z-50 -translate-y-4 w-14 h-14 rounded-2xl bg-[#005756] hover:bg-[#004746] text-white flex items-center justify-center border-0 shadow-md shadow-[#005756]/20 active:shadow-lg active:shadow-[#005756]/25 active:scale-90 transition-all duration-200 ease-out cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/35"
+          >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -inset-1.5 rounded-2xl bg-[#005756]/25 opacity-0 scale-75 group-active:opacity-100 group-active:scale-125 transition-all duration-200 ease-out motion-reduce:transition-none"
+            />
+            <Plus
+              size={24}
+              strokeWidth={2.4}
+              aria-hidden="true"
+              className="pointer-events-none relative z-10 group-active:rotate-90 transition-transform duration-200 ease-out motion-reduce:transition-none"
+            />
+          </button>
         </div>
-      </LayoutGroup>
+
+        {leftTabs.map(renderTabButton)}
+      </div>
     </nav>
   );
 }

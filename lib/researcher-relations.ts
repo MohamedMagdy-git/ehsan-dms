@@ -3,7 +3,6 @@ import {
   BeneficiaryCase,
   CaseNote,
   CaseResearchReport,
-  FastTrackDisbursementOrder,
   FieldVisit,
   ResearcherProfile,
 } from '@/types';
@@ -71,16 +70,6 @@ export function normalizeReportResearcher(
     return { ...r, researcherId: resolvedId };
   }
   return r;
-}
-
-export function normalizeFastTrackResearcher(
-  o: FastTrackDisbursementOrder
-): FastTrackDisbursementOrder {
-  const resolvedId = resolveResearcherId(o.assignedResearcher, o.researcherId);
-  if (resolvedId && o.researcherId !== resolvedId) {
-    return { ...o, researcherId: resolvedId };
-  }
-  return o;
 }
 
 /**

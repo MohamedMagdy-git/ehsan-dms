@@ -121,23 +121,12 @@ export function useDashboardSelectors({
       0
     );
 
-    // الصرف الفوري والمقيد مؤجّل لما بعد الإصدار الأول بدون أي أثر مالي
-    const fastTrackDeliveredTotal = 0;
-    const fastTrackPendingTotal = 0;
-    const activeFastTrackTotal = 0;
-    const restrictedDisbursedTotal = 0;
-    const restrictedPurposeInbound = 0;
-    const restrictedPurposeBalance = 0;
-    const restrictedCaseInbound = 0;
-    const restrictedCaseBalance = 0;
-    const restrictedDonationsBalance = 0;
-
     // بطاقة الدورة الرئيسية (أحدث دورة معتمدة أو أول دورة جاهزة للاعتماد)
     const approvedAssistanceTotal = dashboardCycle?.summary.totalAllocated ?? 0;
     const isAllocationApproved =
       dashboardCycle?.status === 'approved' || dashboardCycle?.status === 'closed';
 
-    // المعادلة الموحدة (Phase 1):
+    // المعادلة الموحدة:
     // تم صرفه فعلياً = إجمالي الدورات الشهرية المعتمدة فقط
     const disbursedAssistanceTotal = approvedCyclesDisbursedTotal;
     const totalDisbursedOrAllocated = disbursedAssistanceTotal;
@@ -145,8 +134,6 @@ export function useDashboardSelectors({
     // المتبقي في الخزينة === الرصيد المتاح للصرف في الميزانية === إجمالي التبرعات المستلمة - إجمالي الدورات المعتمدة فقط
     const netTreasuryBalance = receivedDonationsTotal - approvedCyclesDisbursedTotal;
     const treasuryStatus: 'surplus' | 'deficit' = netTreasuryBalance >= 0 ? 'surplus' : 'deficit';
-    const unrestrictedDonationsBalance = Math.max(0, netTreasuryBalance);
-    const unrestrictedAvailableBalance = Math.max(0, netTreasuryBalance);
     const totalAvailableLiquidity = Math.max(0, netTreasuryBalance);
 
     const totalFamiliesNeedGap = approvedOrNeedsUpdateCases.reduce(
@@ -168,23 +155,12 @@ export function useDashboardSelectors({
       overdueVisitsCases,
       incompleteDocsCases,
       receivedDonationsTotal,
-      unrestrictedDonationsBalance,
-      restrictedDonationsBalance,
-      restrictedPurposeBalance,
-      restrictedCaseBalance,
-      restrictedPurposeInbound,
-      restrictedCaseInbound,
-      restrictedDisbursedTotal,
       totalAvailableLiquidity,
       pledgedDonationsTotal,
       approvedAssistanceTotal,
       approvedCyclesCount,
       approvedCyclesDisbursedTotal,
-      fastTrackDeliveredTotal,
-      fastTrackPendingTotal,
-      activeFastTrackTotal,
       disbursedAssistanceTotal,
-      unrestrictedAvailableBalance,
       totalDisbursedOrAllocated,
       netTreasuryBalance,
       treasuryStatus,

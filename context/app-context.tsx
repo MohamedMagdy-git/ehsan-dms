@@ -10,14 +10,12 @@ import {
   ScoringRulesConfig,
   AuditLog,
   AppUserRole,
-  ShariaDonationCategory,
   ChronicDiseaseConfig,
   NeedReasonConfig,
   ReferralSourceConfig,
   CaseNote,
-  FastTrackDisbursementOrder,
-  DeliveryProof,
   ResearcherProfile,
+  OrganizationBrandingInfo,
 } from '@/types';
 import {
   DEFAULT_NEED_REASON_CONFIGS,
@@ -25,14 +23,13 @@ import {
 } from '@/lib/survey-constants';
 import {
   INITIAL_SEED_DELIVERED_CUSTODY_IDS,
-  INITIAL_SEED_DELIVERY_PROOFS,
+  INITIAL_SEED_DELIVERED_DATES,
 } from '@/lib/delivery-proof-helpers';
 import {
   INITIAL_CASES,
   INITIAL_VISITS,
   INITIAL_RESEARCH_REPORTS,
   INITIAL_AUDIT_LOGS,
-  DEFAULT_SHARIA_CATEGORIES,
   DEFAULT_CHRONIC_DISEASES,
   INITIAL_CASE_NOTES,
 } from '@/data/initial-mock-data';
@@ -48,6 +45,7 @@ import {
   ROLE_PROFILES,
   STORAGE_KEYS,
   DEFAULT_RESEARCHERS,
+  DEFAULT_ORGANIZATION_BRANDING,
   buildInitialResearcherProfiles,
   buildUnifiedSeedFinancials,
 } from '@/context/app-context.helpers';
@@ -77,6 +75,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const [activeSection, setActiveSection] = useState<string>('dashboard');
   const [reportsTargetPeriod, setReportsTargetPeriod] = useState<string | null>(null);
+  const [casesTargetFilter, setCasesTargetFilter] = useState<string | null>(null);
   const [selectedCaseId, setSelectedCaseId] = useState<string | null>(null);
   const [selectedCaseTab, setSelectedCaseTab] = useState<CaseDetailsTab>('profile');
   const [editingCase, setEditingCase] = useState<BeneficiaryCase | null>(null);
@@ -93,12 +92,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [isNewDonationModalOpen, setIsNewDonationModalOpen] = useState<boolean>(false);
   const [isFieldSurveyModalOpen, setIsFieldSurveyModalOpen] = useState<boolean>(false);
   const [surveyTargetCaseId, setSurveyTargetCaseId] = useState<string | null>(null);
-  const [fastTrackTriggerData, setFastTrackTriggerData] = useState<{
-    caseId: string;
-    suggestedAmount?: number;
-    donorName?: string;
-    donationNote?: string;
-  } | null>(null);
 
   const openFieldSurvey = (caseId?: string) => {
     setSurveyTargetCaseId(caseId || null);
@@ -125,16 +118,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
   const [scoringConfig, setScoringConfig] = useState<ScoringRulesConfig>(DEFAULT_SCORING_CONFIG);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>(INITIAL_AUDIT_LOGS);
-  const [shariaCategories, setShariaCategories] = useState<ShariaDonationCategory[]>(DEFAULT_SHARIA_CATEGORIES);
   const [chronicDiseases, setChronicDiseases] = useState<ChronicDiseaseConfig[]>(DEFAULT_CHRONIC_DISEASES);
   const [needReasons, setNeedReasons] = useState<NeedReasonConfig[]>(DEFAULT_NEED_REASON_CONFIGS);
   const [referralSources, setReferralSources] = useState<ReferralSourceConfig[]>(DEFAULT_REFERRAL_SOURCE_CONFIGS);
-  const [fastTrackOrders, setFastTrackOrders] = useState<FastTrackDisbursementOrder[]>([]);
   const [deliveredCustodyIds, setDeliveredCustodyIds] = useState<string[]>(
     () => INITIAL_SEED_DELIVERED_CUSTODY_IDS
   );
-  const [deliveryProofs, setDeliveryProofs] = useState<Record<string, DeliveryProof>>(
-    () => INITIAL_SEED_DELIVERY_PROOFS
+  const [deliveredDates, setDeliveredDates] = useState<Record<string, string>>(
+    () => INITIAL_SEED_DELIVERED_DATES
   );
   const [caseNotes, setCaseNotes] = useState<CaseNote[]>(INITIAL_CASE_NOTES);
   const [researcherProfiles, setResearcherProfiles] = useState<ResearcherProfile[]>(() =>
@@ -151,6 +142,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [allocations, setAllocations] = useState<Record<string, MonthlyAllocation>>(
     () => initialFinancialSeed.seededAllocations
   );
+  const [organizationBranding, setOrganizationBranding] = useState<OrganizationBrandingInfo>(
+    DEFAULT_ORGANIZATION_BRANDING
+  );
+  const updateOrganizationBranding = useCallback(
+    (updates: Partial<OrganizationBrandingInfo>) => {
+      setOrganizationBranding((prev) => ({
+        ...prev,
+        ...updates,
+      }));
+    },
+    []
+  );
   const [isHydrated, setIsHydrated] = useState<boolean>(false);
 
   useAppPersistence({
@@ -166,16 +169,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setScoringConfig,
     auditLogs,
     setAuditLogs,
-    shariaCategories,
-    setShariaCategories,
     chronicDiseases,
     setChronicDiseases,
     needReasons,
     setNeedReasons,
     referralSources,
     setReferralSources,
-    fastTrackOrders,
-    setFastTrackOrders,
     caseNotes,
     setCaseNotes,
     researcherProfiles,
@@ -183,8 +182,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     researchers,
     deliveredCustodyIds,
     setDeliveredCustodyIds,
-    deliveryProofs,
-    setDeliveryProofs,
+    deliveredDates,
+    setDeliveredDates,
+    organizationBranding,
+    setOrganizationBranding,
     isHydrated,
     setIsHydrated,
   });
@@ -204,13 +205,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setResearchReports(INITIAL_RESEARCH_REPORTS.map(normalizeReportResearcher));
     setScoringConfig(DEFAULT_SCORING_CONFIG);
     setAuditLogs(INITIAL_AUDIT_LOGS);
-    setShariaCategories(DEFAULT_SHARIA_CATEGORIES);
     setChronicDiseases(DEFAULT_CHRONIC_DISEASES);
     setNeedReasons(DEFAULT_NEED_REASON_CONFIGS);
     setReferralSources(DEFAULT_REFERRAL_SOURCE_CONFIGS);
-    setFastTrackOrders([]);
     setDeliveredCustodyIds(INITIAL_SEED_DELIVERED_CUSTODY_IDS);
-    setDeliveryProofs(INITIAL_SEED_DELIVERY_PROOFS);
+    setDeliveredDates(INITIAL_SEED_DELIVERED_DATES);
     setCaseNotes(INITIAL_CASE_NOTES);
     setResearcherProfiles(buildInitialResearcherProfiles());
     setSelectedCaseId(null);
@@ -226,17 +225,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       localStorage.removeItem(STORAGE_KEYS.ALLOCATIONS);
       localStorage.removeItem(STORAGE_KEYS.AUDIT);
       localStorage.removeItem(STORAGE_KEYS.SCORING);
-      localStorage.removeItem(STORAGE_KEYS.SHARIA_CATEGORIES);
       localStorage.removeItem(STORAGE_KEYS.CHRONIC_DISEASES);
       localStorage.removeItem(STORAGE_KEYS.NEED_REASONS);
       localStorage.removeItem(STORAGE_KEYS.REFERRAL_SOURCES);
-      localStorage.removeItem(STORAGE_KEYS.FAST_TRACK_ORDERS);
       localStorage.removeItem(STORAGE_KEYS.CASE_NOTES);
       localStorage.removeItem(STORAGE_KEYS.RESEARCHERS);
       localStorage.removeItem(STORAGE_KEYS.RESEARCHER_PROFILES);
       localStorage.removeItem(STORAGE_KEYS.DELIVERED_CUSTODY);
-      localStorage.removeItem(STORAGE_KEYS.DELIVERY_PROOFS);
+      localStorage.removeItem(STORAGE_KEYS.DELIVERY_DATES);
+      localStorage.removeItem('ehsan_delivery_proofs_v1');
+      localStorage.removeItem(STORAGE_KEYS.ORGANIZATION_BRANDING);
     }
+    setOrganizationBranding(DEFAULT_ORGANIZATION_BRANDING);
 
     // ضمان بقاء التبويب النشط ضمن صلاحيات الدور الحالي بعد الاستعادة
     const activeProfile = ROLE_PROFILES[currentUserRole];
@@ -321,16 +321,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     updateReferralSource,
     toggleReferralSource,
     deleteReferralSource,
-    addShariaCategory,
-    updateShariaCategory,
-    toggleShariaCategory,
     addChronicDisease,
     updateChronicDisease,
     toggleChronicDisease,
     deleteChronicDisease,
     updateScoringConfig,
   } = useSettingsActions({
-    setShariaCategories,
     chronicDiseases,
     setChronicDiseases,
     needReasons,
@@ -406,26 +402,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const {
     addDonation,
-    getRestrictedFundBalances,
-    issueFastTrackDisbursement,
-    markFastTrackOrderDelivered,
-    cancelFastTrackOrder,
-    getDeliveryProof,
+    getDeliveredDate,
     confirmCustodyItemDelivered,
+    revertCustodyItemDelivery,
   } = useTreasuryCustodyActions({
-    cases,
-    setCases,
     donations,
     setDonations,
     allocations,
     setAllocations,
-    shariaCategories,
-    fastTrackOrders,
-    setFastTrackOrders,
     setDeliveredCustodyIds,
-    deliveryProofs,
-    setDeliveryProofs,
-    currentUserRole,
+    deliveredDates,
+    setDeliveredDates,
     authUser,
     addAuditLog,
   });
@@ -437,6 +424,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setActiveSection,
         reportsTargetPeriod,
         setReportsTargetPeriod,
+        casesTargetFilter,
+        setCasesTargetFilter,
         selectedCaseId,
         setSelectedCaseId,
         selectedCaseTab,
@@ -473,17 +462,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         currentAllocation,
         dashboardCycle,
         metrics,
-        shariaCategories,
         chronicDiseases,
         needReasons,
         referralSources,
-        fastTrackOrders,
         deliveredCustodyIds,
-        deliveryProofs,
-        getDeliveryProof,
+        deliveredDates,
+        getDeliveredDate,
         caseNotes,
         researchers,
         researcherProfiles,
+        organizationBranding,
+        updateOrganizationBranding,
         addCaseNote,
         deleteCaseNote,
         addCustomResearcher,
@@ -500,9 +489,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         approveCaseException,
         addCaseAttachment,
         addDonation,
-        addShariaCategory,
-        updateShariaCategory,
-        toggleShariaCategory,
         addChronicDisease,
         updateChronicDisease,
         toggleChronicDisease,
@@ -527,13 +513,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         removeDirectDeductionItem,
         approveAllocation,
         unlockAllocation,
-        issueFastTrackDisbursement,
-        markFastTrackOrderDelivered,
         confirmCustodyItemDelivered,
-        cancelFastTrackOrder,
-        fastTrackTriggerData,
-        setFastTrackTriggerData,
-        getRestrictedFundBalances,
+        revertCustodyItemDelivery,
         updateScoringConfig,
         addAuditLog,
         resetToSeedData,

@@ -30,7 +30,6 @@ import {
   Layers,
   History,
   MessageSquareText,
-  FileCheck2,
   FileText,
   MapPin,
   Info,
@@ -48,7 +47,6 @@ import { MoneyDisplay } from '@/components/common/money-display';
 import { AmountInput } from '@/components/common/amount-input';
 import { NewAllocationCycleModal } from '@/components/allocation/new-allocation-cycle-modal';
 import { CustomSelect } from '@/components/ui/custom-select';
-import { getEffectivePayoutMethod } from '@/lib/payout-helpers';
 import { CASE_STATUS_META } from '@/lib/case-status';
 import {
   calculateWaterfallSummary,
@@ -58,9 +56,13 @@ import {
   validateAllocationBeforeApproval,
 } from '@/lib/allocation-waterfall';
 import {
-  DeliveryProofPreviewModal,
-  DeliveryProofPreviewTarget,
+  DeliveryConfirmModal,
+  DeliveryConfirmTarget,
 } from '@/components/custody/delivery-proof-modal';
+import {
+  buildCycleCustodyDeliveryItem,
+  formatCaseCountArabic,
+} from '@/lib/delivery-proof-helpers';
 
 const getPriorityMeta = (priority: PriorityLevel): { label: string; className: string } => {
   switch (priority) {
@@ -626,8 +628,10 @@ export function AllocationView() {
     permissions,
     openCaseDetails,
     metrics,
-    getDeliveryProof,
+    getDeliveredDate,
     deliveredCustodyIds,
+    confirmCustodyItemDelivered,
+    revertCustodyItemDelivery,
     setActiveSection,
     setReportsTargetPeriod,
   } = useApp();
@@ -698,7 +702,8 @@ export function AllocationView() {
   // Search & Filter
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPriorityFilter, setSelectedPriorityFilter] = useState<string>('all');
-  const [previewProofTarget, setPreviewProofTarget] = useState<DeliveryProofPreviewTarget | null>(null);
+  const [deliveryConfirmTarget, setDeliveryConfirmTarget] =
+    useState<DeliveryConfirmTarget | null>(null);
   const { toast } = useToast();
 
   // Sync budget input on period or budget change
@@ -1047,7 +1052,6 @@ export function AllocationView() {
       return {
         totalEligibleCount: 0,
         deliveredCount: 0,
-        documentedCount: 0,
         deliveredAmount: 0,
         percentage: 0,
       };
@@ -1056,22 +1060,18 @@ export function AllocationView() {
       (i) => !i.isExcluded && i.approvedAmount > 0
     );
     let deliveredCount = 0;
-    let documentedCount = 0;
     let deliveredAmount = 0;
 
     eligibleItems.forEach((item) => {
       const custodyItemId = `cycle-${currentAllocation.id}-${item.id}`;
-      const proof =
-        getDeliveryProof(item.caseId, currentAllocation.period, custodyItemId) ||
-        item.deliveryProof;
+      const deliveredDate =
+        getDeliveredDate(item.caseId, currentAllocation.period, custodyItemId) ||
+        item.deliveredDate;
       const isDelivered =
-        deliveredCustodyIds.includes(custodyItemId) || Boolean(proof);
+        deliveredCustodyIds.includes(custodyItemId) || Boolean(deliveredDate);
       if (isDelivered) {
         deliveredCount += 1;
         deliveredAmount += item.approvedAmount;
-      }
-      if (proof) {
-        documentedCount += 1;
       }
     });
 
@@ -1084,11 +1084,10 @@ export function AllocationView() {
     return {
       totalEligibleCount,
       deliveredCount,
-      documentedCount,
       deliveredAmount,
       percentage,
     };
-  }, [currentAllocation, getDeliveryProof, deliveredCustodyIds]);
+  }, [currentAllocation, getDeliveredDate, deliveredCustodyIds]);
 
   const effectiveCandidateId =
     selectedCandidateId &&
@@ -1778,21 +1777,33 @@ export function AllocationView() {
               <MoneyDisplay amount={currentAllocation.totalBudget} size="lg" variant="neutral" />
             </div>
             <p className="text-[11px] text-slate-500 leading-snug tabular-nums">
-              يُخصم منه{' '}
-              <span className="font-semibold text-slate-700">
-                {(waterfallSummary.directDeductionsTotal ?? 0).toLocaleString('en-US')} ج.م
-              </span>{' '}
-              طوارئ واستثناءات · الصافي{' '}
-              <span
-                className={`font-semibold ${
-                  (waterfallSummary.netDistributablePool ?? 0) < 0
-                    ? 'text-rose-600'
-                    : 'text-slate-700'
-                }`}
-              >
-                {(waterfallSummary.netDistributablePool ?? currentAllocation.totalBudget).toLocaleString('en-US')} ج.م
-              </span>{' '}
-              للتوزيع الدوري
+              {(waterfallSummary.directDeductionsTotal ?? 0) > 0 ? (
+                <>
+                  يُخصم منه{' '}
+                  <span className="font-semibold text-slate-700">
+                    {(waterfallSummary.directDeductionsTotal ?? 0).toLocaleString('en-US')} ج.م
+                  </span>{' '}
+                  مساعدات مقطوعة واستثناءات · الصافي{' '}
+                  <span
+                    className={`font-semibold ${
+                      (waterfallSummary.netDistributablePool ?? 0) < 0
+                        ? 'text-rose-600'
+                        : 'text-slate-700'
+                    }`}
+                  >
+                    {(waterfallSummary.netDistributablePool ?? currentAllocation.totalBudget).toLocaleString('en-US')} ج.م
+                  </span>{' '}
+                  للتوزيع الدوري
+                </>
+              ) : (
+                <>
+                  متاح بالكامل للتوزيع الدوري (
+                  <span className="font-semibold text-slate-700">
+                    {(waterfallSummary.netDistributablePool ?? currentAllocation.totalBudget).toLocaleString('en-US')} ج.م
+                  </span>
+                  )
+                </>
+              )}
             </p>
           </div>
 
@@ -1888,8 +1899,8 @@ export function AllocationView() {
                       متابعة التسليم الميداني للدفعة:
                     </span>
                     <span className="font-semibold text-[var(--brand-primary)] tabular-nums">
-                      تم تسليم {deliveryProgressSummary.deliveredCount} من{' '}
-                      {deliveryProgressSummary.totalEligibleCount} حالة ({deliveryProgressSummary.percentage}%)
+                      تم تسليم {formatCaseCountArabic(deliveryProgressSummary.deliveredCount)} من أصل{' '}
+                      {formatCaseCountArabic(deliveryProgressSummary.totalEligibleCount)} ({deliveryProgressSummary.percentage}%)
                     </span>
                   </div>
                   <div className="flex items-center gap-2 text-[11px] text-slate-500 tabular-nums flex-wrap">
@@ -1897,13 +1908,6 @@ export function AllocationView() {
                       منصرف فعلياً:{' '}
                       <strong className="tabular-nums font-semibold text-slate-800">
                         {deliveryProgressSummary.deliveredAmount.toLocaleString('en-US')} ج.م
-                      </strong>
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span>
-                      موثّق بإثبات:{' '}
-                      <strong className="tabular-nums font-semibold text-[var(--brand-primary)]">
-                        {deliveryProgressSummary.documentedCount} حالة
                       </strong>
                     </span>
                   </div>
@@ -2174,11 +2178,11 @@ export function AllocationView() {
                       latestNote: undefined,
                     };
                     const custodyItemId = `cycle-${currentAllocation.id}-${item.id}`;
-                    const proof =
-                      getDeliveryProof(item.caseId, currentAllocation.period, custodyItemId) ||
-                      item.deliveryProof;
+                    const deliveredDate =
+                      getDeliveredDate(item.caseId, currentAllocation.period, custodyItemId) ||
+                      item.deliveredDate;
                     const isDelivered =
-                      deliveredCustodyIds.includes(custodyItemId) || Boolean(proof);
+                      deliveredCustodyIds.includes(custodyItemId) || Boolean(deliveredDate);
                     const regularSerial = idx - filteredPinnedItems.length + 1;
 
                     return (
@@ -2407,42 +2411,48 @@ export function AllocationView() {
                                 <span>مستبعد من الصرف</span>
                               </span>
                             ) : isApproved ? (
-                              proof ? (
+                              isDelivered ? (
                                 <button
                                   type="button"
                                   onClick={() =>
-                                    setPreviewProofTarget({
-                                      caseName: item.caseName,
-                                      caseCode: item.caseCode,
-                                      amount: item.approvedAmount,
-                                      batchTitle:
-                                        currentAllocation.batchTitle ||
-                                        currentAllocation.periodLabel ||
-                                        currentPeriod,
-                                      researcherName: c?.assignedResearcher,
-                                      payoutMethod: c
-                                        ? getEffectivePayoutMethod(c.payoutMethod)
-                                        : undefined,
-                                      walletNumber: c?.walletNumber,
-                                      proof,
+                                    setDeliveryConfirmTarget({
+                                      custodyItem: buildCycleCustodyDeliveryItem({
+                                        allocation: currentAllocation,
+                                        item,
+                                        caseObj: c,
+                                        isDelivered: true,
+                                        deliveredDate,
+                                      }),
+                                      isDelivered: true,
+                                      deliveredDate,
                                     })
                                   }
-                                  className="inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--brand-tint)] hover:bg-[var(--brand-tint)] text-[var(--brand-primary)] border border-[var(--brand-tint-border)] text-[11px] font-bold transition-colors cursor-pointer"
-                                  title="اضغط لمعاينة صورة وتفاصيل إثبات التسليم"
+                                  className="inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--brand-tint)] hover:bg-teal-100/70 text-[var(--brand-primary)] border border-[var(--brand-tint-border)] text-[11px] font-semibold transition-colors cursor-pointer tabular-nums"
                                 >
-                                  <FileCheck2 size={12} className="shrink-0" />
-                                  <span>موثّق بإثبات</span>
+                                  <CheckCircle2 size={12} className="text-[var(--brand-primary)] shrink-0" />
+                                  <span>
+                                    {deliveredDate ? `تم التسليم · ${deliveredDate}` : 'تم التسليم'}
+                                  </span>
                                 </button>
-                              ) : isDelivered ? (
-                                <span className="inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-lg bg-slate-200/70 text-slate-700 border border-slate-300/80 text-[11px] font-semibold">
-                                  <CheckCircle2 size={12} className="text-slate-700 shrink-0" />
-                                  <span>تم التسليم</span>
-                                </span>
                               ) : (
-                                <span className="inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 border border-slate-200/80 text-[11px] font-medium">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setDeliveryConfirmTarget({
+                                      custodyItem: buildCycleCustodyDeliveryItem({
+                                        allocation: currentAllocation,
+                                        item,
+                                        caseObj: c,
+                                        isDelivered: false,
+                                      }),
+                                      isDelivered: false,
+                                    })
+                                  }
+                                  className="inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-slate-600 hover:text-slate-800 border border-slate-200/80 text-[11px] font-medium transition-colors cursor-pointer"
+                                >
                                   <Clock size={11} className="text-slate-400 shrink-0" />
                                   <span>بانتظار التسليم</span>
-                                </span>
+                                </button>
                               )
                             ) : (
                               <span className="inline-flex items-center justify-center gap-1 text-[11px] text-slate-500 font-medium">
@@ -2513,11 +2523,11 @@ export function AllocationView() {
                 latestNote: undefined,
               };
               const custodyItemId = `cycle-${currentAllocation.id}-${item.id}`;
-              const proof =
-                getDeliveryProof(item.caseId, currentAllocation.period, custodyItemId) ||
-                item.deliveryProof;
+              const deliveredDate =
+                getDeliveredDate(item.caseId, currentAllocation.period, custodyItemId) ||
+                item.deliveredDate;
               const isDelivered =
-                deliveredCustodyIds.includes(custodyItemId) || Boolean(proof);
+                deliveredCustodyIds.includes(custodyItemId) || Boolean(deliveredDate);
 
               return (
                 <div
@@ -2548,42 +2558,48 @@ export function AllocationView() {
                           </span>
                         )}
                         {isApproved && !isExcluded && item.approvedAmount > 0 && (
-                          proof ? (
+                          isDelivered ? (
                             <button
                               type="button"
                               onClick={() =>
-                                setPreviewProofTarget({
-                                  caseName: item.caseName,
-                                  caseCode: item.caseCode,
-                                  amount: item.approvedAmount,
-                                  batchTitle:
-                                    currentAllocation.batchTitle ||
-                                    currentAllocation.periodLabel ||
-                                    currentPeriod,
-                                  researcherName: c?.assignedResearcher,
-                                  payoutMethod: c
-                                    ? getEffectivePayoutMethod(c.payoutMethod)
-                                    : undefined,
-                                  walletNumber: c?.walletNumber,
-                                  proof,
+                                setDeliveryConfirmTarget({
+                                  custodyItem: buildCycleCustodyDeliveryItem({
+                                    allocation: currentAllocation,
+                                    item,
+                                    caseObj: c,
+                                    isDelivered: true,
+                                    deliveredDate,
+                                  }),
+                                  isDelivered: true,
+                                  deliveredDate,
                                 })
                               }
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--brand-tint)] hover:bg-[var(--brand-tint)] text-[var(--brand-primary)] border border-[var(--brand-tint-border)] text-[10px] font-bold transition-colors cursor-pointer"
-                              title="اضغط لمعاينة صورة وتفاصيل إثبات التسليم"
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--brand-tint)] hover:bg-teal-100/70 text-[var(--brand-primary)] border border-[var(--brand-tint-border)] text-[10px] font-semibold transition-colors cursor-pointer tabular-nums"
                             >
-                              <FileCheck2 size={11} className="shrink-0" />
-                              <span>موثّق بإثبات</span>
+                              <CheckCircle2 size={10} className="text-[var(--brand-primary)] shrink-0" />
+                              <span>
+                                {deliveredDate ? `تم التسليم · ${deliveredDate}` : 'تم التسليم'}
+                              </span>
                             </button>
-                          ) : isDelivered ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-200/70 text-slate-700 border border-slate-300/80 text-[10px] font-semibold">
-                              <CheckCircle2 size={10} className="text-slate-700 shrink-0" />
-                              <span>تم التسليم</span>
-                            </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200/80 text-[10px] font-medium">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setDeliveryConfirmTarget({
+                                  custodyItem: buildCycleCustodyDeliveryItem({
+                                    allocation: currentAllocation,
+                                    item,
+                                    caseObj: c,
+                                    isDelivered: false,
+                                  }),
+                                  isDelivered: false,
+                                })
+                              }
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200/80 text-slate-600 hover:text-slate-800 border border-slate-200/80 text-[10px] font-medium transition-colors cursor-pointer"
+                            >
                               <Clock size={10} className="text-slate-400 shrink-0" />
                               <span>بانتظار التسليم</span>
-                            </span>
+                            </button>
                           )
                         )}
                         {!isPinnedDirect && item.isVisitOverdue && (
@@ -2866,7 +2882,7 @@ export function AllocationView() {
                 <div className="grid grid-cols-2 gap-2.5 text-[11px]">
                   <div className="p-3 bg-white rounded-xl border border-slate-200/80 min-w-0">
                     <span className="text-slate-500 font-medium block mb-1 leading-snug">
-                      الاستقطاعات المباشرة:
+                      مساعدات مقطوعة واستثناءات:
                     </span>
                     <MoneyDisplay
                       amount={waterfallSummary.directDeductionsTotal ?? 0}
@@ -3162,10 +3178,12 @@ export function AllocationView() {
         }}
       />
 
-      {/* Delivery Proof Preview Modal */}
-      <DeliveryProofPreviewModal
-        target={previewProofTarget}
-        onClose={() => setPreviewProofTarget(null)}
+      {/* Field Delivery Date Confirmation Modal */}
+      <DeliveryConfirmModal
+        target={deliveryConfirmTarget}
+        onClose={() => setDeliveryConfirmTarget(null)}
+        onConfirm={confirmCustodyItemDelivered}
+        onRevert={revertCustodyItemDelivery}
       />
 
       {/* Manual Exception Modal (Pins direct deduction row at top of unified table) */}

@@ -1,5 +1,5 @@
-import type { DeliveryProof } from '@/types';
 import type { CaseDetailsTab } from '@/context/app-context.types';
+
 
 export type CaseDetailsUnifiedTab =
   | 'overview'
@@ -42,7 +42,6 @@ export interface LedgerEntry {
   status: 'delivered' | 'approved' | 'draft' | 'cancelled' | 'excluded';
   statusLabel: string;
   voucherNo: string;
-  isFastTrack: boolean;
-  deliveryProof?: DeliveryProof;
+  deliveredDate?: string;
   period?: string;
 }

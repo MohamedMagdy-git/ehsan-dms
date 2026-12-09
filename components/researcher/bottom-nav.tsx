@@ -70,9 +70,9 @@ export function BottomNav({
         type="button"
         aria-current={isActive ? 'page' : undefined}
         onClick={() => onTabChange(tab.id)}
-        className={`group pointer-events-auto min-h-[46px] py-1 px-1 rounded-2xl flex flex-col items-center justify-center active:scale-90 transition-all duration-150 ease-out select-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/25 ${
+        className={`group pointer-events-auto min-h-[46px] py-1.5 px-1 rounded-xl flex flex-col items-center justify-center active:scale-90 transition-all duration-200 ease-out select-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/25 ${
           isActive
-            ? 'text-[#005756] font-bold'
+            ? 'bg-[#005756]/10 text-[#005756] font-bold'
             : 'text-slate-600 hover:text-slate-800 font-medium'
         }`}
       >
@@ -99,13 +99,6 @@ export function BottomNav({
         <span className="pointer-events-none text-[11px] leading-tight mt-0.5 whitespace-nowrap transition-colors duration-200 ease-out">
           {tab.label}
         </span>
-
-        <span
-          aria-hidden="true"
-          className={`pointer-events-none w-1.5 h-1.5 rounded-full bg-[#005756] mx-auto mt-0.5 transition-all duration-300 ease-out transform motion-reduce:transition-none ${
-            isActive ? 'scale-100 opacity-100' : 'scale-0 opacity-0'
-          }`}
-        />
       </button>
     );
   };
@@ -114,9 +107,9 @@ export function BottomNav({
     <nav
       dir="rtl"
       aria-label="شريط التنقل الميداني"
-      className="fixed bottom-0 inset-x-0 w-full max-w-[430px] mx-auto z-50 pointer-events-auto bg-white/95 backdrop-blur-xl border-t border-slate-200/80 sm:border-x shadow-[0_-4px_20px_rgba(15,23,42,0.04)] px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+      className="fixed bottom-0 inset-x-0 w-full max-w-[430px] mx-auto z-50 pointer-events-auto bg-white/80 backdrop-blur-lg supports-[backdrop-filter]:bg-white/75 border-t border-slate-200/70 sm:border-x shadow-[0_-4px_20px_rgba(15,23,42,0.04)] px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
     >
-      <div className="grid grid-cols-5 items-center pointer-events-auto">
+      <div className="grid grid-cols-5 items-center gap-1 pointer-events-auto">
         {LEFT_TABS.map(renderTabButton)}
 
         <div className="relative flex items-center justify-center overflow-visible pointer-events-auto">
@@ -124,11 +117,11 @@ export function BottomNav({
             type="button"
             onClick={onNewCase}
             aria-label="بدء بحث جديد"
-            className="group pointer-events-auto relative z-50 -translate-y-5 w-14 h-14 rounded-full bg-[#005756] hover:bg-[#004746] text-white flex items-center justify-center border-4 border-[#F8FAFC] shadow-xl shadow-[#005756]/35 active:shadow-2xl active:shadow-[#005756]/45 active:scale-90 transition-all duration-200 ease-out cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/35"
+            className="group pointer-events-auto relative z-50 -translate-y-4 w-14 h-14 rounded-2xl bg-[#005756] hover:bg-[#004746] text-white flex items-center justify-center border-0 shadow-md shadow-[#005756]/20 active:shadow-lg active:shadow-[#005756]/25 active:scale-90 transition-all duration-200 ease-out cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/35"
           >
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute -inset-1.5 rounded-full bg-[#005756]/25 opacity-0 scale-75 group-active:opacity-100 group-active:scale-125 transition-all duration-200 ease-out motion-reduce:transition-none"
+              className="pointer-events-none absolute -inset-1.5 rounded-2xl bg-[#005756]/25 opacity-0 scale-75 group-active:opacity-100 group-active:scale-125 transition-all duration-200 ease-out motion-reduce:transition-none"
             />
             <Plus
               size={24}

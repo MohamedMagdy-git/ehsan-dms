@@ -136,12 +136,12 @@ export function Header({
           aria-hidden="true"
         />
 
-        {/* Quick Contextual Actions */}
-        <div className="flex items-center gap-2 shrink-0">
+        {/* Quick Contextual Actions (Desktop / Tablet >= md; mobile uses BottomNav + button) */}
+        <div className="hidden md:flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={onOpenNewDonation}
-            className="hidden sm:inline-flex items-center gap-2 h-9 px-4 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 hover:border-slate-300 rounded-xl shadow-none transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 h-9 px-4 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 hover:border-slate-300 rounded-xl shadow-none transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <Plus size={15} className="text-slate-400 shrink-0" />
             <span>تسجيل تبرع</span>
@@ -150,12 +150,10 @@ export function Header({
           <button
             type="button"
             onClick={onOpenNewCase}
-            aria-label="تسجيل حالة جديدة"
-            title="تسجيل حالة جديدة"
-            className="flex sm:inline-flex items-center justify-center w-9 h-9 p-0 sm:w-auto sm:px-4 sm:gap-2 text-xs font-medium text-white bg-[#005756] hover:bg-[#004746] rounded-xl shadow-none transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 h-9 px-4 text-xs font-medium text-white bg-[#005756] hover:bg-[#004746] rounded-xl shadow-none transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
-            <Plus size={17} className="sm:w-[15px] sm:h-[15px] shrink-0" />
-            <span className="hidden sm:inline">تسجيل حالة جديدة</span>
+            <Plus size={15} className="shrink-0" />
+            <span>تسجيل حالة جديدة</span>
           </button>
         </div>
       </div>

@@ -528,32 +528,9 @@ export function DonorPortalView() {
               <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-2 text-xs">
                 <span className="font-bold text-slate-800 block">شفافية توجيه التبرع:</span>
 
-                {d.restrictionType === 'unrestricted' && (
-                  <p className="text-slate-600 leading-relaxed">
-                    تم إيداع مساهمتك في <strong>الصندوق العام</strong> لدعم المساعدات المالية الشهرية للأسر الأشد احتياجاً وفق درجات الأولوية المعتمدة لدورة {currentAllocation?.periodLabel}.
-                  </p>
-                )}
-
-                {d.restrictionType === 'restricted_purpose' && (
-                  <p className="text-slate-600 leading-relaxed">
-                    تم توجيه التبرع حصرياً لغرض{' '}
-                    <strong>
-                      {d.designatedPurpose === 'medical'
-                        ? 'الرعاية الطبية وأدوية الأمراض المزمنة وجلسات الغسيل الكلوي'
-                        : d.designatedPurpose === 'orphan_sponsorship'
-                        ? 'كفالة الأيتام وتأمين متطلبات تعليمهم ومعيشتهم'
-                        : 'ترميم وتأهيل المنازل'}
-                    </strong>
-                    ، وتم ربط المبلغ مباشرة بالحالات المستحقة المطابقة في كشف الصرف.
-                  </p>
-                )}
-
-                {d.restrictionType === 'restricted_case' && (
-                  <p className="text-slate-600 leading-relaxed">
-                    تم تخصيص التبرع بالكامل لصالح الحالة:{' '}
-                    <strong className="text-teal-900">{d.designatedCaseName}</strong>، لتغطية نفقات الرعاية والعلاج المباشر دون استقطاع أي مصاريف إدارية.
-                  </p>
-                )}
+                <p className="text-slate-600 leading-relaxed">
+                  تم إيداع مساهمتك في <strong>الخزينة الموحدة</strong> لدعم المساعدات المالية الشهرية للأسر الأشد احتياجاً وفق درجات الأولوية المعتمدة لدورة {currentAllocation?.periodLabel}.
+                </p>
 
                 <div className="pt-2 border-t border-slate-200 text-[11px] text-slate-500 flex items-center justify-between">
                   <span>التزام الخصوصية: لا يتم إظهار الأرقام القومية أو الهويات الشخصية للمستحقين علناً.</span>

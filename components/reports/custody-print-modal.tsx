@@ -17,6 +17,7 @@ import { MonthlyAllocation, BeneficiaryCase, AllocationItem } from '@/types';
 import { tafqeetNumberToArabicWords } from '@/lib/tafqeet';
 import { formatAllocationItemNatureLabel, isDirectDeductionItem } from '@/lib/allocation-waterfall';
 import { CustomSelect } from '@/components/ui/custom-select';
+import { useApp } from '@/context/app-context';
 
 interface CustodyPrintModalProps {
   isOpen: boolean;
@@ -42,6 +43,7 @@ export function CustodyPrintModal({
   cases,
   initialResearcher = 'all',
 }: CustodyPrintModalProps) {
+  const { organizationBranding, updateOrganizationBranding } = useApp();
   const [mounted, setMounted] = useState(false);
   const [activeTab, setActiveTab] = useState<'ledger' | 'slips'>('ledger');
   const [selectedResearcher, setSelectedResearcher] = useState<string>(initialResearcher);
@@ -260,7 +262,7 @@ export function CustodyPrintModal({
               </span>
             ) : (
               <span>
-                <strong>قسائم إقرار الاستلام الفردية (3 في الصفحة):</strong> حماية كاملة لخصوصية الأسر المستفيدة. كل صفحة A4 تستوعب 3 قسائم كاملة ومستقلة يفصل بينها خط منقط ورمز المقص ✂️ مع خانة واسعة للبصمة الحية والتوقيع لمنع انشطار أي قسيمة.
+                <strong>قسائم إقرار الاستلام الفردية (3 في الصفحة):</strong> حماية كاملة لخصوصية الأسر المستفيدة. كل صفحة A4 تستوعب 3 قسائم كاملة ومستقلة يفصل بينها خط منقط هادئ مع خانة واسعة للبصمة الحية والتوقيع لمنع انشطار أي قسيمة.
               </span>
             )}
           </div>
@@ -282,15 +284,66 @@ export function CustodyPrintModal({
           <div className="flex flex-col space-y-2">
             {/* Header: Official Association Branding */}
             <div className="border-b-2 border-slate-800 pb-1.5 flex items-start justify-between text-xs">
-              <div className="text-right space-y-0.5">
+              <div className="text-right space-y-1 min-w-[240px] max-w-[300px]">
                 <div className="font-extrabold text-[11px] text-slate-900 leading-tight">
-                  جمهورية مصر العربية · وزارة التضامن الاجتماعي
+                  جمهورية مصر العربية - وزارة التضامن الاجتماعي
                 </div>
-                <div className="font-black text-sm text-[#172532]">
-                  جمعية إحسان الخيرية (مشهرة برقم 1048 لسنة 2018)
-                </div>
-                <div className="text-[9px] text-slate-500 font-semibold">
-                  لجنة التكافل والمساعدات الميدانية · محافظة القاهرة
+                <input
+                  type="text"
+                  value={organizationBranding.associationName}
+                  onChange={(e) =>
+                    updateOrganizationBranding({ associationName: e.target.value })
+                  }
+                  placeholder="اسم الجمعية أو المؤسسة"
+                  aria-label="اسم الجمعية أو المؤسسة"
+                  className={`w-full font-black text-sm text-[#172532] bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-dashed border-slate-300/90 focus:border-solid focus:border-[#005756] focus:ring-1 focus:ring-[#005756]/20 rounded-md px-2 py-0.5 placeholder:text-slate-400 placeholder:font-medium outline-none transition-colors print:border-none print:bg-transparent print:p-0 print:rounded-none print:ring-0 print:placeholder:text-transparent ${
+                    !organizationBranding.associationName.trim() ? 'print:hidden' : ''
+                  }`}
+                />
+                <div
+                  className={`flex items-center gap-1.5 text-[10px] text-slate-600 font-semibold ${
+                    !organizationBranding.registrationNumber.trim() &&
+                    !organizationBranding.governorateOrBranch.trim()
+                      ? 'print:hidden'
+                      : ''
+                  }`}
+                >
+                  <input
+                    type="text"
+                    size={Math.max(12, organizationBranding.registrationNumber.trim().length || 16)}
+                    value={organizationBranding.registrationNumber}
+                    onChange={(e) =>
+                      updateOrganizationBranding({ registrationNumber: e.target.value })
+                    }
+                    placeholder="رقم الإشهار / الترخيص"
+                    aria-label="رقم الإشهار / الترخيص"
+                    className={`min-w-0 flex-1 bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-dashed border-slate-300/90 focus:border-solid focus:border-[#005756] focus:ring-1 focus:ring-[#005756]/20 rounded-md px-1.5 py-0.5 text-slate-700 placeholder:text-slate-400 placeholder:font-normal outline-none transition-colors print:flex-none print:w-auto print:border-none print:bg-transparent print:p-0 print:rounded-none print:ring-0 print:placeholder:text-transparent ${
+                      !organizationBranding.registrationNumber.trim() ? 'print:hidden' : ''
+                    }`}
+                  />
+                  <span
+                    className={`text-slate-300 select-none ${
+                      !organizationBranding.registrationNumber.trim() ||
+                      !organizationBranding.governorateOrBranch.trim()
+                        ? 'print:hidden'
+                        : ''
+                    }`}
+                  >
+                    ·
+                  </span>
+                  <input
+                    type="text"
+                    size={Math.max(10, organizationBranding.governorateOrBranch.trim().length || 13)}
+                    value={organizationBranding.governorateOrBranch}
+                    onChange={(e) =>
+                      updateOrganizationBranding({ governorateOrBranch: e.target.value })
+                    }
+                    placeholder="المحافظة / الفرع"
+                    aria-label="المحافظة / الفرع"
+                    className={`min-w-0 flex-1 bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-dashed border-slate-300/90 focus:border-solid focus:border-[#005756] focus:ring-1 focus:ring-[#005756]/20 rounded-md px-1.5 py-0.5 text-slate-700 placeholder:text-slate-400 placeholder:font-normal outline-none transition-colors print:flex-none print:w-auto print:border-none print:bg-transparent print:p-0 print:rounded-none print:ring-0 print:placeholder:text-transparent ${
+                      !organizationBranding.governorateOrBranch.trim() ? 'print:hidden' : ''
+                    }`}
+                  />
                 </div>
               </div>
 
@@ -529,12 +582,63 @@ export function CustodyPrintModal({
                         >
                           {/* Micro Header */}
                           <div className="flex items-start justify-between border-b border-slate-300 pb-1">
-                            <div>
-                              <div className="text-[10px] font-black text-[#172532] leading-tight">
-                                جمعية إحسان الخيرية (مشهرة برقم 1048)
-                              </div>
-                              <div className="text-[8.5px] text-slate-500 font-semibold">
-                                لجنة التكافل والمساعدات الميدانية · محافظة القاهرة
+                            <div className="space-y-0.5 min-w-[185px] max-w-[235px]">
+                              <input
+                                type="text"
+                                value={organizationBranding.associationName}
+                                onChange={(e) =>
+                                  updateOrganizationBranding({ associationName: e.target.value })
+                                }
+                                placeholder="اسم الجمعية أو المؤسسة"
+                                aria-label="اسم الجمعية أو المؤسسة"
+                                className={`w-full text-[10px] font-black text-[#172532] leading-tight bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-dashed border-slate-300/90 focus:border-solid focus:border-[#005756] focus:ring-1 focus:ring-[#005756]/20 rounded px-1.5 py-0.5 placeholder:text-slate-400 placeholder:font-medium outline-none transition-colors print:border-none print:bg-transparent print:p-0 print:rounded-none print:ring-0 print:placeholder:text-transparent ${
+                                  !organizationBranding.associationName.trim() ? 'print:hidden' : ''
+                                }`}
+                              />
+                              <div
+                                className={`flex items-center gap-1 text-[8.5px] text-slate-600 font-semibold ${
+                                  !organizationBranding.registrationNumber.trim() &&
+                                  !organizationBranding.governorateOrBranch.trim()
+                                    ? 'print:hidden'
+                                    : ''
+                                }`}
+                              >
+                                <input
+                                  type="text"
+                                  size={Math.max(10, organizationBranding.registrationNumber.trim().length || 14)}
+                                  value={organizationBranding.registrationNumber}
+                                  onChange={(e) =>
+                                    updateOrganizationBranding({ registrationNumber: e.target.value })
+                                  }
+                                  placeholder="رقم الإشهار / الترخيص"
+                                  aria-label="رقم الإشهار / الترخيص"
+                                  className={`min-w-0 flex-1 bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-dashed border-slate-300/90 focus:border-solid focus:border-[#005756] focus:ring-1 focus:ring-[#005756]/20 rounded px-1 py-0.5 text-slate-600 placeholder:text-slate-400 placeholder:font-normal outline-none transition-colors print:flex-none print:w-auto print:border-none print:bg-transparent print:p-0 print:rounded-none print:ring-0 print:placeholder:text-transparent ${
+                                    !organizationBranding.registrationNumber.trim() ? 'print:hidden' : ''
+                                  }`}
+                                />
+                                <span
+                                  className={`text-slate-300 select-none ${
+                                    !organizationBranding.registrationNumber.trim() ||
+                                    !organizationBranding.governorateOrBranch.trim()
+                                      ? 'print:hidden'
+                                      : ''
+                                  }`}
+                                >
+                                  ·
+                                </span>
+                                <input
+                                  type="text"
+                                  size={Math.max(9, organizationBranding.governorateOrBranch.trim().length || 12)}
+                                  value={organizationBranding.governorateOrBranch}
+                                  onChange={(e) =>
+                                    updateOrganizationBranding({ governorateOrBranch: e.target.value })
+                                  }
+                                  placeholder="المحافظة / الفرع"
+                                  aria-label="المحافظة / الفرع"
+                                  className={`min-w-0 flex-1 bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-dashed border-slate-300/90 focus:border-solid focus:border-[#005756] focus:ring-1 focus:ring-[#005756]/20 rounded px-1 py-0.5 text-slate-600 placeholder:text-slate-400 placeholder:font-normal outline-none transition-colors print:flex-none print:w-auto print:border-none print:bg-transparent print:p-0 print:rounded-none print:ring-0 print:placeholder:text-transparent ${
+                                    !organizationBranding.governorateOrBranch.trim() ? 'print:hidden' : ''
+                                  }`}
+                                />
                               </div>
                             </div>
 
@@ -656,20 +760,18 @@ export function CustodyPrintModal({
                           <div className="text-[7px] text-slate-400 text-center border-t border-slate-100 pt-0.5 truncate">
                             {allocation.generalApprovalNote
                               ? `ملاحظة الدورة: ${allocation.generalApprovalNote}`
-                              : 'وثيقة صرف رسمية صادرة بموجب لائحة النظام الأساسي لجمعية إحسان. تحفظ أصول القسائم لدى أمانة الصندوق لتسوية عهدة الباحث.'}
+                              : organizationBranding.associationName.trim()
+                              ? `وثيقة صرف رسمية صادرة عن ${organizationBranding.associationName.trim()}. تحفظ أصول القسائم لدى أمانة الصندوق لتسوية عهدة الباحث.`
+                              : 'وثيقة صرف رسمية صادرة بموجب لائحة النظام الأساسي. تحفظ أصول القسائم لدى أمانة الصندوق لتسوية عهدة الباحث.'}
                           </div>
                         </div>
 
-                        {/* Quiet Dashed Cutting Line with Scissor Icon Only (No Text) */}
+                        {/* Quiet Dashed Cutting Line (No Emoji) */}
                         {slipIndex < chunk.length - 1 && (
                           <div
-                            className="relative my-1.5 border-b border-dashed border-slate-400 text-center select-none"
+                            className="my-2 border-b border-dashed border-slate-300 select-none"
                             style={{ pageBreakInside: 'avoid', breakInside: 'avoid' }}
-                          >
-                            <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-white px-2 text-xs text-slate-500">
-                              ✂️
-                            </span>
-                          </div>
+                          />
                         )}
                       </React.Fragment>
                     );

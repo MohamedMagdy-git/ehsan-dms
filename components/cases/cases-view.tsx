@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { FilePlus2 } from 'lucide-react';
 import { useApp } from '@/context/app-context';
@@ -21,7 +21,8 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
     permissions,
     scoringConfig,
     openFieldSurvey,
-    setActiveSection,
+    casesTargetFilter,
+    setCasesTargetFilter,
   } = useApp();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -30,10 +31,30 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
   const [overdueOnly, setOverdueOnly] = useState(false);
   const [researcherFilter, setResearcherFilter] = useState<string>('all');
   const [reviewApprovalModalCase, setReviewApprovalModalCase] = useState<BeneficiaryCase | null>(null);
+  const [reviewModalInitialAction, setReviewModalInitialAction] = useState<
+    'none' | 'approve' | 'return' | 'reject'
+  >('none');
   const prefersReducedMotion = useReducedMotion();
   const sectionTransition = prefersReducedMotion
     ? { duration: 0 }
     : { duration: 0.22, ease: 'easeOut' as const };
+
+  const [prevTargetFilter, setPrevTargetFilter] = useState<string | null>(casesTargetFilter);
+  if (casesTargetFilter && casesTargetFilter !== prevTargetFilter) {
+    setPrevTargetFilter(casesTargetFilter);
+    setSearchQuery('');
+    setStatusFilter(casesTargetFilter);
+    setPriorityFilter('all');
+    setOverdueOnly(false);
+    setResearcherFilter('all');
+  } else if (!casesTargetFilter && prevTargetFilter !== null) {
+    setPrevTargetFilter(null);
+  }
+
+  useEffect(() => {
+    if (!casesTargetFilter) return;
+    setCasesTargetFilter(null);
+  }, [casesTargetFilter, setCasesTargetFilter]);
 
   const updateIntervalDays = getDataUpdateIntervalDays(scoringConfig);
 
@@ -70,7 +91,11 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
         c.code.toLowerCase().includes(q) ||
         c.district.toLowerCase().includes(q);
 
-      const matchesStatus = statusFilter === 'all' || canonicalStatus === statusFilter;
+      const matchesStatus =
+        statusFilter === 'all' ||
+        (statusFilter === 'awaiting_approval'
+          ? canonicalStatus === 'pending_review' || canonicalStatus === 'needs_revision'
+          : canonicalStatus === statusFilter);
       const matchesPriority = matchesPriorityFilter(c, priorityFilter);
       const matchesOverdue =
         !overdueOnly || canonicalStatus === 'needs_update' || Boolean(c.isVisitOverdue);
@@ -89,6 +114,14 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
     priorityFilter !== 'all' ||
     overdueOnly ||
     researcherFilter !== 'all';
+
+  const handleOpenReviewModal = (
+    c: BeneficiaryCase,
+    initialAction: 'none' | 'approve' | 'return' | 'reject' = 'none'
+  ) => {
+    setReviewApprovalModalCase(c);
+    setReviewModalInitialAction(initialAction);
+  };
 
   return (
     <>
@@ -122,7 +155,12 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
           pendingReviewCount={pendingReviewCount}
           pendingOnlyCount={pendingOnlyCount}
           revisionCount={revisionCount}
-          onReviewNow={() => setActiveSection('cases-review')}
+          isFilteredToAwaiting={statusFilter === 'awaiting_approval'}
+          onToggleFilter={() =>
+            setStatusFilter((prev) =>
+              prev === 'awaiting_approval' ? 'all' : 'awaiting_approval'
+            )
+          }
         />
 
         <CasesFilterBar
@@ -153,7 +191,7 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
             cases={filteredCases}
             canManageCases={permissions.canManageCases}
             onSelectCase={setSelectedCaseId}
-            onOpenReviewModal={setReviewApprovalModalCase}
+            onOpenReviewModal={handleOpenReviewModal}
             onOpenFieldSurvey={(id) => openFieldSurvey(id)}
           />
           <CasesDesktopTable
@@ -162,17 +200,30 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
             canManageCases={permissions.canManageCases}
             onSelectCase={setSelectedCaseId}
             onEditCase={setEditingCase}
-            onOpenReviewModal={setReviewApprovalModalCase}
+            onOpenReviewModal={handleOpenReviewModal}
             onOpenFieldSurvey={(id) => openFieldSurvey(id)}
           />
         </div>
       </motion.div>
 
-      <CaseReviewApprovalModal
-        caseItem={reviewApprovalModalCase}
-        isOpen={reviewApprovalModalCase !== null}
-        onClose={() => setReviewApprovalModalCase(null)}
-      />
+      {reviewApprovalModalCase && (
+        <CaseReviewApprovalModal
+          key={`${reviewApprovalModalCase.id}-${reviewModalInitialAction}`}
+          caseItem={
+            cases.find((c) => c.id === reviewApprovalModalCase.id) || reviewApprovalModalCase
+          }
+          isOpen={reviewApprovalModalCase !== null}
+          initialAction={reviewModalInitialAction}
+          onSuccess={() => {
+            setReviewApprovalModalCase(null);
+            setReviewModalInitialAction('none');
+          }}
+          onClose={() => {
+            setReviewApprovalModalCase(null);
+            setReviewModalInitialAction('none');
+          }}
+        />
+      )}
     </>
   );
 }

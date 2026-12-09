@@ -10,8 +10,9 @@ import {
   DiseaseCategory,
   MemberProfile,
   HousingOwnershipStatus,
+  OrganizationBrandingInfo,
 } from '@/types';
-import { SEED_CASE_05_DELIVERY_PROOF } from '@/lib/delivery-proof-helpers';
+import { SEED_CASE_05_DELIVERED_DATE } from '@/lib/delivery-proof-helpers';
 import {
   INITIAL_CASES,
   INITIAL_DONATIONS,
@@ -347,12 +348,10 @@ export const ROLE_PROFILES: Record<AppUserRole, UserSessionProfile> = {
     allowedTabs: [
       'dashboard',
       'cases',
-      'cases-review',
       'research',
       'researcher-profile',
       'researcher-guide',
       'donations',
-      'fast-track',
       'allocation',
       'donor-portal',
       'reports',
@@ -367,7 +366,7 @@ export const ROLE_PROFILES: Record<AppUserRole, UserSessionProfile> = {
     avatarInitial: 'م',
     badgeLabel: 'المسؤول المالي',
     defaultTab: 'dashboard',
-    allowedTabs: ['dashboard', 'donations', 'fast-track', 'allocation', 'reports'],
+    allowedTabs: ['dashboard', 'donations', 'allocation', 'reports'],
     description: 'إدارة حركة الخزينة والتبرعات، تدقيق الميزانية، وتصدير التقارير المالية',
   },
   researcher: {
@@ -405,16 +404,21 @@ export const STORAGE_KEYS = {
   ALLOCATIONS: 'ehsan_allocations_v4',
   AUDIT: 'ehsan_audit_v4',
   SCORING: 'ehsan_scoring_v4',
-  SHARIA_CATEGORIES: 'ehsan_sharia_categories_v1',
   CHRONIC_DISEASES: 'ehsan_chronic_diseases_v2',
   NEED_REASONS: 'ehsan_need_reasons_v1',
   REFERRAL_SOURCES: 'ehsan_referral_sources_v1',
-  FAST_TRACK_ORDERS: 'ehsan_fast_track_orders_v1',
   CASE_NOTES: 'ehsan_case_notes_v1',
   RESEARCHERS: 'ehsan_researchers_v1',
   RESEARCHER_PROFILES: 'ehsan_researcher_profiles_v1',
   DELIVERED_CUSTODY: 'ehsan_delivered_custody_v1',
-  DELIVERY_PROOFS: 'ehsan_delivery_proofs_v1',
+  DELIVERY_DATES: 'ehsan_delivery_dates_v1',
+  ORGANIZATION_BRANDING: 'ehsan_organization_branding_v1',
+};
+
+export const DEFAULT_ORGANIZATION_BRANDING: OrganizationBrandingInfo = {
+  associationName: '',
+  registrationNumber: '',
+  governorateOrBranch: '',
 };
 
 export const DEFAULT_RESEARCHERS: string[] = Array.from(
@@ -520,7 +524,7 @@ export function buildUnifiedSeedFinancials(
     ...octDraft,
     items: octDraft.items.map((item) =>
       item.caseId === 'case-05'
-        ? { ...item, deliveryProof: SEED_CASE_05_DELIVERY_PROOF }
+        ? { ...item, deliveredDate: SEED_CASE_05_DELIVERED_DATE }
         : item
     ),
     status: 'approved',

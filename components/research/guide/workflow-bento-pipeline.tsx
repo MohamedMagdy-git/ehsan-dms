@@ -72,9 +72,9 @@ export function WorkflowBentoPipeline({
         'تفحص الإدارة التقرير الميداني والمرفقات وتستمع للتسجيل الصوتي؛ إما لاعتماد الاستحقاق أو إرجاع الملف بملاحظة محددة لاستيفائها.',
       ctaLabel: isResearcherPOV
         ? 'متابعة حالاتي وزياراتي'
-        : 'فتح حالات بانتظار الاعتماد',
+        : 'مراجعة الحالات بانتظار الاعتماد',
       onAction: () =>
-        onNavigateSection(isResearcherPOV ? 'research' : 'cases-review'),
+        onNavigateSection(isResearcherPOV ? 'research' : 'cases-awaiting'),
       renderPreview: (isActive: boolean) => (
         <Step02ReviewPreview
           isActive={isActive}
@@ -105,7 +105,7 @@ export function WorkflowBentoPipeline({
       roleLabel: 'إتمام المهمة الميدانية',
       title: 'التسليم للمستحق والإغلاق',
       description:
-        'تسليم المبلغ للأسرة يداً بيد أو عبر التحويل، وتوثيق التسليم بتصوير إيصال الاستلام الموقّع (أو لقطة التحويل)، مع إمكانية تسجيل موقع التسليم (GPS) وملاحظة سريعة لإغلاق العهدة.',
+        'تسليم المبلغ للأسرة يداً بيد أو عبر التحويل، وتأكيد التسليم وحفظ تاريخ التسليم الفعلي لإغلاق العهدة.',
       ctaLabel: isResearcherPOV
         ? 'الانتقال لتسليم الحالات والتوثيق'
         : 'متابعة الميزانية والتسليمات',

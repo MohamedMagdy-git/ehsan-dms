@@ -110,6 +110,7 @@ export function DashboardView() {
     donations,
     dashboardCycle,
     setActiveSection,
+    setCasesTargetFilter,
     setSelectedCaseId,
     setIsNewCaseModalOpen,
     auditLogs,
@@ -280,6 +281,10 @@ export function DashboardView() {
     (c) => normalizeCaseStatus(c.status, c.isVisitOverdue) === 'approved'
   ).length;
   const needsUpdateCasesCount = overdueVisitCases.length;
+  const awaitingReviewCasesCount = cases.filter((c) => {
+    const canonical = normalizeCaseStatus(c.status, c.isVisitOverdue);
+    return canonical === 'pending_review' || canonical === 'needs_revision';
+  }).length;
 
   // Handle cycle approval from dashboard after in-app confirmation
   const handleQuickApproveCycle = () => {
@@ -1761,7 +1766,7 @@ export function DashboardView() {
               </div>
             </div>
 
-            <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-2 shrink-0">
+            <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap justify-end gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setShowFamiliesStatusModal(false)}
@@ -1769,6 +1774,19 @@ export function DashboardView() {
               >
                 إغلاق
               </button>
+              {awaitingReviewCasesCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowFamiliesStatusModal(false);
+                    setCasesTargetFilter('awaiting_approval');
+                    setActiveSection('cases');
+                  }}
+                  className="px-4 py-2 text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer tabular-nums"
+                >
+                  مراجعة الحالات المنتظرة ({awaitingReviewCasesCount})
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {

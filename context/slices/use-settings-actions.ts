@@ -4,7 +4,6 @@ import {
   Donation,
   MonthlyAllocation,
   ScoringRulesConfig,
-  ShariaDonationCategory,
   ChronicDiseaseConfig,
   NeedReasonConfig,
   ReferralSourceConfig,
@@ -24,7 +23,6 @@ import { normalizeCaseWithLifecycle } from '@/context/app-context.helpers';
 import { useIntakeOptionsActions } from '@/context/slices/use-intake-options-actions';
 
 export interface UseSettingsActionsParams {
-  setShariaCategories: React.Dispatch<React.SetStateAction<ShariaDonationCategory[]>>;
   chronicDiseases: ChronicDiseaseConfig[];
   setChronicDiseases: React.Dispatch<React.SetStateAction<ChronicDiseaseConfig[]>>;
   needReasons: NeedReasonConfig[];
@@ -48,7 +46,6 @@ export interface UseSettingsActionsParams {
 }
 
 export function useSettingsActions({
-  setShariaCategories,
   chronicDiseases,
   setChronicDiseases,
   needReasons,
@@ -73,38 +70,6 @@ export function useSettingsActions({
     setReferralSources,
     addAuditLog,
   });
-
-  const addShariaCategory = (categoryData: Omit<ShariaDonationCategory, 'id'>) => {
-    const newCat: ShariaDonationCategory = {
-      ...categoryData,
-      id: `sharia-${Date.now()}`,
-    };
-    setShariaCategories((prev) => [...prev, newCat]);
-    addAuditLog('إضافة مصرف شرعي', `تمت إضافة المصرف الشرعي: ${newCat.name}`);
-  };
-
-  const updateShariaCategory = (id: string, updates: Partial<ShariaDonationCategory>) => {
-    setShariaCategories((prev) =>
-      prev.map((cat) => (cat.id === id ? { ...cat, ...updates } : cat))
-    );
-    addAuditLog('تعديل مصرف شرعي', `تم تحديث بيانات المصرف الشرعي (${id})`);
-  };
-
-  const toggleShariaCategory = (id: string) => {
-    let catName = id;
-    let nextState = false;
-    setShariaCategories((prev) =>
-      prev.map((cat) => {
-        if (cat.id === id) {
-          catName = cat.name;
-          nextState = !cat.isActive;
-          return { ...cat, isActive: !cat.isActive };
-        }
-        return cat;
-      })
-    );
-    addAuditLog('تغيير حالة مصرف شرعي', `${nextState ? 'تفعيل' : 'إيقاف'} المصرف الشرعي: ${catName}`);
-  };
 
   const addChronicDisease = (diseaseData: Omit<ChronicDiseaseConfig, 'id'>) => {
     const newDisease: ChronicDiseaseConfig = {
@@ -201,9 +166,6 @@ export function useSettingsActions({
 
   return {
     ...intakeOptionsActions,
-    addShariaCategory,
-    updateShariaCategory,
-    toggleShariaCategory,
     addChronicDisease,
     updateChronicDisease,
     toggleChronicDisease,

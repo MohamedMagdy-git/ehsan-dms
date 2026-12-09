@@ -1,7 +1,6 @@
 import type {
   AuditLog,
   CaseNote,
-  FastTrackDisbursementOrder,
   ResearcherProfile,
 } from '@/types';
 
@@ -113,8 +112,6 @@ export const INITIAL_RESEARCHERS: ResearcherProfile[] = [
     status: 'active',
   },
 ];
-
-export const INITIAL_FAST_TRACK_ORDERS: FastTrackDisbursementOrder[] = [];
 
 export const INITIAL_CASE_NOTES: CaseNote[] = [
   {

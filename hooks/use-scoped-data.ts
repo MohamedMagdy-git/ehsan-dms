@@ -40,9 +40,8 @@ export function useScopedData() {
     cases,
     visits,
     researchReports,
-    fastTrackOrders,
     deliveredCustodyIds,
-    getDeliveryProof,
+    getDeliveredDate,
     caseNotes,
     dashboardCycle,
     allocations,
@@ -98,15 +97,6 @@ export function useScopedData() {
     );
   }, [researchReports, isResearcherPOV, matchesActiveResearcher, scopedCaseIdSet]);
 
-  const scopedFastTrackOrders = useMemo(() => {
-    if (!isResearcherPOV) return fastTrackOrders;
-    return fastTrackOrders.filter(
-      (o) =>
-        matchesActiveResearcher(o.assignedResearcher, o.researcherId) ||
-        scopedCaseIdSet.has(o.caseId)
-    );
-  }, [fastTrackOrders, isResearcherPOV, matchesActiveResearcher, scopedCaseIdSet]);
-
   const latestApprovedCycle = useMemo(() => {
     if (
       dashboardCycle &&
@@ -144,16 +134,16 @@ export function useScopedData() {
           continue;
         }
         const custodyItemId = `cycle-${latestApprovedCycle.id}-${allocItem.id}`;
-        const resolvedProof =
-          getDeliveryProof(
+        const resolvedDate =
+          getDeliveredDate(
             linkedCase.id,
             latestApprovedCycle.period,
             custodyItemId
-          ) || allocItem.deliveryProof;
+          ) || allocItem.deliveredDate;
         const isDelivered =
           latestApprovedCycle.status === 'closed' ||
           deliveredSet.has(custodyItemId) ||
-          Boolean(resolvedProof);
+          Boolean(resolvedDate);
 
         items.push({
           id: custodyItemId,
@@ -181,11 +171,8 @@ export function useScopedData() {
             latestApprovedCycle.approvedDate?.split(' ')[0] ||
             latestApprovedCycle.executionDate ||
             latestApprovedCycle.generatedDate,
-          deliveredDate: resolvedProof?.capturedAt
-            ? resolvedProof.capturedAt.split('T')[0]
-            : undefined,
+          deliveredDate: resolvedDate,
           purposeNote: allocItem.reasoning,
-          deliveryProof: resolvedProof,
         });
       }
     }
@@ -198,7 +185,7 @@ export function useScopedData() {
     isResearcherPOV,
     matchesActiveResearcher,
     deliveredCustodyIds,
-    getDeliveryProof,
+    getDeliveredDate,
   ]);
 
   const scopedCaseNotes = useMemo<CaseNote[]>(() => {
@@ -287,7 +274,6 @@ export function useScopedData() {
     scopedCases,
     scopedVisits,
     scopedReports,
-    scopedFastTrackOrders,
     scopedCustodyItems,
     scopedCaseNotes,
     getScopedCaseNotes,

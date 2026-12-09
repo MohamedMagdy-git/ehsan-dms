@@ -13,7 +13,6 @@ import {
   UserSessionProfile,
   CaseStatus,
   MockAttachment,
-  ShariaDonationCategory,
   ChronicDiseaseConfig,
   NeedReasonConfig,
   ReferralSourceConfig,
@@ -21,10 +20,9 @@ import {
   CaseNote,
   CaseNoteCategory,
   CaseStudyReport,
-  FastTrackDisbursementOrder,
   CustodyDeliveryItem,
-  DeliveryProof,
   ResearcherProfile,
+  OrganizationBrandingInfo,
 } from '@/types';
 import type { IntakeOptionActionResult } from '@/context/slices/use-intake-options-actions';
 import type {
@@ -51,6 +49,8 @@ export interface AppContextType {
   setActiveSection: (sec: string) => void;
   reportsTargetPeriod: string | null;
   setReportsTargetPeriod: (period: string | null) => void;
+  casesTargetFilter: string | null;
+  setCasesTargetFilter: (filter: string | null) => void;
   selectedCaseId: string | null;
   setSelectedCaseId: (id: string | null) => void;
   selectedCaseTab: CaseDetailsTab;
@@ -88,17 +88,17 @@ export interface AppContextType {
   allocations: Record<string, MonthlyAllocation>;
   scoringConfig: ScoringRulesConfig;
   auditLogs: AuditLog[];
-  shariaCategories: ShariaDonationCategory[];
   chronicDiseases: ChronicDiseaseConfig[];
   needReasons: NeedReasonConfig[];
   referralSources: ReferralSourceConfig[];
-  fastTrackOrders: FastTrackDisbursementOrder[];
   deliveredCustodyIds: string[];
-  deliveryProofs: Record<string, DeliveryProof>;
-  getDeliveryProof: (caseId: string, period?: string, custodyItemId?: string) => DeliveryProof | undefined;
+  deliveredDates: Record<string, string>;
+  getDeliveredDate: (caseId: string, period?: string, custodyItemId?: string) => string | undefined;
   caseNotes: CaseNote[];
   researchers: string[];
   researcherProfiles: ResearcherProfile[];
+  organizationBranding: OrganizationBrandingInfo;
+  updateOrganizationBranding: (updates: Partial<OrganizationBrandingInfo>) => void;
 
   // New Modal triggers for universal access
   isNewCaseModalOpen: boolean;
@@ -126,9 +126,6 @@ export interface AppContextType {
   approveCaseException: (id: string, approvedBy: string, reason: string) => void;
   addCaseAttachment: (caseId: string, attachment: Omit<MockAttachment, 'id'>) => void;
   addDonation: (donationData: Omit<Donation, 'id' | 'allocatedAmount' | 'remainingAmount'>) => void;
-  addShariaCategory: (categoryData: Omit<ShariaDonationCategory, 'id'>) => void;
-  updateShariaCategory: (id: string, updates: Partial<ShariaDonationCategory>) => void;
-  toggleShariaCategory: (id: string) => void;
   addChronicDisease: (diseaseData: Omit<ChronicDiseaseConfig, 'id'>) => void;
   updateChronicDisease: (id: string, updates: Partial<ChronicDiseaseConfig>) => void;
   toggleChronicDisease: (id: string) => void;
@@ -171,40 +168,8 @@ export interface AppContextType {
     generalApprovalNote?: string
   ) => { success: boolean; error?: string };
   unlockAllocation: (period: string, unlockedBy: string, reason: string) => void;
-  issueFastTrackDisbursement: (data: {
-    caseId: string;
-    shariaCategoryId: string;
-    amount: number;
-    assignedResearcher: string;
-    dueDeadlineDate: string;
-    purposeNote: string;
-    issuedBy?: string;
-  }) => { success: boolean; error?: string; order?: FastTrackDisbursementOrder };
-  markFastTrackOrderDelivered: (
-    orderId: string,
-    deliveryData?: {
-      deliveryReceiptNo?: string;
-      deliveryMethod?: string;
-      deliveryNotes?: string;
-    }
-  ) => void;
-  confirmCustodyItemDelivered: (item: CustodyDeliveryItem, proof?: DeliveryProof) => void;
-  fastTrackTriggerData: {
-    caseId: string;
-    suggestedAmount?: number;
-    donorName?: string;
-    donationNote?: string;
-  } | null;
-  setFastTrackTriggerData: (
-    data: {
-      caseId: string;
-      suggestedAmount?: number;
-      donorName?: string;
-      donationNote?: string;
-    } | null
-  ) => void;
-  cancelFastTrackOrder: (orderId: string, reason?: string) => void;
-  getRestrictedFundBalances: () => Record<string, { inbound: number; disbursed: number; available: number }>;
+  confirmCustodyItemDelivered: (item: CustodyDeliveryItem, deliveredDate?: string) => void;
+  revertCustodyItemDelivery: (item: CustodyDeliveryItem) => void;
   updateScoringConfig: (config: Partial<ScoringRulesConfig>) => void;
   addAuditLog: (action: string, details: string) => void;
   resetToSeedData: () => void;

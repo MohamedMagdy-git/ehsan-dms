@@ -39,7 +39,6 @@ export function Sidebar({
     ).length ?? 0;
 
   const adminNavGroups = buildAdminNavGroups({
-    totalCases: metrics.totalCases,
     overdueVisitsCases: metrics.overdueVisitsCases,
     pendingReviewCount,
   });

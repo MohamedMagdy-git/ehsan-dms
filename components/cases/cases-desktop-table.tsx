@@ -1,11 +1,14 @@
 'use client';
 
 import React from 'react';
-import { Eye, FileText, MapPin, RotateCcw, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, Eye, FileText, MapPin, RotateCcw, ShieldCheck } from 'lucide-react';
 import type { BeneficiaryCase } from '@/types';
 import { CASE_STATUS_META, normalizeCaseStatus } from '@/lib/case-status';
 import { getEffectiveCasePriorityInfo } from '@/services/scoring-engine';
-import { calculateFieldSurveyCompleteness } from '@/lib/survey-completeness';
+import {
+  calculateFieldSurveyCompleteness,
+  getCoreDocumentsStats,
+} from '@/lib/survey-completeness';
 
 interface CasesDesktopTableProps {
   cases: BeneficiaryCase[];
@@ -13,7 +16,10 @@ interface CasesDesktopTableProps {
   canManageCases: boolean;
   onSelectCase: (caseId: string) => void;
   onEditCase: (c: BeneficiaryCase) => void;
-  onOpenReviewModal: (c: BeneficiaryCase) => void;
+  onOpenReviewModal: (
+    c: BeneficiaryCase,
+    initialAction?: 'none' | 'approve' | 'return' | 'reject'
+  ) => void;
   onOpenFieldSurvey: (caseId: string) => void;
 }
 
@@ -55,9 +61,14 @@ export function CasesDesktopTable({
             cases.map((c) => {
               const priorityInfo = getEffectiveCasePriorityInfo(c);
               const completeness = calculateFieldSurveyCompleteness(c);
+              const docStats = getCoreDocumentsStats(c);
               const canonicalStatus = normalizeCaseStatus(c.status, c.isVisitOverdue);
               const statusMeta = CASE_STATUS_META[canonicalStatus];
               const isDeletedCase = canonicalStatus === 'deleted';
+              const isReadyToApprove =
+                canonicalStatus === 'pending_review' &&
+                completeness.missingCount === 0 &&
+                docStats.isComplete;
 
               return (
                 <tr
@@ -125,6 +136,9 @@ export function CasesDesktopTable({
                         {completeness.completenessPercentage}%
                       </span>
                     </div>
+                    <div className="text-[11px] text-slate-500 mt-1 tabular-nums">
+                      الأوراق: {docStats.completed}/{docStats.total}
+                    </div>
                   </td>
 
                   <td className="py-3.5 px-3 whitespace-nowrap tabular-nums">
@@ -164,19 +178,42 @@ export function CasesDesktopTable({
                       </button>
 
                       {isDeletedCase ? null : canonicalStatus === 'pending_review' ? (
-                        <button
-                          type="button"
-                          onClick={() => onOpenReviewModal(c)}
-                          className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200/80 hover:border-[var(--brand-tint-border)] hover:text-[var(--brand-primary)] hover:bg-slate-50 text-slate-700 transition-colors inline-flex items-center gap-1.5 font-medium text-xs whitespace-nowrap cursor-pointer"
-                          title="مراجعة واعتماد التقرير الميداني"
-                        >
-                          <ShieldCheck size={14} className="text-slate-400" />
-                          <span>فحص واعتماد</span>
-                        </button>
+                        isReadyToApprove ? (
+                          <button
+                            type="button"
+                            onClick={() => onOpenReviewModal(c, 'approve')}
+                            className="px-3 py-1.5 rounded-lg bg-[#005756] hover:bg-[#004746] text-white transition-colors inline-flex items-center gap-1.5 font-semibold text-xs whitespace-nowrap cursor-pointer"
+                            title="اعتماد الحالة وإدراجها في الصرف"
+                          >
+                            <CheckCircle2 size={14} />
+                            <span>اعتماد الحالة</span>
+                          </button>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => onOpenReviewModal(c, 'none')}
+                              className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200/80 hover:border-[var(--brand-tint-border)] hover:text-[var(--brand-primary)] hover:bg-slate-50 text-slate-700 transition-colors inline-flex items-center gap-1.5 font-medium text-xs whitespace-nowrap cursor-pointer"
+                              title="مراجعة واعتماد التقرير الميداني"
+                            >
+                              <ShieldCheck size={14} className="text-slate-400" />
+                              <span>فحص واعتماد</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onOpenReviewModal(c, 'return')}
+                              className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200/80 hover:bg-slate-50 text-slate-700 transition-colors inline-flex items-center gap-1.5 font-medium text-xs whitespace-nowrap cursor-pointer"
+                              title="إعادة الحالة لاستكمال البيانات"
+                            >
+                              <RotateCcw size={13} className="text-slate-400" />
+                              <span>إعادة لاستكمال البيانات</span>
+                            </button>
+                          </>
+                        )
                       ) : canonicalStatus === 'needs_revision' ? (
                         <button
                           type="button"
-                          onClick={() => onOpenReviewModal(c)}
+                          onClick={() => onOpenReviewModal(c, 'none')}
                           className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200/80 hover:border-[var(--brand-tint-border)] hover:text-[var(--brand-primary)] hover:bg-slate-50 text-slate-700 transition-colors inline-flex items-center gap-1.5 font-medium text-xs whitespace-nowrap cursor-pointer"
                           title="متابعة استكمال الملاحظات"
                         >
