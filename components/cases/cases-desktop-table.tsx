@@ -181,7 +181,7 @@ export function CasesDesktopTable({
                         isReadyToApprove ? (
                           <button
                             type="button"
-                            onClick={() => onOpenReviewModal(c, 'approve')}
+                            onClick={() => onOpenReviewModal(c, 'none')}
                             className="px-3 py-1.5 rounded-lg bg-[#005756] hover:bg-[#004746] text-white transition-colors inline-flex items-center gap-1.5 font-semibold text-xs whitespace-nowrap cursor-pointer"
                             title="اعتماد الحالة وإدراجها في الصرف"
                           >

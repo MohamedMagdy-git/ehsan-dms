@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { MotionConfig, useReducedMotion } from 'motion/react';
+import { motion, MotionConfig, useReducedMotion } from 'motion/react';
 import { useApp } from '@/context/app-context';
 import { useToast } from '@/context/toast-context';
 import type { BeneficiaryCase } from '@/types';
@@ -40,14 +40,14 @@ export function CaseReviewApprovalModal({
   } = useApp();
   const { toast } = useToast();
   const prefersReducedMotion = useReducedMotion();
-  const sheet = useReviewSheet(onClose);
+  const sheet = useReviewSheet(isOpen, onClose);
 
   const surveyComp = caseItem ? calculateFieldSurveyCompleteness(caseItem) : null;
 
   const [activeTab, setActiveTab] = useState<'summary' | 'full_survey'>('summary');
   const [qaFilterMode, setQaFilterMode] = useState<SurveyQAFilterMode>('all');
   const [activeAction, setActiveAction] = useState<'none' | 'approve' | 'return' | 'reject'>(
-    initialAction || 'none'
+    initialAction === 'return' || initialAction === 'reject' ? initialAction : 'none'
   );
   const [approvalNotes, setApprovalNotes] = useState('');
   const [revisionReason, setRevisionReason] = useState(() => {
@@ -104,16 +104,34 @@ export function CaseReviewApprovalModal({
     <MotionConfig reducedMotion="user">
       <div
         onClick={(e) => {
-          if (e.target === e.currentTarget) sheet.handleClose();
+          if (e.target === e.currentTarget) sheet.requestClose();
         }}
-        className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs sm:flex sm:items-center sm:justify-center sm:p-4 font-sans"
+        className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/75 backdrop-blur-xs font-sans"
         dir="rtl"
       >
-        <div
-          style={{ transform: `translateY(${sheet.dragY}px)` }}
-          className={`fixed inset-x-0 bottom-0 z-50 flex flex-col max-h-[90vh] bg-white rounded-t-2xl rounded-b-none shadow-2xl sm:static sm:inset-auto sm:max-h-[85vh] sm:rounded-2xl w-full max-w-4xl overflow-hidden border-t sm:border border-slate-200 ${
-            !sheet.isDragging ? 'transition-transform duration-200 ease-out' : ''
-          }`}
+        <motion.div
+          key={caseItem.id}
+          initial={false}
+          animate={
+            sheet.isMobileViewport
+              ? { y: sheet.isClosing ? sheet.fullHeight : sheet.mobileTranslateY, height: sheet.mobileHeight }
+              : { y: 0, height: 'auto' }
+          }
+          transition={
+            sheet.isMobileViewport && !sheet.isDragging
+              ? prefersReducedMotion
+                ? { duration: 0 }
+                : { type: 'spring', stiffness: 360, damping: 34, mass: 0.85 }
+              : { duration: 0 }
+          }
+          onAnimationComplete={() => {
+            if (sheet.isClosing) sheet.finalizeClose();
+          }}
+          className={`bg-white ${
+            sheet.isMobileViewport && sheet.sheetSnap === 'full' && !sheet.isDragging
+              ? 'rounded-none'
+              : 'rounded-t-2xl rounded-b-none'
+          } sm:rounded-2xl shadow-2xl w-full max-w-4xl max-h-[100dvh] sm:max-h-[85vh] flex flex-col overflow-hidden border-t sm:border border-slate-200`}
         >
           <ReviewModalHeader
             caseItem={caseItem}
@@ -122,14 +140,20 @@ export function CaseReviewApprovalModal({
             totalFields={surveyComp.totalFields}
             missingCount={surveyComp.missingItems.length}
             prefersReducedMotion={prefersReducedMotion}
+            sheetSnap={sheet.sheetSnap}
             onSelectTab={setActiveTab}
-            onClose={sheet.handleClose}
-            onTouchStart={sheet.handleTouchStart}
-            onTouchMove={sheet.handleTouchMove}
-            onTouchEnd={sheet.handleTouchEnd}
+            onClose={sheet.requestClose}
+            onPointerDown={sheet.handlePointerDown}
+            onPointerMove={sheet.handlePointerMove}
+            onPointerUp={sheet.handlePointerEnd}
+            onSheetKeyUp={() => sheet.setSheetSnap('full')}
+            onSheetKeyDown={() => {
+              if (sheet.sheetSnap === 'full') sheet.setSheetSnap('half');
+              else sheet.setIsClosing(true);
+            }}
           />
 
-          <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-3 sm:p-6 space-y-5 bg-white min-w-0">
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-3 sm:p-6 space-y-5 bg-white min-w-0">
           {activeTab === 'full_survey' ? (
             <CaseSurveyQAList
               caseData={caseItem}
@@ -193,7 +217,7 @@ export function CaseReviewApprovalModal({
           onConfirmReturn={handleConfirmReturn}
           onConfirmReject={handleConfirmReject}
         />
-        </div>
+        </motion.div>
       </div>
     </MotionConfig>
   );

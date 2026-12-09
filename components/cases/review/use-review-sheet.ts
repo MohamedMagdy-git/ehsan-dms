@@ -1,61 +1,192 @@
 'use client';
 
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import type React from 'react';
 
-export function useReviewSheet(onClose: () => void) {
-  const [dragY, setDragY] = useState(0);
-  const [isDragging, setIsDragging] = useState(false);
-  const startYRef = useRef<number | null>(null);
-  const latestDragYRef = useRef(0);
+export function useReviewSheet(isOpen: boolean, onClose: () => void) {
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 639px)').matches : false
+  );
+  const [viewportHeight, setViewportHeight] = useState(() =>
+    typeof window !== 'undefined' ? window.innerHeight : 800
+  );
+  const [sheetSnap, setSheetSnap] = useState<'half' | 'full'>('half');
+  const [isClosing, setIsClosing] = useState(false);
+  const [dragState, setDragState] = useState<{ isDragging: boolean; deltaY: number }>({
+    isDragging: false,
+    deltaY: 0,
+  });
 
-  const handleClose = useCallback(() => {
-    startYRef.current = null;
-    latestDragYRef.current = 0;
-    setDragY(0);
-    setIsDragging(false);
+  const dragStartRef = useRef<{
+    pointerId: number;
+    startY: number;
+    lastY: number;
+    lastTime: number;
+    prevY: number;
+    prevTime: number;
+    startedOnHandle: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 639px)');
+    const updateViewport = () => {
+      setIsMobileViewport(mq.matches);
+      setViewportHeight(window.innerHeight);
+    };
+    mq.addEventListener('change', updateViewport);
+    window.addEventListener('resize', updateViewport);
+    return () => {
+      mq.removeEventListener('change', updateViewport);
+      window.removeEventListener('resize', updateViewport);
+    };
+  }, []);
+
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
+  if (isOpen !== prevIsOpen) {
+    setPrevIsOpen(isOpen);
+    if (!isOpen) {
+      setSheetSnap('half');
+      setIsClosing(false);
+      setDragState({ isDragging: false, deltaY: 0 });
+    }
+  }
+
+  const finalizeClose = useCallback(() => {
+    dragStartRef.current = null;
+    setDragState({ isDragging: false, deltaY: 0 });
+    setSheetSnap('half');
+    setIsClosing(false);
     onClose();
   }, [onClose]);
 
-  const handleTouchStart = useCallback((e: React.TouchEvent<HTMLDivElement>) => {
-    if (typeof window !== 'undefined' && window.innerWidth >= 640) return;
-    if ((e.target as HTMLElement).closest('button')) return;
-    const touch = e.touches[0];
-    if (!touch) return;
-    startYRef.current = touch.clientY;
-    latestDragYRef.current = 0;
-    setIsDragging(true);
-  }, []);
-
-  const handleTouchMove = useCallback((e: React.TouchEvent<HTMLDivElement>) => {
-    if (startYRef.current === null) return;
-    const touch = e.touches[0];
-    if (!touch) return;
-    const deltaY = touch.clientY - startYRef.current;
-    const nextY = deltaY > 0 ? deltaY : 0;
-    latestDragYRef.current = nextY;
-    setDragY(nextY);
-  }, []);
-
-  const handleTouchEnd = useCallback(() => {
-    if (startYRef.current === null) return;
-    const finalDragY = latestDragYRef.current;
-    startYRef.current = null;
-    latestDragYRef.current = 0;
-    setIsDragging(false);
-    setDragY(0);
-
-    if (finalDragY > 100) {
-      onClose();
+  const requestClose = useCallback(() => {
+    if (isMobileViewport) {
+      setIsClosing(true);
+    } else {
+      finalizeClose();
     }
-  }, [onClose]);
+  }, [isMobileViewport, finalizeClose]);
+
+  const handlePointerDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!isMobileViewport || isClosing) return;
+      if ((e.target as HTMLElement).closest('button')) return;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      const now = performance.now();
+      const startedOnHandle = Boolean((e.target as HTMLElement).closest('[data-sheet-handle]'));
+      dragStartRef.current = {
+        pointerId: e.pointerId,
+        startY: e.clientY,
+        lastY: e.clientY,
+        lastTime: now,
+        prevY: e.clientY,
+        prevTime: now,
+        startedOnHandle,
+      };
+      setDragState({ isDragging: true, deltaY: 0 });
+    },
+    [isMobileViewport, isClosing]
+  );
+
+  const handlePointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragStartRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    const now = performance.now();
+    if (now - drag.lastTime > 16) {
+      drag.prevY = drag.lastY;
+      drag.prevTime = drag.lastTime;
+      drag.lastY = e.clientY;
+      drag.lastTime = now;
+    }
+    setDragState({ isDragging: true, deltaY: e.clientY - drag.startY });
+  }, []);
+
+  const handlePointerEnd = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      const drag = dragStartRef.current;
+      if (!drag || drag.pointerId !== e.pointerId) return;
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+      const startedOnHandle = drag.startedOnHandle;
+      dragStartRef.current = null;
+
+      const deltaY = e.clientY - drag.startY;
+      const dt = Math.max(16, performance.now() - drag.prevTime);
+      const velocityY = (e.clientY - drag.prevY) / dt;
+
+      if (Math.abs(deltaY) < 6) {
+        setDragState({ isDragging: false, deltaY: 0 });
+        if (startedOnHandle) {
+          setSheetSnap((prev) => (prev === 'half' ? 'full' : 'half'));
+        }
+        return;
+      }
+
+      if (sheetSnap === 'half') {
+        if (deltaY < -50 || velocityY < -0.45) {
+          setSheetSnap('full');
+          setDragState({ isDragging: false, deltaY: 0 });
+        } else if (deltaY > 110 || velocityY > 0.55) {
+          setDragState({ isDragging: false, deltaY: 0 });
+          setIsClosing(true);
+        } else {
+          setDragState({ isDragging: false, deltaY: 0 });
+        }
+      } else {
+        const closeThreshold = Math.max(240, viewportHeight * 0.36);
+        if (deltaY > closeThreshold || (deltaY > 120 && velocityY > 0.75)) {
+          setDragState({ isDragging: false, deltaY: 0 });
+          setIsClosing(true);
+        } else if (deltaY > 55 || velocityY > 0.45) {
+          setSheetSnap('half');
+          setDragState({ isDragging: false, deltaY: 0 });
+        } else {
+          setDragState({ isDragging: false, deltaY: 0 });
+        }
+      }
+    },
+    [sheetSnap, viewportHeight]
+  );
+
+  const halfHeight = Math.round(viewportHeight * 0.78);
+  const fullHeight = viewportHeight;
+  const maxShrinkDelta = Math.max(0, fullHeight - halfHeight);
+
+  let mobileHeight = sheetSnap === 'full' ? fullHeight : halfHeight;
+  let mobileTranslateY = 0;
+
+  if (dragState.isDragging) {
+    if (sheetSnap === 'half') {
+      if (dragState.deltaY < 0) {
+        mobileHeight = Math.min(fullHeight, halfHeight - dragState.deltaY);
+      } else {
+        mobileTranslateY = dragState.deltaY;
+      }
+    } else if (dragState.deltaY > 0) {
+      if (dragState.deltaY <= maxShrinkDelta) {
+        mobileHeight = fullHeight - dragState.deltaY;
+      } else {
+        mobileHeight = halfHeight;
+        mobileTranslateY = dragState.deltaY - maxShrinkDelta;
+      }
+    }
+  }
 
   return {
-    dragY,
-    isDragging,
-    handleTouchStart,
-    handleTouchMove,
-    handleTouchEnd,
-    handleClose,
+    isMobileViewport,
+    sheetSnap,
+    setSheetSnap,
+    isClosing,
+    setIsClosing,
+    isDragging: dragState.isDragging,
+    mobileHeight,
+    mobileTranslateY,
+    fullHeight,
+    handlePointerDown,
+    handlePointerMove,
+    handlePointerEnd,
+    finalizeClose,
+    requestClose,
   };
 }

@@ -13,11 +13,14 @@ interface ReviewModalHeaderProps {
   totalFields: number;
   missingCount: number;
   prefersReducedMotion: boolean | null;
+  sheetSnap: 'half' | 'full';
   onSelectTab: (tab: 'summary' | 'full_survey') => void;
   onClose: () => void;
-  onTouchStart?: (e: React.TouchEvent<HTMLDivElement>) => void;
-  onTouchMove?: (e: React.TouchEvent<HTMLDivElement>) => void;
-  onTouchEnd?: () => void;
+  onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => void;
+  onPointerMove: (e: React.PointerEvent<HTMLDivElement>) => void;
+  onPointerUp: (e: React.PointerEvent<HTMLDivElement>) => void;
+  onSheetKeyUp: () => void;
+  onSheetKeyDown: () => void;
 }
 
 function getPriorityMeta(priority: PriorityLevel, rating?: 1 | 2 | 3 | 4 | 5 | null) {
@@ -40,11 +43,14 @@ export function ReviewModalHeader({
   totalFields,
   missingCount,
   prefersReducedMotion,
+  sheetSnap,
   onSelectTab,
   onClose,
-  onTouchStart,
-  onTouchMove,
-  onTouchEnd,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onSheetKeyUp,
+  onSheetKeyDown,
 }: ReviewModalHeaderProps) {
   const canonicalStatus = normalizeCaseStatus(caseItem.status, caseItem.isVisitOverdue);
   const priorityMeta = getPriorityMeta(caseItem.priority, ms.section6.priorityRating);
@@ -55,13 +61,28 @@ export function ReviewModalHeader({
   return (
     <>
       <div
-        onTouchStart={onTouchStart}
-        onTouchMove={onTouchMove}
-        onTouchEnd={onTouchEnd}
-        onTouchCancel={onTouchEnd}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
         className="bg-slate-50 border-b border-slate-200/80 shrink-0 touch-none select-none sm:touch-auto sm:select-auto"
       >
-        <div className="w-12 h-1.5 bg-slate-300 hover:bg-slate-400 rounded-full mx-auto my-2.5 sm:hidden cursor-grab active:cursor-grabbing touch-none" />
+        <div
+          data-sheet-handle="true"
+          role="slider"
+          tabIndex={0}
+          aria-label="اسحب الشريط لأعلى لتوسيع النافذة أو لأسفل لتصغيرها أو إغلاقها"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={sheetSnap === 'full' ? 100 : 78}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowUp') onSheetKeyUp();
+            if (e.key === 'ArrowDown') onSheetKeyDown();
+          }}
+          className="sm:hidden w-full pt-3 pb-1.5 flex items-center justify-center cursor-grab active:cursor-grabbing touch-none"
+        >
+          <div className="w-12 h-1.5 bg-slate-300 hover:bg-slate-400 rounded-full" />
+        </div>
 
         <div className="px-4 sm:px-6 pt-1 pb-3.5 sm:py-4 flex items-start justify-between gap-3">
           <div className="min-w-0 space-y-1">

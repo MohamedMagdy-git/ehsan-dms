@@ -133,7 +133,7 @@ export function CasesMobileList({
                   isReadyToApprove ? (
                     <button
                       type="button"
-                      onClick={() => onOpenReviewModal(c, 'approve')}
+                      onClick={() => onOpenReviewModal(c, 'none')}
                       className="flex-1 min-w-[130px] min-h-[44px] py-2 px-3 rounded-xl bg-[#005756] hover:bg-[#004746] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
                     >
                       <CheckCircle2 size={15} />
