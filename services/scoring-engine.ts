@@ -6,14 +6,9 @@ import {
   ScoringRulesConfig,
 } from '@/types';
 import { CASE_STATUS_META, normalizeCaseStatus } from '@/lib/case-status';
+import { getPriorityMeta, PRIORITY_1_TO_5_LABELS } from '@/lib/priority';
 
-export const PRIORITY_1_TO_5_LABELS: Record<NumericPriorityLevel, string> = {
-  5: 'حرجة جداً',
-  4: 'عالية',
-  3: 'متوسطة',
-  2: 'منخفضة',
-  1: 'مستقرة',
-};
+export { PRIORITY_1_TO_5_LABELS };
 
 export function getNumericPriorityLabel(level: NumericPriorityLevel): string {
   return PRIORITY_1_TO_5_LABELS[level] || 'متوسطة';
@@ -72,38 +67,23 @@ export function getEffectiveCasePriorityInfo(
   const suggestedPriorityLevel: NumericPriorityLevel =
     caseItem.assessment?.suggestedPriorityLevel ??
     calculateSuggestedPriority(caseItem);
-  const label = PRIORITY_1_TO_5_LABELS[priorityLevel] || 'متوسطة';
+  const priorityMeta = getPriorityMeta(priorityLevel);
+  const label = priorityMeta.shortLabel;
   const isModifiedFromSuggested = priorityLevel !== suggestedPriorityLevel;
   const suggestionStatusText = isModifiedFromSuggested
     ? `معدّلة عن المقترح (${suggestedPriorityLevel})`
     : 'مطابقة للمقترح آلياً';
 
-  const capsuleClassName =
-    priorityLevel === 5
-      ? 'bg-rose-50/80 text-rose-700 border border-rose-200/80'
-      : priorityLevel === 4
-        ? 'bg-amber-50/70 text-amber-800 border border-amber-200/70'
-        : 'bg-slate-100 text-slate-700 border border-slate-200';
-
-  const tableTextClassName =
-    priorityLevel === 5
-      ? 'text-rose-600 font-semibold'
-      : priorityLevel === 4
-        ? 'text-slate-700 font-semibold'
-        : priorityLevel === 3
-          ? 'text-slate-600 font-medium'
-          : 'text-slate-500 font-normal';
-
   return {
     priorityLevel,
     suggestedPriorityLevel,
     label,
-    badgeText: `أولوية ${priorityLevel} • ${label}`,
-    headerBadgeText: `أولوية ${priorityLevel} — ${label}`,
+    badgeText: priorityMeta.badgeText,
+    headerBadgeText: priorityMeta.headerBadgeText,
     suggestionStatusText,
     isModifiedFromSuggested,
-    capsuleClassName,
-    tableTextClassName,
+    capsuleClassName: priorityMeta.badgeClassName,
+    tableTextClassName: priorityMeta.tableTextClassName,
   };
 }
 

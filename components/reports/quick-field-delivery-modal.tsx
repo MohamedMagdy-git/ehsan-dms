@@ -258,6 +258,12 @@ export function QuickFieldDeliveryModal({
               <span>·</span>
               <span>عدد الحالات: {items.length} حالة</span>
             </div>
+            {allocation.generalApprovalNote && (
+              <div className="mt-2 px-3 py-1 bg-slate-50 border border-slate-300 rounded text-[11px] text-slate-800 text-right">
+                <strong className="ml-1">ملاحظة عامة للدورة:</strong>
+                <span>{allocation.generalApprovalNote}</span>
+              </div>
+            )}
           </div>
 
           {/* 2. جدول الحالات على عمودين متجاورين (Two-column split) */}

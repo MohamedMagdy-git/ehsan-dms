@@ -58,10 +58,10 @@ export const NAVIGATION_SECTIONS: Record<string, SectionMeta> = {
   },
   donations: {
     id: 'donations',
-    sidebarLabel: 'سجل التبرعات',
-    mobileTitle: 'سجل التبرعات',
-    headerTitle: 'سجل التبرعات',
-    headerDescription: 'متابعة التبرعات المستلمة والتعهدات المسجلة في الخزينة.',
+    sidebarLabel: 'التبرعات والخزينة',
+    mobileTitle: 'التبرعات والخزينة',
+    headerTitle: 'سجل التبرعات والخزينة',
+    headerDescription: 'متابعة التبرعات المستلمة والسيولة المتاحة بالخزينة الموحدة.',
   },
   'fast-track': {
     id: 'fast-track',

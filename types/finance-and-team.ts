@@ -72,6 +72,11 @@ export interface DeliveryProof {
   deliveryNote?: string;
 }
 
+export type AllocationItemNature =
+  | 'recurring_regular'
+  | 'one_time_emergency'
+  | 'manual_exception';
+
 export interface AllocationItem {
   id: string;
   caseId: string;
@@ -85,6 +90,8 @@ export interface AllocationItem {
   fundSource: 'unrestricted_pool' | 'restricted_case' | 'restricted_purpose';
   fundSourceName: string;
   reasoning: string;
+  itemNature?: AllocationItemNature;
+  deductionReason?: string;
   isExcluded: boolean;
   exclusionReason?: string;
   isManuallyAdjusted: boolean;
@@ -96,6 +103,13 @@ export interface AllocationItem {
 
 export type AllocationCycleType = 'regular' | 'exceptional';
 export type ExceptionalDistributionMode = 'flat_per_case' | 'split_budget';
+
+export interface BudgetIncrementEntry {
+  amountDelta: number;
+  addedAt: string;
+  addedBy: string;
+  reason?: string;
+}
 
 export interface MonthlyAllocation {
   id: string;
@@ -116,6 +130,8 @@ export interface MonthlyAllocation {
   generatedDate: string;
   approvedDate?: string;
   approvedBy?: string;
+  generalApprovalNote?: string;
+  budgetIncrements?: BudgetIncrementEntry[];
   sessionMinutesNumber?: string;
   sessionMinutesDate?: string;
   treasuryDeduction?: {
@@ -146,6 +162,11 @@ export interface MonthlyAllocation {
     eligibleCasesCount: number;
     excludedCasesCount: number;
     fundedCasesCount: number;
+    directDeductionsTotal?: number;
+    oneTimeEmergencyTotal?: number;
+    manualExceptionsTotal?: number;
+    netDistributablePool?: number;
+    regularAllocatedTotal?: number;
   };
 }
 

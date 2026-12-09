@@ -2,6 +2,7 @@ import { MonthlyAllocation, BeneficiaryCase, AllocationItem, FastTrackDisburseme
 import { getPriorityLabel } from './scoring-engine';
 import { tafqeetNumberToArabicWords } from '@/lib/tafqeet';
 import { getDefaultDeliveryNote } from '@/lib/payout-helpers';
+import { formatAllocationItemNatureLabel } from '@/lib/allocation-waterfall';
 
 /**
  * دالة مساعدة لتنسيق اسم المستفيد شاملاً الأساسي والثانوي
@@ -99,6 +100,9 @@ export async function exportResearcherAllocationToExcel(
       ['مؤسسة إحسان للتكافل والتنمية الاجتماعية - كشف صرف المساعدات النقدية الميدانية (عهدة باحث)', '', '', '', ''],
       [`اسم الدفعة المعتمد: ${batchName}`, '', `اسم الباحث: ${researcherName}`, '', `التاريخ: ${execDate}`],
       [`حالة الدورة: ${allocation.status === 'approved' ? 'معتمد رسمياً' : 'مسودة قيد الصرف'}`, '', `إجمالي الحالات: ${researcherItems.length} حالة`, '', `إجمالي مبلغ العهدة: ${totalCustodyAmount.toLocaleString('en-US')} ج.م`],
+      ...(allocation.generalApprovalNote
+        ? [[`الملاحظة العامة للدورة: ${allocation.generalApprovalNote}`, '', '', '', '']]
+        : []),
       [], // سطر فارغ فاصل
       [
         'م',
@@ -411,9 +415,11 @@ export async function exportMonthlyAllocationToExcel(
         'الباحث المسؤول': researcher,
         'العنوان ورقم الهاتف': contactInfo,
         'الفئة': getPriorityLabel(item.priority),
+        'طبيعة الصرف': formatAllocationItemNatureLabel(item.itemNature),
         'الفجوة المالية': item.financialGap,
         'المبلغ المعتمد للصرف': item.isExcluded ? 0 : item.approvedAmount,
         'مصدر التمويل': item.fundSourceName,
+        'مبرر الاستقطاع / الطارئ': item.deductionReason || '',
         'توقيع الاستلام': getRecipientSignatureValue(item, allocation, caseObj),
         'حالة الصرف': item.isExcluded ? `مستبعد (${item.exclusionReason || 'بقرار إداري'})` : 'معتمد للصرف',
         'تعديل يدوي': item.isManuallyAdjusted ? 'نعم (معدل)' : 'مقترح النظام',
@@ -430,9 +436,11 @@ export async function exportMonthlyAllocationToExcel(
       { wch: 22 }, // الباحث المسؤول
       { wch: 44 }, // العنوان ورقم الهاتف
       { wch: 16 }, // الفئة
+      { wch: 24 }, // طبيعة الصرف
       { wch: 18 }, // الفجوة المالية
       { wch: 24 }, // المبلغ المعتمد للصرف
       { wch: 28 }, // مصدر التمويل
+      { wch: 34 }, // مبرر الاستقطاع / الطارئ
       { wch: 28 }, // توقيع الاستلام
       { wch: 22 }, // حالة الصرف
       { wch: 15 }, // تعديل يدوي
@@ -467,18 +475,34 @@ export async function exportMonthlyAllocationToExcel(
       footer: 0.1,
     };
 
+    const budgetIncrementsSum = (allocation.budgetIncrements || []).reduce(
+      (s, inc) => s + inc.amountDelta,
+      0
+    );
+
     // 2. ورقة ملخص الميزانية والرقابة المالية
     const summaryData = [
       { 'بيان الميزانية': 'دورة الصرف والتقرير', 'القيمة الرقمية': allocation.periodLabel },
       { 'بيان الميزانية': 'رقم محضر جلسة الاعتماد', 'القيمة الرقمية': allocation.sessionMinutesNumber || 'مطابق لمحضر الجلسة' },
       { 'بيان الميزانية': 'تاريخ انعقاد جلسة الاعتماد', 'القيمة الرقمية': allocation.sessionMinutesDate || allocation.approvedDate || 'غير محدد' },
       { 'بيان الميزانية': 'حالة المقترح', 'القيمة الرقمية': allocation.status === 'approved' ? 'معتمد رسمياً' : allocation.isExceptionallyUnlocked ? 'مسودة (مفتوحة استثنائياً)' : 'مسودة مقترحة' },
+      ...(allocation.generalApprovalNote ? [
+        { 'بيان الميزانية': 'الملاحظة العامة للدورة', 'القيمة الرقمية': allocation.generalApprovalNote },
+      ] : []),
       ...(allocation.isExceptionallyUnlocked ? [
         { 'بيان الميزانية': 'فتح استثنائي بواسطة', 'القيمة الرقمية': allocation.unlockedBy || '' },
         { 'بيان الميزانية': 'تاريخ الفتح الاستثنائي', 'القيمة الرقمية': allocation.unlockedDate || '' },
         { 'بيان الميزانية': 'سبب التعديل الاستثنائي', 'القيمة الرقمية': allocation.unlockReason || '' },
       ] : []),
-      { 'بيان الميزانية': 'إجمالي الميزانية المتاحة للشهر (ج.م)', 'القيمة الرقمية': allocation.totalBudget },
+      { 'بيان الميزانية': 'مبلغ الصرف المقرر للدورة (ج.م)', 'القيمة الرقمية': allocation.totalBudget },
+      ...(budgetIncrementsSum > 0 ? [
+        { 'بيان الميزانية': 'زيادات السقف المعتمدة لاحقاً (ج.م)', 'القيمة الرقمية': budgetIncrementsSum },
+      ] : []),
+      { 'بيان الميزانية': 'إجمالي الاستقطاعات المباشرة - طوارئ واستثناءات (ج.م)', 'القيمة الرقمية': allocation.summary.directDeductionsTotal ?? 0 },
+      { 'بيان الميزانية': 'منها: حالات طارئة مقطوعة لمرة واحدة (ج.م)', 'القيمة الرقمية': allocation.summary.oneTimeEmergencyTotal ?? 0 },
+      { 'بيان الميزانية': 'منها: استثناءات يدوية مباشرة (ج.م)', 'القيمة الرقمية': allocation.summary.manualExceptionsTotal ?? 0 },
+      { 'بيان الميزانية': 'صافي المبلغ للتوزيع الدوري (ج.م)', 'القيمة الرقمية': allocation.summary.netDistributablePool ?? allocation.totalBudget },
+      { 'بيان الميزانية': 'المخصص للأسر الدورية المستوفية (ج.م)', 'القيمة الرقمية': allocation.summary.regularAllocatedTotal ?? allocation.summary.totalAllocated },
       { 'بيان الميزانية': 'إجمالي المساعدات المعتمدة للصرف (ج.م)', 'القيمة الرقمية': allocation.summary.totalAllocated },
       { 'بيان الميزانية': 'الفائض المتبقي غير المخصص (ج.م)', 'القيمة الرقمية': allocation.summary.unallocatedBalance },
       { 'بيان الميزانية': 'إجمالي الاحتياج المالي الفعلي للحالات (ج.م)', 'القيمة الرقمية': allocation.summary.totalAssessedNeed },

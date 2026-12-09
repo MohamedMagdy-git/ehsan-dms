@@ -296,7 +296,11 @@ export function useAppPersistence({
             .reduce((sum, d) => sum + d.amount, 0);
           const approvedDisbursedHydrated = Object.values(parsed)
             .filter((a) => a.status === 'approved' || a.status === 'closed')
-            .reduce((sum, a) => sum + (a.summary?.totalAllocated ?? 0), 0);
+            .reduce(
+              (sum, a) =>
+                sum + (a.treasuryDeduction?.totalDeducted ?? a.summary?.totalAllocated ?? 0),
+              0
+            );
           const unifiedLiveRemaining = Math.max(0, receivedTotalHydrated - approvedDisbursedHydrated);
 
           const sanitized: Record<string, MonthlyAllocation> = {};

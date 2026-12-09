@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { useApp } from '@/context/app-context';
 import {
@@ -9,29 +9,14 @@ import {
   FileText,
   Calendar,
   Clock,
-  AlertTriangle,
-  Zap,
-  PieChart,
   User,
-  Users,
   CheckCircle2,
-  ChevronUp,
   FileCheck2,
 } from 'lucide-react';
-import {
-  exportMonthlyAllocationToExcel,
-  exportResearcherAllocationToExcel,
-  exportQuickFieldDeliveryToExcel,
-  exportExceptionsToExcel,
-  exportOverdueToExcel,
-  exportVouchersToExcel,
-  exportDonationsToExcel,
-} from '@/services/excel-export';
-import { MoneyDisplay } from '@/components/common/money-display';
-import { BeneficiaryCase, FastTrackDisbursementOrder } from '@/types';
+import { exportQuickFieldDeliveryToExcel } from '@/services/excel-export';
+import { BeneficiaryCase } from '@/types';
 import { CustodyPrintModal } from '@/components/reports/custody-print-modal';
 import { QuickFieldDeliveryModal } from '@/components/reports/quick-field-delivery-modal';
-import { UrgentVoucherPrintModal } from '@/components/reports/urgent-voucher-print-modal';
 import { tafqeetNumberToArabicWords } from '@/lib/tafqeet';
 import { getDefaultDeliveryNote, getEffectivePayoutMethod } from '@/lib/payout-helpers';
 import { formatAllocationCycleDropdownLabel } from '@/services/allocation-engine';
@@ -40,10 +25,6 @@ import {
   DeliveryProofPreviewModal,
   DeliveryProofPreviewTarget,
 } from '@/components/custody/delivery-proof-modal';
-import {
-  getDataUpdateIntervalDays,
-  normalizeCaseStatus,
-} from '@/lib/case-status';
 
 function formatBeneficiaryDisplayName(caseObj?: BeneficiaryCase, fallbackName?: string): string {
   if (!caseObj) return fallbackName || 'غير محدد';
@@ -68,16 +49,17 @@ export function ReportsView() {
     generateOrRefreshAllocation,
     syncDraftAllocations,
     cases,
-    donations,
-    fastTrackOrders,
     getDeliveryProof,
     deliveredCustodyIds,
-    scoringConfig,
+    reportsTargetPeriod,
+    setReportsTargetPeriod,
   } = useApp();
-  const updateIntervalDays = getDataUpdateIntervalDays(scoringConfig);
 
   // عزل اختيار الدورة محلياً داخل شاشة التقارير (Local State) دون التأثير على الصفحة الرئيسية
   const [selectedPeriod, setSelectedPeriod] = useState<string>(() => {
+    if (reportsTargetPeriod && allocations[reportsTargetPeriod]) {
+      return reportsTargetPeriod;
+    }
     const entries = Object.entries(allocations);
     if (entries.length === 0) return '2026-10';
     const approved = entries.filter(
@@ -91,6 +73,25 @@ export function ReportsView() {
     )[0][0];
   });
 
+  const [consumedTargetPeriod, setConsumedTargetPeriod] = useState<string | null>(
+    reportsTargetPeriod && allocations[reportsTargetPeriod] ? reportsTargetPeriod : null
+  );
+
+  if (
+    reportsTargetPeriod &&
+    reportsTargetPeriod !== consumedTargetPeriod &&
+    allocations[reportsTargetPeriod]
+  ) {
+    setConsumedTargetPeriod(reportsTargetPeriod);
+    setSelectedPeriod(reportsTargetPeriod);
+  }
+
+  useEffect(() => {
+    if (reportsTargetPeriod) {
+      setReportsTargetPeriod(null);
+    }
+  }, [reportsTargetPeriod, setReportsTargetPeriod]);
+
   const currentPeriod = allocations[selectedPeriod]
     ? selectedPeriod
     : Object.keys(allocations)[0] || selectedPeriod;
@@ -100,7 +101,6 @@ export function ReportsView() {
   const [selectedResearcher, setSelectedResearcher] = useState<string>('all');
   const [isQuickPrintModalOpen, setIsQuickPrintModalOpen] = useState(false);
   const [isSolidarityModalOpen, setIsSolidarityModalOpen] = useState(false);
-  const [selectedVoucherOrder, setSelectedVoucherOrder] = useState<FastTrackDisbursementOrder | null>(null);
   const [previewProofTarget, setPreviewProofTarget] = useState<DeliveryProofPreviewTarget | null>(null);
   const prefersReducedMotion = useReducedMotion();
   const sectionTransition = prefersReducedMotion
@@ -145,24 +145,6 @@ export function ReportsView() {
     [activeQuickItems]
   );
 
-  // الحالات الأخرى للتقارير الثانوية
-  const overdueCases = useMemo(
-    () =>
-      cases.filter(
-        (c) => normalizeCaseStatus(c.status, c.isVisitOverdue) === 'needs_update'
-      ),
-    [cases]
-  );
-  const exceptionCases = useMemo(
-    () =>
-      cases.filter(
-        (c) =>
-          c.vulnerability.incompleteDocuments ||
-          Boolean(c.vulnerability.exceptionApproved)
-      ),
-    [cases]
-  );
-
   // تصدير كشف الصرف الميداني السريع (4 أعمدة)
   const handleExportQuickExcel = async () => {
     if (!currentAllocation) return;
@@ -174,23 +156,12 @@ export function ReportsView() {
     );
   };
 
-  // تصدير الكشف الرسمي
-  const handleExportSolidarityExcel = async () => {
-    if (!currentAllocation) return;
-    if (selectedResearcher !== 'all') {
-      await exportResearcherAllocationToExcel(currentAllocation, cases, selectedResearcher);
-    } else {
-      await exportMonthlyAllocationToExcel(currentAllocation, cases);
-    }
-  };
-
   return (
     <>
       <motion.div
         initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         transition={sectionTransition}
-        className="space-y-6"
       >
         {/* 1. HERO BENTO CARD: كشوف الصرف الميداني السريعة للباحثين */}
       <div className="bg-white rounded-xl border border-slate-200/70 shadow-none p-5 sm:p-6 space-y-5">
@@ -561,142 +532,6 @@ export function ReportsView() {
         </div>
       </div>
 
-      {/* 2. SECONDARY BENTO GRID: التقارير الرقابية والإدارية الأخرى */}
-      <div>
-        <div className="mb-3">
-          <h3 className="text-sm font-bold text-slate-900">التقارير الرقابية والمالية الإضافية</h3>
-          <p className="text-xs text-slate-500">
-            تصدير كشوفات المتابعة والتدقيق الإداري والمالي المعتمدة
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Card 1: متأخرات الزيارات والأبحاث */}
-          <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-none flex flex-col justify-between space-y-3">
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="p-2 rounded-xl bg-slate-50 border border-slate-200/70 text-slate-500">
-                  <Clock size={16} />
-                </span>
-                <span
-                  className={`text-xs font-semibold tabular-nums ${
-                    overdueCases.length > 0 ? 'text-rose-600' : 'text-slate-500'
-                  }`}
-                >
-                  {overdueCases.length} متأخرة
-                </span>
-              </div>
-              <h4 className="text-sm font-bold text-slate-900">متأخرات الأبحاث الميدانية</h4>
-              <p className="text-[11px] text-slate-500 leading-relaxed">
-                حصر الحالات التي تجاوزت {updateIntervalDays} يوم دون زيارة ميدانية لتجديد ملف الاستحقاق.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => void exportOverdueToExcel(overdueCases)}
-              className="w-full min-h-[40px] inline-flex items-center justify-center gap-1.5 py-2 px-3 bg-white hover:bg-slate-50 border border-slate-200/80 text-slate-700 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
-            >
-              <FileSpreadsheet size={14} className="text-slate-400 shrink-0" />
-              <span>تصدير إكسل ({overdueCases.length})</span>
-            </button>
-          </div>
-
-          {/* Card 2: أذونات الصرف الفوري */}
-          <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-none flex flex-col justify-between space-y-3">
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="p-2 rounded-xl bg-slate-50 border border-slate-200/70 text-slate-500">
-                  <Zap size={16} />
-                </span>
-                <span className="text-xs font-semibold tabular-nums text-slate-500">
-                  {fastTrackOrders.length} إذن فوري
-                </span>
-              </div>
-              <h4 className="text-sm font-bold text-slate-900">أذونات الصرف الفوري</h4>
-              <p className="text-[11px] text-slate-500 leading-relaxed">
-                إدارة وطباعة أذونات المساعدات النقدية الطارئة والعمليات العاجلة.
-              </p>
-            </div>
-            <div className={`grid gap-2 ${fastTrackOrders.length > 0 ? 'grid-cols-2' : 'grid-cols-1'}`}>
-              <button
-                type="button"
-                onClick={() => void exportVouchersToExcel(fastTrackOrders)}
-                className="w-full min-h-[40px] inline-flex items-center justify-center gap-1.5 py-2 px-2.5 bg-white hover:bg-slate-50 border border-slate-200/80 text-slate-700 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
-              >
-                <FileSpreadsheet size={14} className="text-slate-400 shrink-0" />
-                <span>إكسل</span>
-              </button>
-              {fastTrackOrders.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedVoucherOrder(fastTrackOrders[0])}
-                  className="w-full min-h-[40px] inline-flex items-center justify-center gap-1.5 py-2 px-2.5 bg-white hover:bg-slate-50 border border-slate-200/80 text-slate-700 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
-                  title="معاينة إذن الصرف المالي A4"
-                >
-                  <Printer size={14} className="text-slate-400 shrink-0" />
-                  <span>طباعة A4</span>
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Card 3: كشف الاستثناءات ونقص المستندات */}
-          <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-none flex flex-col justify-between space-y-3">
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="p-2 rounded-xl bg-slate-50 border border-slate-200/70 text-slate-500">
-                  <AlertTriangle size={16} />
-                </span>
-                <span
-                  className={`text-xs font-semibold tabular-nums ${
-                    exceptionCases.length > 0 ? 'text-rose-600' : 'text-slate-500'
-                  }`}
-                >
-                  {exceptionCases.length} استثناء
-                </span>
-              </div>
-              <h4 className="text-sm font-bold text-slate-900">الاستثناءات ونقص الأوراق</h4>
-              <p className="text-[11px] text-slate-500 leading-relaxed">
-                متابعة الحالات التي حظيت باعتماد إنساني استثنائي أو نقص في الأوراق.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => void exportExceptionsToExcel(exceptionCases)}
-              className="w-full min-h-[40px] inline-flex items-center justify-center gap-1.5 py-2 px-3 bg-white hover:bg-slate-50 border border-slate-200/80 text-slate-700 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
-            >
-              <FileSpreadsheet size={14} className="text-slate-400 shrink-0" />
-              <span>تصدير إكسل ({exceptionCases.length})</span>
-            </button>
-          </div>
-
-          {/* Card 4: تقرير التبرعات والمحافظ المقيدة */}
-          <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-none flex flex-col justify-between space-y-3">
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="p-2 rounded-xl bg-slate-50 border border-slate-200/70 text-slate-500">
-                  <PieChart size={16} />
-                </span>
-                <span className="text-xs font-semibold tabular-nums text-slate-500">
-                  {donations.length} حركة
-                </span>
-              </div>
-              <h4 className="text-sm font-bold text-slate-900">التبرعات والمحافظ المقيدة</h4>
-              <p className="text-[11px] text-slate-500 leading-relaxed">
-                متابعة أرصدة الصناديق والمصارف الشرعية وأموال الزكاة والصدقات.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => void exportDonationsToExcel(donations)}
-              className="w-full min-h-[40px] inline-flex items-center justify-center gap-1.5 py-2 px-3 bg-white hover:bg-slate-50 border border-slate-200/80 text-slate-700 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
-            >
-              <FileSpreadsheet size={14} className="text-slate-400 shrink-0" />
-              <span>تصدير إكسل ({donations.length})</span>
-            </button>
-          </div>
-        </div>
-      </div>
       </motion.div>
 
       {/* MODALS */}
@@ -724,18 +559,7 @@ export function ReportsView() {
         />
       )}
 
-      {/* 3. Fast Track Urgent Voucher Modal */}
-      {selectedVoucherOrder && (
-        <UrgentVoucherPrintModal
-          isOpen={Boolean(selectedVoucherOrder)}
-          onClose={() => setSelectedVoucherOrder(null)}
-          order={selectedVoucherOrder}
-          availableOrders={fastTrackOrders}
-          onSelectOrder={setSelectedVoucherOrder}
-        />
-      )}
-
-      {/* 4. Delivery Proof Preview Modal */}
+      {/* 3. Delivery Proof Preview Modal */}
       <DeliveryProofPreviewModal
         target={previewProofTarget}
         onClose={() => setPreviewProofTarget(null)}

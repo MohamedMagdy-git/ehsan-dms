@@ -44,6 +44,7 @@ export function buildQuickCaseDraftPayload(
     district: input.district.trim() || 'وسط البلد',
     address: 'العنوان بانتظار المعاينة الميدانية',
     assignedResearcher: input.assignedResearcher,
+    createdBy: 'admin',
     registrationDate: today,
     status: 'draft',
     priority: 'medium',

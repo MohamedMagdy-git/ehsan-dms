@@ -117,7 +117,7 @@ export function useDashboardSelectors({
     );
     const approvedCyclesCount = approvedCyclesList.length;
     const approvedCyclesDisbursedTotal = approvedCyclesList.reduce(
-      (sum, a) => sum + (a.summary?.totalAllocated ?? 0),
+      (sum, a) => sum + (a.treasuryDeduction?.totalDeducted ?? a.summary?.totalAllocated ?? 0),
       0
     );
 

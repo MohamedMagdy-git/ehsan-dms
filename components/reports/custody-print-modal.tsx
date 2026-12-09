@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { MonthlyAllocation, BeneficiaryCase, AllocationItem } from '@/types';
 import { tafqeetNumberToArabicWords } from '@/lib/tafqeet';
+import { formatAllocationItemNatureLabel, isDirectDeductionItem } from '@/lib/allocation-waterfall';
 import { CustomSelect } from '@/components/ui/custom-select';
 
 interface CustodyPrintModalProps {
@@ -342,6 +343,14 @@ export function CustodyPrintModal({
               </div>
             </div>
 
+            {/* General Cycle Approval Note Banner */}
+            {allocation.generalApprovalNote && (
+              <div className="px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-[10px] text-slate-800 flex items-start gap-1.5">
+                <strong className="shrink-0 text-[#02757E]">ملاحظة عامة للدورة:</strong>
+                <span>{allocation.generalApprovalNote}</span>
+              </div>
+            )}
+
             {/* Main Table: 5 columns requested by user */}
             <div className="overflow-x-auto">
               <table className="w-full border-collapse border border-slate-400 text-[10.5px] text-right">
@@ -373,7 +382,19 @@ export function CustodyPrintModal({
                         </td>
                         <td className="border border-slate-300 px-3 py-1.5 font-bold text-slate-900">
                           <div>{displayName}</div>
-                          <div className="text-[9px] tabular-nums font-normal text-slate-400">{item.caseCode}</div>
+                          <div className="text-[9px] tabular-nums font-normal text-slate-500 flex items-center gap-1.5 flex-wrap">
+                            <span>{item.caseCode}</span>
+                            {isDirectDeductionItem(item) && (
+                              <span className="text-[#02757E] font-semibold">
+                                · {formatAllocationItemNatureLabel(item.itemNature)}
+                              </span>
+                            )}
+                          </div>
+                          {isDirectDeductionItem(item) && item.deductionReason && (
+                            <div className="text-[8.5px] font-normal text-slate-500">
+                              {item.deductionReason}
+                            </div>
+                          )}
                         </td>
                         <td className="border border-slate-300 px-2 py-1.5 text-center tabular-nums font-bold text-slate-800">
                           {nationalId}
@@ -590,7 +611,9 @@ export function CustodyPrintModal({
                               <span>{amountSpellout}</span>
                             </div>
                             <div className="text-[8.5px] font-bold bg-white text-[#02757E] px-1.5 py-0.5 rounded border border-[#BDE3E5]">
-                              {item.fundSourceName || 'حساب الزكاة والصدقات'}
+                              {isDirectDeductionItem(item)
+                                ? formatAllocationItemNatureLabel(item.itemNature)
+                                : item.fundSourceName || 'حساب الزكاة والصدقات'}
                             </div>
                           </div>
 
@@ -630,8 +653,10 @@ export function CustodyPrintModal({
                           </div>
 
                           {/* Micro Footnote */}
-                          <div className="text-[7px] text-slate-400 text-center border-t border-slate-100 pt-0.5">
-                            وثيقة صرف رسمية صادرة بموجب لائحة النظام الأساسي لجمعية إحسان. تحفظ أصول القسائم لدى أمانة الصندوق لتسوية عهدة الباحث.
+                          <div className="text-[7px] text-slate-400 text-center border-t border-slate-100 pt-0.5 truncate">
+                            {allocation.generalApprovalNote
+                              ? `ملاحظة الدورة: ${allocation.generalApprovalNote}`
+                              : 'وثيقة صرف رسمية صادرة بموجب لائحة النظام الأساسي لجمعية إحسان. تحفظ أصول القسائم لدى أمانة الصندوق لتسوية عهدة الباحث.'}
                           </div>
                         </div>
 

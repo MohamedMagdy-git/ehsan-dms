@@ -1,14 +1,15 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import { motion, AnimatePresence, LayoutGroup, useReducedMotion } from 'motion/react';
 import { useApp } from '@/context/app-context';
 import { useToast } from '@/context/toast-context';
 import {
   doesDraftAllocationNeedSync,
   formatAllocationCycleDropdownLabel,
 } from '@/services/allocation-engine';
-import { calculateCaseAssessment } from '@/services/scoring-engine';
+import { calculateCaseAssessment, getDataUpdateIntervalDays } from '@/services/scoring-engine';
 import {
   Calendar,
   CheckCircle2,
@@ -23,7 +24,6 @@ import {
   X,
   Clock,
   Tag,
-  Repeat,
   Search,
   ChevronDown,
   Plus,
@@ -33,15 +33,29 @@ import {
   FileCheck2,
   FileText,
   MapPin,
+  Info,
+  Pin,
+  Trash2,
+  SlidersHorizontal,
 } from 'lucide-react';
-import { PriorityLevel, CaseNote } from '@/types';
-import { exportMonthlyAllocationToExcel } from '@/services/excel-export';
+import { AllocationItem, PriorityLevel, CaseNote } from '@/types';
+import {
+  exportMonthlyAllocationToExcel,
+  exportQuickFieldDeliveryToExcel,
+} from '@/services/excel-export';
 import { MoneyDisplay } from '@/components/common/money-display';
 import { AmountInput } from '@/components/common/amount-input';
 import { NewAllocationCycleModal } from '@/components/allocation/new-allocation-cycle-modal';
 import { CustomSelect } from '@/components/ui/custom-select';
 import { getEffectivePayoutMethod } from '@/lib/payout-helpers';
 import { CASE_STATUS_META } from '@/lib/case-status';
+import {
+  calculateWaterfallSummary,
+  getManualExceptionCandidates,
+  getPendingOneTimeProposals,
+  isDirectDeductionItem,
+  validateAllocationBeforeApproval,
+} from '@/lib/allocation-waterfall';
 import {
   DeliveryProofPreviewModal,
   DeliveryProofPreviewTarget,
@@ -79,6 +93,250 @@ function formatRecordedVisitsCount(count: number): string {
   if (count === 2) return 'زيارتان مسجلتان';
   if (count >= 3 && count <= 10) return `${count} زيارات مسجلة`;
   return `${count} زيارة مسجلة`;
+}
+
+function getConciseAllocationReason(item: AllocationItem): {
+  summary: string;
+  detail: string;
+  toneClass: string;
+} {
+  if (item.isExcluded) {
+    return {
+      summary: 'مستبعدة من الدفعة',
+      detail: item.exclusionReason
+        ? item.exclusionReason.trim()
+        : 'استبعاد مؤقت من دورة الصرف الحالية',
+      toneClass: 'text-slate-500',
+    };
+  }
+
+  if (item.isVisitOverdue) {
+    return {
+      summary: 'موقوفة لحين التحديث',
+      detail: 'تجاوزت المدة المقررة لتحديث البحث الميداني',
+      toneClass: 'text-amber-700',
+    };
+  }
+
+  const raw = (item.deductionReason || item.reasoning || '').trim();
+
+  if (item.itemNature === 'manual_exception') {
+    const cleanReason = raw.replace(/^استثناء يدوي\s*:\s*/i, '').trim();
+    return {
+      summary: 'استثناء يدوي معتمد',
+      detail: cleanReason || 'إدراج استثنائي معتمد يُخصم من السقف',
+      toneClass: 'text-amber-800',
+    };
+  }
+
+  if (item.itemNature === 'one_time_emergency') {
+    const cleanReason = raw.replace(/^طارئ مقطوع\s*:\s*/i, '').trim();
+    return {
+      summary: 'صرف طارئ مقطوع',
+      detail: cleanReason || 'صرف طارئ لمرة واحدة بتوصية الباحث',
+      toneClass: 'text-amber-800',
+    };
+  }
+
+  if (item.isManuallyAdjusted) {
+    return {
+      summary: 'معدّل يدوياً',
+      detail: 'تم تعديل قيمة الصرف يدوياً من الإدارة',
+      toneClass: 'text-slate-700',
+    };
+  }
+
+  if (raw.includes('لا توجد ميزانية متبقية')) {
+    return {
+      summary: 'خارج السقف المتاح',
+      detail: 'نفاد الميزانية بعد تغطية الحالات الأعلى أولوية',
+      toneClass: 'text-slate-500',
+    };
+  }
+
+  if (raw.includes('تغطية كاملة')) {
+    if (item.financialGap > item.approvedAmount && item.approvedAmount > 0) {
+      return {
+        summary: 'مقيدة بسقف الفئة',
+        detail: 'تم الالتزام بسقف الفئة المعتمد للدورة',
+        toneClass: 'text-slate-700',
+      };
+    }
+    return {
+      summary: 'تغطية كاملة للعجز',
+      detail:
+        item.priority === 'critical'
+          ? 'تغطية كاملة لفجوة العجز وفق الأولوية القصوى'
+          : 'تغطية كاملة لفجوة العجز وفق الأولوية',
+      toneClass: 'text-slate-700',
+    };
+  }
+
+  if (raw.includes('تغطية جزئية') || raw.includes('تخصيص جزئي')) {
+    return {
+      summary: 'تغطية جزئية وفق السقف',
+      detail: 'تخصيص جزئي وفق المتبقي من السقف المعتمد',
+      toneClass: 'text-slate-600',
+    };
+  }
+
+  if (raw.includes('منحة استثنائية موحدة')) {
+    return {
+      summary: 'منحة استثنائية موحدة',
+      detail: 'قيمة موحدة معتمدة لجميع الأسر المستحقة',
+      toneClass: 'text-slate-700',
+    };
+  }
+
+  if (raw.includes('توزيع متساوٍ')) {
+    return {
+      summary: 'توزيع متساوٍ على الأسر',
+      detail: 'تقسيم ميزانية الدورة بالتساوي على الأسر',
+      toneClass: 'text-slate-700',
+    };
+  }
+
+  if (raw.includes('دعم شهري دوري')) {
+    return {
+      summary: 'توزيع نسبي وفق الأولوية',
+      detail: 'توزيع نسبي حسب الوزن النسبي للاحتياج',
+      toneClass: 'text-slate-600',
+    };
+  }
+
+  if (raw.includes('توصية الباحث')) {
+    return {
+      summary: 'وفق توصية الباحث',
+      detail: 'تم الاحتساب استناداً لتوصية الباحث الميداني',
+      toneClass: 'text-slate-700',
+    };
+  }
+
+  return {
+    summary: 'مخصص وفق الأولوية',
+    detail: 'تخصيص تلقائي وفق معايير الأولوية المعتمدة',
+    toneClass: 'text-slate-600',
+  };
+}
+
+function AllocationReasonCell({ item }: { item: AllocationItem }) {
+  const { summary, detail, toneClass } = getConciseAllocationReason(item);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const prefersReducedMotion = useReducedMotion();
+  const [coords, setCoords] = useState<{
+    top: number;
+    centerX: number;
+    arrowOffsetX: number;
+    placeBelow: boolean;
+  } | null>(null);
+
+  const showTooltip = () => {
+    const el = triggerRef.current;
+    if (!el || !detail) return;
+    const rect = el.getBoundingClientRect();
+    const triggerCenterX = rect.left + rect.width / 2;
+    const safePadding = 156;
+    const clampedCenterX = Math.max(
+      safePadding,
+      Math.min(window.innerWidth - safePadding, triggerCenterX)
+    );
+    const placeBelow = rect.top < 72;
+    setCoords({
+      top: placeBelow ? rect.bottom + 8 : rect.top - 8,
+      centerX: clampedCenterX,
+      arrowOffsetX: triggerCenterX - clampedCenterX,
+      placeBelow,
+    });
+  };
+
+  const hideTooltip = () => setCoords(null);
+
+  useEffect(() => {
+    if (!coords) return;
+    const handleScrollOrResize = () => setCoords(null);
+    window.addEventListener('scroll', handleScrollOrResize, true);
+    window.addEventListener('resize', handleScrollOrResize);
+    return () => {
+      window.removeEventListener('scroll', handleScrollOrResize, true);
+      window.removeEventListener('resize', handleScrollOrResize);
+    };
+  }, [coords]);
+
+  return (
+    <div className="relative inline-flex items-center max-w-[205px]">
+      <button
+        ref={triggerRef}
+        type="button"
+        onMouseEnter={showTooltip}
+        onMouseLeave={hideTooltip}
+        onFocus={showTooltip}
+        onBlur={hideTooltip}
+        className={`group/tip inline-flex items-center gap-1 max-w-full text-right text-[11px] font-medium leading-tight whitespace-nowrap cursor-help focus:outline-hidden ${toneClass}`}
+        aria-label={`${summary}: ${detail}`}
+      >
+        <span className="truncate">{summary}</span>
+        {detail && detail !== summary && (
+          <Info
+            size={12}
+            className="text-slate-400 group-hover/tip:text-[var(--brand-primary)] group-focus-visible/tip:text-[var(--brand-primary)] shrink-0 transition-colors"
+            aria-hidden="true"
+          />
+        )}
+      </button>
+
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <AnimatePresence>
+            {coords && (
+              <div
+                style={{
+                  position: 'fixed',
+                  top: coords.top,
+                  left: coords.centerX,
+                  transform: coords.placeBelow
+                    ? 'translate(-50%, 0)'
+                    : 'translate(-50%, -100%)',
+                }}
+                className="z-[100] pointer-events-none"
+              >
+                <motion.div
+                  role="tooltip"
+                  initial={
+                    prefersReducedMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, y: coords.placeBelow ? -4 : 4, scale: 0.96 }
+                  }
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={
+                    prefersReducedMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, y: coords.placeBelow ? -4 : 4, scale: 0.96 }
+                  }
+                  transition={
+                    prefersReducedMotion
+                      ? { duration: 0 }
+                      : { duration: 0.15, ease: [0.16, 1, 0.3, 1] }
+                  }
+                  className="relative bg-slate-900 text-white text-xs font-medium px-3 py-1.5 rounded-lg shadow-lg whitespace-nowrap"
+                >
+                  <span>{detail}</span>
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      left: `calc(50% + ${coords.arrowOffsetX}px)`,
+                    }}
+                    className={`absolute -translate-x-1/2 w-2 h-2 rotate-45 bg-slate-900 ${
+                      coords.placeBelow ? '-top-1' : '-bottom-1'
+                    }`}
+                  />
+                </motion.div>
+              </div>
+            )}
+          </AnimatePresence>,
+          document.body
+        )}
+    </div>
+  );
 }
 
 interface EnrichedVisitEntry {
@@ -345,6 +603,8 @@ export function AllocationView() {
     updateAllocationBatchConfig,
     updateAllocationItem,
     toggleExcludeItem,
+    addDirectDeductionItem,
+    removeDirectDeductionItem,
     approveAllocation,
     unlockAllocation,
     currentUserRole,
@@ -359,6 +619,8 @@ export function AllocationView() {
     metrics,
     getDeliveryProof,
     deliveredCustodyIds,
+    setActiveSection,
+    setReportsTargetPeriod,
   } = useApp();
 
   // عزل اختيار الدورة محلياً داخل شاشة توزيع الميزانية (Local State) لمنع تسريب الفلتر للصفحة الرئيسية
@@ -404,11 +666,25 @@ export function AllocationView() {
   const [exclusionReasonInput, setExclusionReasonInput] = useState<string>('');
 
   const [showApprovalDialog, setShowApprovalDialog] = useState(false);
+  const [approvedSuccessInfo, setApprovedSuccessInfo] = useState<{
+    period: string;
+    title: string;
+    fundedCount: number;
+    totalAllocated: number;
+  } | null>(null);
   const [approverName, setApproverName] = useState('أ. أحمد الجزار (رئيس المبادرة)');
+  const [generalApprovalNoteInput, setGeneralApprovalNoteInput] = useState('');
 
   const [showUnlockDialog, setShowUnlockDialog] = useState(false);
   const [unlockReasonInput, setUnlockReasonInput] = useState('');
   const [unlockError, setUnlockError] = useState('');
+
+  // Manual Exception & Pending Emergency Proposals State (Unified Pinned Table)
+  const [isExceptionModalOpen, setIsExceptionModalOpen] = useState(false);
+  const [selectedCandidateId, setSelectedCandidateId] = useState('');
+  const [exceptionAmount, setExceptionAmount] = useState<number>(1500);
+  const [exceptionReason, setExceptionReason] = useState('');
+  const [proposalAmounts, setProposalAmounts] = useState<Record<string, number>>({});
 
   // Search & Filter
   const [searchQuery, setSearchQuery] = useState('');
@@ -583,11 +859,7 @@ export function AllocationView() {
     ? currentAllocation?.exceptionalDistributionMode === 'split_budget'
       ? 'تقسيم الميزانية'
       : `مبلغ موحد (${(currentAllocation?.flatAmountPerCase ?? 1000).toLocaleString('en-US')} ج.م)`
-    : (currentAllocation?.coverageMonths || 1) === 1
-    ? 'شهر واحد'
-    : currentAllocation?.coverageMonths === 2
-    ? 'شهرين'
-    : `${currentAllocation?.coverageMonths} شهور`;
+    : '';
 
   // Auto-healing: ensure any open draft period immediately reflects newly approved/updated eligible cases
   const needsDraftAutoSync = Boolean(
@@ -612,16 +884,6 @@ export function AllocationView() {
     );
     setExcludingItemId(null);
     setExclusionReasonInput('');
-  };
-
-  const handleConfirmApproval = () => {
-    approveAllocation(currentPeriod, approverName);
-    setShowApprovalDialog(false);
-    toast.success(
-      isExceptionalCycle
-        ? 'تم اعتماد الدورة الاستثنائية وقفل الكشف بنجاح'
-        : 'تم اعتماد الميزانية وقفل الدورة بنجاح'
-    );
   };
 
   const handleConfirmUnlock = () => {
@@ -665,7 +927,110 @@ export function AllocationView() {
     toast.success('تمت إعادة توزيع مقترح الميزانية تلقائياً');
   };
 
-  const totalAllocated = currentAllocation?.summary?.totalAllocated || 0;
+  const waterfallSummary = useMemo(() => {
+    if (!currentAllocation) {
+      return {
+        totalAllocated: 0,
+        unallocatedBalance: 0,
+        totalAssessedNeed: 0,
+        unmetNeed: 0,
+        totalOverdueSuspendedNeed: 0,
+        overdueSuspendedCasesCount: 0,
+        eligibleCasesCount: 0,
+        excludedCasesCount: 0,
+        fundedCasesCount: 0,
+        directDeductionsTotal: 0,
+        oneTimeEmergencyTotal: 0,
+        manualExceptionsTotal: 0,
+        netDistributablePool: 0,
+        regularAllocatedTotal: 0,
+      };
+    }
+    return calculateWaterfallSummary(
+      currentAllocation.items,
+      currentAllocation.totalBudget
+    );
+  }, [currentAllocation]);
+
+  const directDeductionItems = useMemo(() => {
+    if (!currentAllocation) return [];
+    return currentAllocation.items.filter(
+      (item) => !item.isExcluded && isDirectDeductionItem(item)
+    );
+  }, [currentAllocation]);
+
+  const regularItems = useMemo(() => {
+    if (!currentAllocation) return [];
+    return currentAllocation.items.filter((item) => !isDirectDeductionItem(item));
+  }, [currentAllocation]);
+
+  const pendingOneTimeProposals = useMemo(() => {
+    if (!currentAllocation) return [];
+    return getPendingOneTimeProposals(cases, currentAllocation.items, scoringConfig);
+  }, [cases, currentAllocation, scoringConfig]);
+
+  const manualExceptionCandidates = useMemo(() => {
+    if (!currentAllocation) return [];
+    return getManualExceptionCandidates(
+      cases,
+      currentAllocation.items,
+      getDataUpdateIntervalDays(scoringConfig)
+    );
+  }, [cases, currentAllocation, scoringConfig]);
+
+  const approvalValidation = useMemo(() => {
+    if (!currentAllocation) {
+      return {
+        isValid: false,
+        errors: [],
+        warnings: [],
+        directDeductionsTotal: 0,
+        netDistributablePool: 0,
+        totalAllocated: 0,
+      };
+    }
+    return validateAllocationBeforeApproval(
+      currentAllocation,
+      currentAllocation.status === 'approved' ? undefined : actualUnrestricted
+    );
+  }, [currentAllocation, actualUnrestricted]);
+
+  const totalAllocated = waterfallSummary.totalAllocated;
+
+  const handleConfirmApproval = () => {
+    const cycleTitle = currentAllocation?.batchTitle || currentAllocation?.periodLabel || currentPeriod;
+    const fundedCount = waterfallSummary.fundedCasesCount;
+    const allocatedSum = totalAllocated;
+    const result = approveAllocation(
+      currentPeriod,
+      approverName,
+      generalApprovalNoteInput
+    );
+    if (!result.success) {
+      toast.error(result.error || 'تعذر اعتماد الدورة، يرجى مراجعة الأرصدة والبيانات');
+      return;
+    }
+    setShowApprovalDialog(false);
+    setApprovedSuccessInfo({
+      period: currentPeriod,
+      title: cycleTitle,
+      fundedCount,
+      totalAllocated: allocatedSum,
+    });
+  };
+
+  const handleDownloadPostApprovalQuickExcel = async () => {
+    if (!approvedSuccessInfo) return;
+    const targetAllocation = allocations[approvedSuccessInfo.period] || currentAllocation;
+    if (!targetAllocation) return;
+    try {
+      await exportQuickFieldDeliveryToExcel(targetAllocation, cases, 'all');
+      toast.success('تم تحميل كشف الصرف الميداني بنجاح');
+    } catch (err) {
+      console.error('Failed to export quick field delivery excel:', err);
+      toast.error('حصلت مشكلة أثناء تجهيز كشف الصرف الميداني');
+    }
+  };
 
   // ملخص متابعة التسليم الميداني للدفعة المعتمدة
   const deliveryProgressSummary = useMemo(() => {
@@ -716,10 +1081,83 @@ export function AllocationView() {
     };
   }, [currentAllocation, getDeliveryProof, deliveredCustodyIds]);
 
-  // Filtered items
-  const filteredItems = useMemo(() => {
-    if (!currentAllocation) return [];
-    return currentAllocation.items.filter((item) => {
+  const effectiveCandidateId =
+    selectedCandidateId &&
+    manualExceptionCandidates.some((c) => c.caseItem.id === selectedCandidateId)
+      ? selectedCandidateId
+      : manualExceptionCandidates[0]?.caseItem.id || '';
+
+  const selectedExceptionCandidate = manualExceptionCandidates.find(
+    (c) => c.caseItem.id === effectiveCandidateId
+  );
+
+  const handleOpenExceptionModal = () => {
+    const first = manualExceptionCandidates[0];
+    if (first) {
+      setSelectedCandidateId(first.caseItem.id);
+      setExceptionAmount(first.suggestedAmount);
+      setExceptionReason('');
+    }
+    setIsExceptionModalOpen(true);
+  };
+
+  const handleCandidateSelect = (nextId: string) => {
+    setSelectedCandidateId(nextId);
+    const matched = manualExceptionCandidates.find((c) => c.caseItem.id === nextId);
+    if (matched) {
+      setExceptionAmount(matched.suggestedAmount);
+    }
+  };
+
+  const handleSubmitManualException = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!effectiveCandidateId) {
+      toast.error('اختر الحالة المستهدفة أولاً');
+      return;
+    }
+    const result = addDirectDeductionItem(currentPeriod, {
+      caseId: effectiveCandidateId,
+      itemNature: 'manual_exception',
+      amount: exceptionAmount,
+      deductionReason: exceptionReason,
+    });
+    if (result.success) {
+      toast.success(
+        `تم تثبيت الاستثناء اليدوي للحالة «${selectedExceptionCandidate?.caseItem.fullName || ''}» أعلى الجدول وخصمه من المقرر`
+      );
+      setIsExceptionModalOpen(false);
+      setExceptionReason('');
+    } else if (result.error) {
+      toast.error(result.error);
+    }
+  };
+
+  const handleApprovePendingProposal = (
+    proposal: (typeof pendingOneTimeProposals)[number]
+  ) => {
+    const chosenAmount =
+      proposalAmounts[proposal.caseItem.id] !== undefined
+        ? proposalAmounts[proposal.caseItem.id]
+        : proposal.suggestedAmount;
+
+    const result = addDirectDeductionItem(currentPeriod, {
+      caseId: proposal.caseItem.id,
+      itemNature: 'one_time_emergency',
+      amount: chosenAmount,
+      deductionReason: proposal.justification,
+    });
+    if (result.success) {
+      toast.success(
+        `تم اعتماد وتثبيت الحالة الطارئة «${proposal.caseItem.fullName}» أعلى الكشف`
+      );
+    } else if (result.error) {
+      toast.error(result.error);
+    }
+  };
+
+  // Unified Pinned Table Filtering: Pinned Direct Deductions first, followed by Regular Roster
+  const { filteredPinnedItems, filteredRegularItems, unifiedFilteredItems } = useMemo(() => {
+    const matchesSearchAndFilter = (item: AllocationItem) => {
       const c = caseMap.get(item.caseId);
 
       if (searchQuery.trim()) {
@@ -738,8 +1176,16 @@ export function AllocationView() {
       }
 
       return true;
-    });
-  }, [currentAllocation, searchQuery, selectedPriorityFilter, caseMap]);
+    };
+
+    const pinned = directDeductionItems.filter(matchesSearchAndFilter);
+    const regular = regularItems.filter(matchesSearchAndFilter);
+    return {
+      filteredPinnedItems: pinned,
+      filteredRegularItems: regular,
+      unifiedFilteredItems: [...pinned, ...regular],
+    };
+  }, [directDeductionItems, regularItems, searchQuery, selectedPriorityFilter, caseMap]);
 
   if (!currentAllocation) {
     return (
@@ -814,10 +1260,10 @@ export function AllocationView() {
         initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         transition={sectionTransition}
-        className="space-y-5"
+        className="space-y-3.5"
       >
         {/* 1. Compact Control & Action Bar (No Duplicate Page Title) */}
-      <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 bg-white p-3.5 rounded-xl border border-slate-200/80">
+      <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2.5 bg-white px-3.5 py-2.5 rounded-xl border border-slate-200/80">
         <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-wrap min-w-0">
           {/* Cycle Dropdown */}
           <CustomSelect
@@ -847,15 +1293,16 @@ export function AllocationView() {
             menuMinWidth={260}
           />
 
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-[var(--brand-tint)] text-[var(--brand-primary)]">
+          <div className="flex items-center gap-2 text-xs text-slate-500 flex-wrap">
+            <span className="font-medium text-slate-700">
               {isExceptionalCycle ? 'دورة استثنائية / موسمية' : 'دورة شهرية دورية'}
             </span>
+            <span className="text-slate-300" aria-hidden="true">
+              ·
+            </span>
             <span
-              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                isApproved
-                  ? 'bg-emerald-50 text-emerald-700'
-                  : 'bg-slate-100 text-slate-700'
+              className={`font-semibold ${
+                isApproved ? 'text-emerald-700' : 'text-[var(--brand-primary)]'
               }`}
             >
               {isApproved ? 'معتمدة ومقفولة' : 'مسودة للتجهيز'}
@@ -911,8 +1358,13 @@ export function AllocationView() {
           {!isApproved && currentUserRole === 'admin' && (
             <button
               type="button"
-              onClick={() => setShowApprovalDialog(true)}
-              className="hidden sm:inline-flex items-center justify-center gap-1.5 px-4 h-9 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              disabled={!approvalValidation.isValid}
+              title={!approvalValidation.isValid ? approvalValidation.errors[0] : undefined}
+              onClick={() => {
+                setGeneralApprovalNoteInput(currentAllocation.generalApprovalNote || '');
+                setShowApprovalDialog(true);
+              }}
+              className="hidden sm:inline-flex items-center justify-center gap-1.5 px-4 h-9 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <CheckCircle2 size={15} />
               <span>
@@ -941,148 +1393,58 @@ export function AllocationView() {
         </div>
       )}
 
-      {/* 2. Compact Financial Bento First & Collapsible Batch Configuration */}
-      <div className="bg-white border border-slate-200/80 rounded-xl p-3.5 sm:p-5 shadow-none space-y-4">
-        {/* Financial Numbers Strip (Compact Bento on Mobile, 3 Columns on Desktop) */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3.5">
-          {/* Box 1: Available Budget */}
-          <div className="order-2 sm:order-1 col-span-1 p-3 sm:p-4 bg-slate-50/80 rounded-xl border border-slate-200/80 space-y-1">
-            <span className="text-[11px] sm:text-xs font-medium text-slate-500 block">
-              {isExceptionalCycle ? 'ميزانية الدورة الاستثنائية' : 'الرصيد المتاح للصرف'}
-            </span>
-            <div className="tabular-nums">
-              <MoneyDisplay amount={currentAllocation.totalBudget} size="xl" variant="neutral" />
-            </div>
-            <div className="text-[11px] text-slate-400 hidden sm:block">
-              {isExceptionalCycle
-                ? 'سقف الصرف المخصص لهذه المنحة'
-                : 'المتاح في الخزينة الموحدة للدورة'}
-            </div>
-          </div>
-
-          {/* Box 2: Total Allocated / Disbursed (Full-Width Primary Row on Mobile) */}
-          <div className="order-1 sm:order-2 col-span-2 sm:col-span-1 p-3.5 sm:p-4 bg-slate-50/80 rounded-xl border border-slate-200/80 flex sm:block items-center justify-between gap-3 sm:space-y-1">
-            <div className="space-y-0.5 sm:space-y-1">
-              <span className="text-xs font-medium text-slate-500 block">إجمالي المبالغ المقررة</span>
-              <div className="tabular-nums">
-                <MoneyDisplay amount={totalAllocated} size="xl" variant="neutral" />
+      {/* 2. Card 1 (Top): Cycle Settings & Budget Ceiling Controls (Independent Closed Card) */}
+      <div className="bg-white rounded-xl border border-slate-200/80 shadow-none overflow-hidden">
+        {/* Mobile Collapsible Summary Toggle for Cycle Settings */}
+        <div className="md:hidden p-3">
+          <button
+            type="button"
+            onClick={() => setIsBatchConfigExpanded((prev) => !prev)}
+            aria-expanded={isBatchConfigExpanded}
+            className="w-full px-3 py-2 bg-slate-50/70 hover:bg-slate-100/70 border border-slate-200/80 rounded-xl flex items-center justify-between gap-2 text-right transition-colors cursor-pointer"
+          >
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-800">
+                <Tag size={13} className="text-[var(--brand-primary)] shrink-0" />
+                <span>بيانات وسقف الدورة</span>
               </div>
+              <p className="text-[11px] text-slate-500 truncate mt-0.5 tabular-nums">
+                {currentAllocation.batchTitle || currentAllocation.periodLabel} · {resolvedExecutionDate}
+                {coverageSummaryLabel ? ` · ${coverageSummaryLabel}` : ''}
+              </p>
             </div>
-            <div className="text-[11px] text-slate-600 sm:text-slate-500 tabular-nums bg-white sm:bg-transparent px-2.5 py-1 sm:p-0 rounded-lg border border-slate-200/70 sm:border-none shrink-0">
-              {formatFundedFamiliesLabel(currentAllocation.summary.fundedCasesCount)}
-            </div>
-          </div>
-
-          {/* Box 3: Unallocated Balance */}
-          <div className="order-3 sm:order-3 col-span-1 p-3 sm:p-4 bg-slate-50/80 rounded-xl border border-slate-200/80 space-y-1">
-            <span className="text-[11px] sm:text-xs font-medium text-slate-500 block">المتبقي بعد التوزيع</span>
-            <div className="tabular-nums">
-              <MoneyDisplay
-                amount={currentAllocation.summary.unallocatedBalance}
-                size="xl"
-                variant="neutral"
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200/80 text-[11px] font-semibold text-[var(--brand-primary)] shrink-0">
+              <span>{isBatchConfigExpanded ? 'إخفاء' : isApproved ? 'التفاصيل' : 'تعديل'}</span>
+              <ChevronDown
+                size={13}
+                className={`transition-transform duration-200 ${
+                  isBatchConfigExpanded ? 'rotate-180' : ''
+                }`}
               />
-            </div>
-            <div className="text-[11px] text-slate-400 hidden sm:block">
-              {isExceptionalCycle
-                ? 'يفضل ضمن رصيد الخزينة الموحدة'
-                : 'يُرحَّل كرصيد متاح للدورة القادمة'}
-            </div>
-          </div>
+            </span>
+          </button>
         </div>
 
-        {/* Field Delivery Progress Strip (Approved Cycles) */}
-        {isApproved && deliveryProgressSummary.totalEligibleCount > 0 && (
-          <div className="pt-3.5 border-t border-slate-100 space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-semibold text-slate-800">
-                  متابعة التسليم الميداني للدفعة:
-                </span>
-                <span className="font-semibold text-[var(--brand-primary)] tabular-nums">
-                  تم تسليم {deliveryProgressSummary.deliveredCount} من{' '}
-                  {deliveryProgressSummary.totalEligibleCount} حالة ({deliveryProgressSummary.percentage}%)
-                </span>
-              </div>
-              <div className="flex items-center gap-2 text-[11px] text-slate-500 tabular-nums flex-wrap">
-                <span>
-                  منصرف فعلياً:{' '}
-                  <strong className="tabular-nums font-semibold text-slate-800">
-                    {deliveryProgressSummary.deliveredAmount.toLocaleString('en-US')} ج.م
-                  </strong>
-                </span>
-                <span aria-hidden="true">·</span>
-                <span>
-                  موثّق بإثبات:{' '}
-                  <strong className="tabular-nums font-semibold text-[var(--brand-primary)]">
-                    {deliveryProgressSummary.documentedCount} حالة
-                  </strong>
-                </span>
-              </div>
-            </div>
-            <div
-              className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden"
-              role="progressbar"
-              aria-valuenow={deliveryProgressSummary.percentage}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-label="نسبة إنجاز التسليم الميداني للدفعة"
-            >
-              <div
-                className="h-full bg-[var(--brand-primary)] rounded-full transition-all duration-300"
-                style={{ width: `${deliveryProgressSummary.percentage}%` }}
-              />
-            </div>
-          </div>
-        )}
-
-        {/* Mobile Collapsible Summary Toggle for Cycle Settings */}
-        <button
-          type="button"
-          onClick={() => setIsBatchConfigExpanded((prev) => !prev)}
-          aria-expanded={isBatchConfigExpanded}
-          className="md:hidden w-full px-3.5 py-2.5 bg-slate-50/70 hover:bg-slate-100/70 border border-slate-200/80 rounded-xl flex items-center justify-between gap-2 text-right transition-colors cursor-pointer"
-        >
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-800">
-              <Tag size={13} className="text-[var(--brand-primary)] shrink-0" />
-              <span>إعدادات الدورة وسقف الصرف</span>
-            </div>
-            <p className="text-[11px] text-slate-500 truncate mt-0.5 tabular-nums">
-              {currentAllocation.batchTitle || currentAllocation.periodLabel} · {resolvedExecutionDate} · {coverageSummaryLabel}
-            </p>
-          </div>
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200/80 text-[11px] font-semibold text-[var(--brand-primary)] shrink-0">
-            <span>{isBatchConfigExpanded ? 'إخفاء' : isApproved ? 'التفاصيل' : 'تعديل'}</span>
-            <ChevronDown
-              size={13}
-              className={`transition-transform duration-200 ${
-                isBatchConfigExpanded ? 'rotate-180' : ''
-              }`}
-            />
-          </span>
-        </button>
-
-        {/* Batch Configuration & Budget Cap Controls (Collapsed by Default on Mobile, Visible on Desktop) */}
+        {/* Batch Configuration & Budget Cap Controls */}
         <div
           className={`${
-            isBatchConfigExpanded ? 'block' : 'hidden md:block'
-          } space-y-4 pt-3.5 border-t border-slate-100`}
+            isBatchConfigExpanded ? 'block border-t border-slate-100 md:border-t-0' : 'hidden md:block'
+          } p-4 space-y-3`}
         >
-          {/* Batch Title, Execution Date, Coverage / Exceptional Mode */}
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+          {/* Row 1: Batch Title & Execution Date (Pixel-Aligned Input Baseline) */}
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
             {/* Field 1: Batch Title */}
-            <div className="md:col-span-5 space-y-1.5">
-              <label className="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
-                <Tag size={13} className="text-slate-400" />
+            <div className={`${isExceptionalCycle ? 'md:col-span-5' : 'md:col-span-7'}`}>
+              <label className="h-5 leading-5 text-xs font-semibold text-slate-600 flex items-center gap-1.5">
+                <Tag size={13} className="text-slate-400 shrink-0" />
                 <span>اسم الدورة / الدفعة</span>
               </label>
-              {isApproved ? (
-                <div className="h-10 px-3 py-2 bg-slate-50/80 border border-slate-200/80 rounded-xl text-sm font-medium text-slate-900 flex items-center">
-                  {currentAllocation.batchTitle || currentAllocation.periodLabel}
-                </div>
-              ) : (
-                <div className="space-y-2">
+              <div className="mt-1.5">
+                {isApproved ? (
+                  <div className="h-9 px-3 bg-slate-50/70 border border-slate-200/80 rounded-xl text-xs font-semibold text-slate-900 flex items-center">
+                    {currentAllocation.batchTitle || currentAllocation.periodLabel}
+                  </div>
+                ) : (
                   <input
                     type="text"
                     value={currentAllocation.batchTitle || ''}
@@ -1090,72 +1452,74 @@ export function AllocationView() {
                       updateAllocationBatchConfig(currentPeriod, { batchTitle: e.target.value })
                     }
                     placeholder="مثال: كفالات نوفمبر 2026 أو منحة دخول المدارس"
-                    className="w-full h-10 px-3 py-2 bg-slate-50/60 focus:bg-white border border-slate-200/80 rounded-xl text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:border-[var(--brand-primary)] focus:ring-2 focus:ring-[var(--brand-primary)] transition-colors"
+                    className="w-full h-9 px-3 bg-white border border-slate-200/80 rounded-xl text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:border-[var(--brand-primary)] focus:ring-2 focus:ring-[var(--brand-primary)]/20 transition-colors"
                   />
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-[11px] text-slate-400">مقترحات:</span>
-                    {(isExceptionalCycle
-                      ? [
-                          'منحة دخول المدارس',
-                          'كسوة العيد',
-                          'إعانة شتاء طارئة',
-                          'منحة شهر رمضان المبارك',
-                        ]
-                      : [
-                          `كفالات ${currentAllocation.periodLabel}`,
-                          `دفعة مجمعة ${currentAllocation.periodLabel}`,
-                          'إعانة شتاء طارئة',
-                        ]
-                    ).map((preset) => (
-                      <button
-                        key={preset}
-                        type="button"
-                        onClick={() => updateAllocationBatchConfig(currentPeriod, { batchTitle: preset })}
-                        className="text-[11px] px-2.5 py-0.5 rounded-lg bg-white border border-slate-200/80 hover:bg-slate-50 hover:text-[var(--brand-primary)] text-slate-600 transition-colors cursor-pointer"
-                      >
-                        {preset}
-                      </button>
-                    ))}
-                  </div>
+                )}
+              </div>
+              {!isApproved && (
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                  <span className="text-[10.5px] text-slate-400">مقترحات:</span>
+                  {(isExceptionalCycle
+                    ? [
+                        'منحة دخول المدارس',
+                        'كسوة العيد',
+                        'إعانة شتاء طارئة',
+                      ]
+                    : [
+                        `كفالات ${currentAllocation.periodLabel}`,
+                        `دفعة مجمعة ${currentAllocation.periodLabel}`,
+                      ]
+                  ).map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => updateAllocationBatchConfig(currentPeriod, { batchTitle: preset })}
+                      className="text-[10.5px] px-2 py-0.5 rounded-md bg-slate-50/80 border border-slate-200/80 hover:bg-white hover:text-[var(--brand-primary)] text-slate-500 transition-colors cursor-pointer"
+                    >
+                      {preset}
+                    </button>
+                  ))}
                 </div>
               )}
             </div>
 
             {/* Field 2: Execution Date */}
-            <div className="md:col-span-3 space-y-1.5">
-              <label className="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
-                <Clock size={13} className="text-slate-400" />
+            <div className={`${isExceptionalCycle ? 'md:col-span-3' : 'md:col-span-5'}`}>
+              <label className="h-5 leading-5 text-xs font-semibold text-slate-600 flex items-center gap-1.5">
+                <Clock size={13} className="text-slate-400 shrink-0" />
                 <span>موعد الصرف المقرر</span>
               </label>
-              {isApproved ? (
-                <div className="h-10 px-3 py-2 bg-slate-50/80 border border-slate-200/80 rounded-xl text-sm tabular-nums font-medium text-slate-900 flex items-center">
-                  {resolvedExecutionDate}
-                </div>
-              ) : (
-                <input
-                  type="date"
-                  value={resolvedExecutionDate}
-                  onChange={(e) =>
-                    updateAllocationBatchConfig(currentPeriod, {
-                      periodDate: e.target.value,
-                      executionDate: e.target.value,
-                    })
-                  }
-                  className="w-full h-10 px-3 py-2 bg-slate-50/60 focus:bg-white border border-slate-200/80 rounded-xl text-sm tabular-nums font-medium text-slate-900 focus:outline-hidden focus:border-[var(--brand-primary)] focus:ring-2 focus:ring-[var(--brand-primary)] transition-colors cursor-pointer"
-                />
-              )}
+              <div className="mt-1.5">
+                {isApproved ? (
+                  <div className="h-9 px-3 bg-slate-50/70 border border-slate-200/80 rounded-xl text-xs tabular-nums font-semibold text-slate-900 flex items-center">
+                    {resolvedExecutionDate}
+                  </div>
+                ) : (
+                  <input
+                    type="date"
+                    value={resolvedExecutionDate}
+                    onChange={(e) =>
+                      updateAllocationBatchConfig(currentPeriod, {
+                        periodDate: e.target.value,
+                        executionDate: e.target.value,
+                      })
+                    }
+                    className="w-full h-9 px-3 bg-white border border-slate-200/80 rounded-xl text-xs tabular-nums font-semibold text-slate-900 focus:outline-hidden focus:border-[var(--brand-primary)] focus:ring-2 focus:ring-[var(--brand-primary)]/20 transition-colors cursor-pointer"
+                  />
+                )}
+              </div>
             </div>
 
-            {/* Field 3: Coverage Months (Regular) OR Distribution Mode (Exceptional) */}
-            <div className="md:col-span-4 space-y-1.5">
-              {isExceptionalCycle ? (
-                <>
-                  <label className="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
-                    <Layers size={13} className="text-slate-400" />
-                    <span>نظام المنحة الاستثنائية</span>
-                  </label>
+            {/* Field 3: Exceptional Cycle Distribution Mode Only */}
+            {isExceptionalCycle && (
+              <div className="md:col-span-4">
+                <label className="h-5 leading-5 text-xs font-semibold text-slate-600 flex items-center gap-1.5">
+                  <Layers size={13} className="text-slate-400 shrink-0" />
+                  <span>نظام المنحة الاستثنائية</span>
+                </label>
+                <div className="mt-1.5">
                   {isApproved ? (
-                    <div className="h-10 px-3 py-2 bg-slate-50/80 border border-slate-200/80 rounded-xl text-xs font-semibold text-slate-900 flex items-center justify-between gap-2">
+                    <div className="h-9 px-3 bg-slate-50/70 border border-slate-200/80 rounded-xl text-xs font-semibold text-slate-900 flex items-center justify-between gap-2">
                       <span>
                         {currentAllocation.exceptionalDistributionMode === 'split_budget'
                           ? 'توزيع ميزانية محددة بالتساوي'
@@ -1179,11 +1543,11 @@ export function AllocationView() {
                               flatAmountPerCase: currentAllocation.flatAmountPerCase || 1000,
                             })
                           }
-                          className={`h-10 px-2.5 rounded-xl text-xs transition-colors cursor-pointer text-center whitespace-nowrap ${
+                          className={`h-9 px-2.5 rounded-xl text-xs transition-colors cursor-pointer text-center whitespace-nowrap ${
                             (currentAllocation.exceptionalDistributionMode || 'flat_per_case') ===
                             'flat_per_case'
                               ? 'bg-[var(--brand-tint)] text-[var(--brand-primary)] font-semibold'
-                              : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+                              : 'bg-white text-slate-600 border border-slate-200/80 hover:bg-slate-50'
                           }`}
                         >
                           مبلغ موحد للأسرة
@@ -1195,10 +1559,10 @@ export function AllocationView() {
                               exceptionalDistributionMode: 'split_budget',
                             })
                           }
-                          className={`h-10 px-2.5 rounded-xl text-xs transition-colors cursor-pointer text-center whitespace-nowrap ${
+                          className={`h-9 px-2.5 rounded-xl text-xs transition-colors cursor-pointer text-center whitespace-nowrap ${
                             currentAllocation.exceptionalDistributionMode === 'split_budget'
                               ? 'bg-[var(--brand-tint)] text-[var(--brand-primary)] font-semibold'
-                              : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+                              : 'bg-white text-slate-600 border border-slate-200/80 hover:bg-slate-50'
                           }`}
                         >
                           تقسيم الميزانية
@@ -1227,242 +1591,566 @@ export function AllocationView() {
                                 totalBudget: val * activeCount,
                               });
                             }}
-                            className="w-28 h-8 px-2.5 bg-slate-50/60 focus:bg-white border border-slate-200/80 rounded-lg text-xs tabular-nums font-semibold text-slate-900 text-right focus:outline-hidden focus:border-[var(--brand-primary)]"
+                            className="w-28 h-8 px-2.5 bg-white border border-slate-200/80 rounded-lg text-xs tabular-nums font-semibold text-slate-900 text-right focus:outline-hidden focus:border-[var(--brand-primary)]"
                           />
                           <span className="text-[11px] text-slate-500">ج.م / أسرة</span>
                         </div>
                       )}
                     </div>
                   )}
-                </>
-              ) : (
-                <>
-                  <label className="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
-                    <Repeat size={13} className="text-slate-400" />
-                    <span>عدد شهور الصرف</span>
-                  </label>
-                  {isApproved ? (
-                    <div className="h-10 px-3 py-2 bg-slate-50/80 border border-slate-200/80 rounded-xl text-xs font-semibold text-slate-900 flex items-center">
-                      {(currentAllocation.coverageMonths || 1) === 1
-                        ? 'شهر واحد'
-                        : currentAllocation.coverageMonths === 2
-                        ? 'شهرين'
-                        : `${currentAllocation.coverageMonths} شهور`}
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-3 gap-1.5">
-                      {[
-                        { value: 1, label: 'شهر واحد' },
-                        { value: 2, label: 'شهرين' },
-                        { value: 3, label: '3 شهور' },
-                      ].map((option) => (
-                        <button
-                          key={option.value}
-                          type="button"
-                          onClick={() =>
-                            updateAllocationBatchConfig(currentPeriod, { coverageMonths: option.value })
-                          }
-                          className={`h-10 px-2 rounded-xl text-xs transition-colors cursor-pointer text-center whitespace-nowrap ${
-                            (currentAllocation.coverageMonths || 1) === option.value
-                              ? 'bg-[var(--brand-tint)] text-[var(--brand-primary)] font-semibold'
-                              : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
-                          }`}
-                        >
-                          {option.label}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
+                </div>
+              </div>
+            )}
           </div>
 
-          {/* Budget Setting Controls (Draft Mode) */}
-          {!isApproved && (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-slate-100">
-              <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                <span className="text-xs font-medium text-slate-500 ml-1">سقف الصرف:</span>
-                {[
-                  { label: 'كامل الرصيد المتاح', val: actualUnrestricted },
-                  { label: '50 ألف', val: 50000 },
-                  { label: '100 ألف', val: 100000 },
-                  { label: '150 ألف', val: 150000 },
-                ].map((preset) => (
-                  <button
-                    key={preset.label}
-                    type="button"
-                    onClick={() => {
-                      setBudgetInput(preset.val);
-                      generateOrRefreshAllocation(currentPeriod, preset.val, undefined, undefined, {
-                        strategy: currentStrategy,
-                      });
-                      toast.success('تمت إعادة توزيع مقترح الميزانية تلقائياً');
-                    }}
-                    className={`px-3 py-1.5 rounded-xl transition-colors cursor-pointer whitespace-nowrap ${
-                      budgetInput === preset.val
-                        ? 'bg-[var(--brand-tint)] text-[var(--brand-primary)] font-semibold'
-                        : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
-                    }`}
-                  >
-                    {preset.label}
-                  </button>
-                ))}
+          {/* Row 2: Budget Setting Controls (Smooth Sliding Pill + Reset Action) */}
+          {!isApproved && (() => {
+            const ceilingPresets = [
+              { id: 'full', label: 'كامل الرصيد المتاح', val: actualUnrestricted },
+              { id: '50k', label: '50 ألف', val: 50000 },
+              { id: '100k', label: '100 ألف', val: 100000 },
+              { id: '150k', label: '150 ألف', val: 150000 },
+            ];
+            const activeCeilingId = isCustomBudgetOpen
+              ? 'custom'
+              : ceilingPresets.find((p) => p.val === budgetInput)?.id ?? 'custom';
 
-                {!isCustomBudgetOpen ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsCustomBudgetOpen(true);
-                      setCustomBudgetValue(budgetInput);
-                    }}
-                    className="px-3 py-1.5 rounded-xl bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap"
-                  >
-                    مبلغ مخصص...
-                  </button>
-                ) : (
-                  <div className="flex items-center gap-1 bg-slate-50 p-0.5 rounded-xl border border-[var(--brand-tint-border)]">
-                    <div className="w-24">
-                      <AmountInput
-                        value={customBudgetValue}
-                        onChange={(v) => setCustomBudgetValue(v)}
-                        size="sm"
-                        currency=""
-                        autoFocus
-                        className="border-none bg-transparent"
-                      />
+            return (
+              <div className="pt-3 border-t border-slate-100 flex flex-wrap items-end justify-between gap-3 text-xs">
+                <div className="space-y-1.5 min-w-0">
+                  <label className="h-5 leading-5 text-xs font-semibold text-slate-600 flex items-center gap-1.5">
+                    <SlidersHorizontal size={13} className="text-slate-400 shrink-0" />
+                    <span>سقف الصرف المعتمد للدورة</span>
+                  </label>
+
+                  <LayoutGroup id="allocation-ceiling-pills">
+                    <div className="inline-flex flex-wrap items-center gap-1 bg-slate-100/75 p-1 rounded-xl border border-slate-200/70">
+                      {ceilingPresets.map((preset) => {
+                        const isSelected = activeCeilingId === preset.id;
+                        return (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            onClick={() => {
+                              setIsCustomBudgetOpen(false);
+                              setBudgetInput(preset.val);
+                              generateOrRefreshAllocation(currentPeriod, preset.val, undefined, undefined, {
+                                strategy: currentStrategy,
+                              });
+                              toast.success('تمت إعادة توزيع مقترح الميزانية تلقائياً');
+                            }}
+                            className={`relative h-7 px-2.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
+                              isSelected
+                                ? 'text-slate-800 font-semibold'
+                                : 'text-slate-600 hover:bg-white/60 hover:text-slate-900'
+                            }`}
+                          >
+                            {isSelected && (
+                              <motion.div
+                                layoutId="activeCeilingPill"
+                                transition={
+                                  prefersReducedMotion
+                                    ? { duration: 0 }
+                                    : { type: 'spring', stiffness: 450, damping: 32 }
+                                }
+                                className="absolute inset-0 bg-white border border-slate-200/80 shadow-xs rounded-lg"
+                              />
+                            )}
+                            <span className="relative z-10">{preset.label}</span>
+                          </button>
+                        );
+                      })}
+
+                      {!isCustomBudgetOpen ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsCustomBudgetOpen(true);
+                            setCustomBudgetValue(budgetInput);
+                          }}
+                          className={`relative h-7 px-2.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                            activeCeilingId === 'custom'
+                              ? 'text-slate-800 font-semibold'
+                              : 'text-slate-600 hover:bg-white/60 hover:text-slate-900'
+                          }`}
+                        >
+                          {activeCeilingId === 'custom' && (
+                            <motion.div
+                              layoutId="activeCeilingPill"
+                              transition={
+                                prefersReducedMotion
+                                  ? { duration: 0 }
+                                  : { type: 'spring', stiffness: 450, damping: 32 }
+                              }
+                              className="absolute inset-0 bg-white border border-slate-200/80 shadow-xs rounded-lg"
+                            />
+                          )}
+                          <span className="relative z-10">مبلغ مخصص...</span>
+                        </button>
+                      ) : (
+                        <div className="flex items-center gap-1 bg-white px-1 rounded-lg border border-slate-200/80 shadow-xs">
+                          <div className="w-24">
+                            <AmountInput
+                              value={customBudgetValue}
+                              onChange={(v) => setCustomBudgetValue(v)}
+                              size="sm"
+                              currency=""
+                              autoFocus
+                              className="border-none bg-transparent h-7"
+                            />
+                          </div>
+                          <button
+                            type="button"
+                            onClick={handleApplyCustomBudget}
+                            className="p-1 rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200/80 cursor-pointer"
+                            aria-label="تطبيق المبلغ"
+                          >
+                            <Check size={12} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setIsCustomBudgetOpen(false)}
+                            className="p-1 rounded-md text-slate-400 hover:text-slate-600 cursor-pointer"
+                            aria-label="إلغاء"
+                          >
+                            <X size={12} />
+                          </button>
+                        </div>
+                      )}
                     </div>
-                    <button
-                      type="button"
-                      onClick={handleApplyCustomBudget}
-                      className="p-1.5 rounded-lg bg-[var(--brand-tint)] text-[var(--brand-primary)] hover:bg-teal-100 cursor-pointer"
-                      aria-label="تطبيق المبلغ"
-                    >
-                      <Check size={12} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setIsCustomBudgetOpen(false)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 cursor-pointer"
-                      aria-label="إلغاء"
-                    >
-                      <X size={12} />
-                    </button>
-                  </div>
-                )}
-              </div>
+                  </LayoutGroup>
+                </div>
 
-              <button
-                type="button"
-                onClick={handleResetToAutoProposal}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer self-start sm:self-auto whitespace-nowrap"
-                title="إعادة توزيع المقترح تلقائياً ومسح التعديلات اليدوية"
-              >
-                <RefreshCw size={13} className="text-slate-400" />
-                <span>إعادة التوزيع التلقائي</span>
-              </button>
-            </div>
-          )}
+                <button
+                  type="button"
+                  onClick={handleResetToAutoProposal}
+                  className="inline-flex items-center gap-1.5 h-[38px] px-3.5 rounded-xl bg-white border border-slate-200/80 text-slate-700 hover:bg-slate-50 hover:text-slate-900 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  title="إعادة توزيع المقترح تلقائياً ومسح التعديلات اليدوية"
+                >
+                  <RefreshCw size={12.5} className="text-slate-400" />
+                  <span>إعادة التوزيع التلقائي</span>
+                </button>
+              </div>
+            );
+          })()}
         </div>
+      </div>
+
+      {/* 3. Card 2: Unified 3-Column Financial Summary Card (Closed Rounded-XL with Vertical Hairline Dividers) */}
+      <div className="bg-white border border-slate-200/80 rounded-xl shadow-none overflow-hidden">
+        {/* 3-Column Hairline-Divided Calm SaaS KPI Ledger */}
+        <div className="grid grid-cols-1 md:grid-cols-3">
+          {/* Column 1 (Right): Available Treasury Liquidity */}
+          <div className="px-4 py-3.5 space-y-1 border-b md:border-b-0 md:border-l border-slate-200/80">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-slate-500">
+                الرصيد المتاح بالخزينة
+              </span>
+              <span className="text-[11px] text-slate-400">الخزينة الموحدة</span>
+            </div>
+            <div className="tabular-nums">
+              <MoneyDisplay amount={actualUnrestricted} size="lg" variant="neutral" />
+            </div>
+            <p className="text-[11px] text-slate-500 leading-snug tabular-nums">
+              {isApproved
+                ? 'السيولة النقدية المتبقية بالخزينة بعد اعتماد الدورة'
+                : 'السيولة النقدية المعتمدة من سجل التبرعات'}
+            </p>
+          </div>
+
+          {/* Column 2 (Middle): Planned Disbursement Budget + Waterfall Subline */}
+          <div className="px-4 py-3.5 space-y-1 border-b md:border-b-0 md:border-l border-slate-200/80">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-slate-500">
+                {isExceptionalCycle ? 'سقف المنحة الاستثنائية' : 'مبلغ الصرف المقرر'}
+              </span>
+            </div>
+            <div className="tabular-nums">
+              <MoneyDisplay amount={currentAllocation.totalBudget} size="lg" variant="neutral" />
+            </div>
+            <p className="text-[11px] text-slate-500 leading-snug tabular-nums">
+              يُخصم منه{' '}
+              <span className="font-semibold text-slate-700">
+                {(waterfallSummary.directDeductionsTotal ?? 0).toLocaleString('en-US')} ج.م
+              </span>{' '}
+              طوارئ واستثناءات · الصافي{' '}
+              <span
+                className={`font-semibold ${
+                  (waterfallSummary.netDistributablePool ?? 0) < 0
+                    ? 'text-rose-600'
+                    : 'text-slate-700'
+                }`}
+              >
+                {(waterfallSummary.netDistributablePool ?? currentAllocation.totalBudget).toLocaleString('en-US')} ج.م
+              </span>{' '}
+              للتوزيع الدوري
+            </p>
+          </div>
+
+          {/* Column 3 (Left): Actual Disbursed Total + Surplus Returning to Treasury */}
+          <div className="px-4 py-3.5 space-y-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-slate-500">
+                إجمالي المنصرف الفعلي
+              </span>
+              <span className="text-[11px] text-slate-500 tabular-nums">
+                {formatFundedFamiliesLabel(waterfallSummary.fundedCasesCount)}
+              </span>
+            </div>
+            <div className="tabular-nums">
+              <MoneyDisplay
+                amount={totalAllocated}
+                size="lg"
+                variant={waterfallSummary.unallocatedBalance < 0 ? 'rose' : 'teal'}
+              />
+            </div>
+            <p className="text-[11px] leading-snug tabular-nums">
+              {waterfallSummary.unallocatedBalance < 0 ? (
+                <span className="text-rose-600 font-semibold">
+                  يتجاوز السقف المقرر بمقدار{' '}
+                  {Math.abs(waterfallSummary.unallocatedBalance).toLocaleString('en-US')} ج.م
+                </span>
+              ) : (
+                <span className="text-slate-500">
+                  متبقي{' '}
+                  <strong className="font-semibold text-slate-700">
+                    {waterfallSummary.unallocatedBalance.toLocaleString('en-US')} ج.م
+                  </strong>{' '}
+                  يعود للخزينة
+                </span>
+              )}
+            </p>
+          </div>
+        </div>
+
+        {/* Contextual Alerts, Approval Notes & Progress */}
+        {((!isApproved && !approvalValidation.isValid && approvalValidation.errors.length > 0) ||
+          (!isApproved && approvalValidation.isValid && approvalValidation.warnings.length > 0) ||
+          (isApproved && Boolean(currentAllocation.generalApprovalNote)) ||
+          (isApproved && deliveryProgressSummary.totalEligibleCount > 0)) && (
+          <div className="px-4 py-2.5 border-t border-slate-200/80 space-y-2">
+            {/* Blocking Waterfall Validation Banner */}
+            {!isApproved && !approvalValidation.isValid && approvalValidation.errors.length > 0 && (
+              <div
+                role="alert"
+                className="p-3 bg-rose-50/70 border border-rose-200 rounded-xl space-y-1 text-xs text-rose-700"
+              >
+                <div className="flex items-center gap-1.5 font-bold">
+                  <ShieldAlert size={14} className="shrink-0" />
+                  <span>لا يمكن اعتماد الدورة قبل معالجة الملاحظات الرقابية التالية:</span>
+                </div>
+                <ul className="list-disc list-inside space-y-0.5 text-[11px] leading-relaxed tabular-nums">
+                  {approvalValidation.errors.map((errMsg, idx) => (
+                    <li key={idx}>{errMsg}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* Non-blocking Warnings */}
+            {!isApproved && approvalValidation.isValid && approvalValidation.warnings.length > 0 && (
+              <div className="px-3 py-2 bg-amber-50/70 border border-amber-200/80 rounded-xl text-[11px] text-amber-800 flex items-center gap-2">
+                <ShieldAlert size={14} className="shrink-0" />
+                <span>{approvalValidation.warnings.join(' · ')}</span>
+              </div>
+            )}
+
+            {/* Saved General Approval Note */}
+            {isApproved && currentAllocation.generalApprovalNote && (
+              <div className="px-3 py-2 bg-slate-50/80 border border-slate-200/80 rounded-xl text-xs text-slate-700 flex items-start gap-2">
+                <MessageSquareText size={14} className="text-[var(--brand-primary)] shrink-0 mt-0.5" />
+                <div className="min-w-0">
+                  <span className="font-semibold text-slate-800 ml-1 text-[11px]">
+                    الملاحظة العامة للدورة:
+                  </span>
+                  <span className="text-slate-600 leading-relaxed">
+                    {currentAllocation.generalApprovalNote}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {/* Field Delivery Progress Strip (Approved Cycles) */}
+            {isApproved && deliveryProgressSummary.totalEligibleCount > 0 && (
+              <div className="space-y-1.5 pt-0.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-semibold text-slate-800">
+                      متابعة التسليم الميداني للدفعة:
+                    </span>
+                    <span className="font-semibold text-[var(--brand-primary)] tabular-nums">
+                      تم تسليم {deliveryProgressSummary.deliveredCount} من{' '}
+                      {deliveryProgressSummary.totalEligibleCount} حالة ({deliveryProgressSummary.percentage}%)
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 text-[11px] text-slate-500 tabular-nums flex-wrap">
+                    <span>
+                      منصرف فعلياً:{' '}
+                      <strong className="tabular-nums font-semibold text-slate-800">
+                        {deliveryProgressSummary.deliveredAmount.toLocaleString('en-US')} ج.م
+                      </strong>
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span>
+                      موثّق بإثبات:{' '}
+                      <strong className="tabular-nums font-semibold text-[var(--brand-primary)]">
+                        {deliveryProgressSummary.documentedCount} حالة
+                      </strong>
+                    </span>
+                  </div>
+                </div>
+                <div
+                  className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden"
+                  role="progressbar"
+                  aria-valuenow={deliveryProgressSummary.percentage}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label="نسبة إنجاز التسليم الميداني للدفعة"
+                >
+                  <div
+                    className="h-full bg-[var(--brand-primary)] rounded-full transition-all duration-300"
+                    style={{ width: `${deliveryProgressSummary.percentage}%` }}
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Mobile Primary Approve Action (Positioned After Reviewing Financial Totals) */}
         {!isApproved && currentUserRole === 'admin' && (
+          <div className="sm:hidden px-3.5 pb-3 pt-2 border-t border-slate-100">
+            <button
+              type="button"
+              disabled={!approvalValidation.isValid}
+              title={!approvalValidation.isValid ? approvalValidation.errors[0] : undefined}
+              onClick={() => {
+                setGeneralApprovalNoteInput(currentAllocation.generalApprovalNote || '');
+                setShowApprovalDialog(true);
+              }}
+              className="w-full h-10 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <CheckCircle2 size={15} />
+              <span>
+                {currentAllocation.isExceptionallyUnlocked
+                  ? 'إعادة اعتماد الميزانية'
+                  : 'اعتماد الميزانية وقفل الدورة'}
+              </span>
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* 4. Standalone Filter & Action Bar Card (Consistent with Donations Ledger Pattern) */}
+      <div className="bg-white rounded-xl border border-slate-200/80 p-3 shadow-none flex flex-col lg:flex-row lg:flex-wrap items-stretch lg:items-center gap-2.5">
+        {/* Field Search Input */}
+        <div className="relative w-full lg:w-64 shrink-0">
+          <Search size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="ابحث بالاسم، الكود، أو الرقم القومي..."
+            className="w-full h-9 pl-8 pr-8 bg-white border border-slate-200/80 rounded-xl text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:border-[var(--brand-primary)] focus:ring-2 focus:ring-[var(--brand-primary)]/20 transition-colors"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+              aria-label="مسح البحث"
+            >
+              <X size={13} />
+            </button>
+          )}
+        </div>
+
+        <span
+          className="hidden lg:inline-block h-5 w-px bg-slate-200/80 mx-0.5"
+          aria-hidden="true"
+        />
+
+        {/* Priority Filter Buttons */}
+        <div className="flex flex-wrap items-center gap-1.5 text-xs flex-1">
+          {[
+            { id: 'all', label: `الكل (${regularItems.length + directDeductionItems.length})` },
+            { id: 'critical', label: 'حرجة' },
+            { id: 'high', label: 'عالية' },
+            { id: 'medium', label: 'متوسطة' },
+            { id: 'overdue', label: 'تحديث البيانات' },
+            { id: 'excluded', label: 'مستبعدة' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setSelectedPriorityFilter(tab.id)}
+              className={`h-8 px-3 rounded-xl transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
+                selectedPriorityFilter === tab.id
+                  ? 'bg-[var(--brand-tint)] text-[var(--brand-primary)] font-semibold'
+                  : 'bg-white text-slate-600 border border-slate-200/80 hover:bg-slate-50'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Manual Exception Trigger Integrated Inside Toolbar */}
+        {!isApproved && permissions.canEditAllocation && manualExceptionCandidates.length > 0 && (
           <button
             type="button"
-            onClick={() => setShowApprovalDialog(true)}
-            className="sm:hidden w-full h-10 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-xs font-semibold rounded-xl transition-colors flex items-center justify-center gap-2 cursor-pointer"
+            onClick={handleOpenExceptionModal}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 h-9 bg-white border border-slate-200/80 hover:bg-slate-50 hover:text-[var(--brand-primary)] text-slate-700 text-xs font-semibold rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
-            <CheckCircle2 size={15} />
-            <span>
-              {currentAllocation.isExceptionallyUnlocked
-                ? 'إعادة اعتماد الميزانية'
-                : 'اعتماد الميزانية وقفل الدورة'}
-            </span>
+            <Plus size={14} className="text-slate-400" />
+            <span>إضافة استثناء يدوي</span>
           </button>
         )}
       </div>
 
-      {/* 3. Disbursement Roster (Clean Focused Table / Mobile Cards) */}
-      <div className="space-y-3">
-        {/* Search & Priority Filter Toolbar */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-none">
-          <div className="relative flex-1 max-w-md">
-            <Search size={15} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="ابحث بالاسم، الكود، أو الرقم القومي..."
-              className="w-full h-9 pl-8 pr-9 bg-slate-50/60 focus:bg-white border border-slate-200/80 rounded-xl text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:border-[var(--brand-primary)] focus:ring-2 focus:ring-[var(--brand-primary)] transition-colors"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                aria-label="مسح البحث"
-              >
-                <X size={14} />
-              </button>
-            )}
+      {/* 5. Clean Data-Only Unified Pinned Disbursement Table Card */}
+      <div className="bg-white rounded-xl border border-slate-200/80 shadow-none overflow-hidden">
+        {/* Clean Table Card Header with Subtle Percentage Pill */}
+        <div className="px-4 py-3 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 min-w-0">
+            <h2 className="text-sm font-bold text-slate-900 whitespace-nowrap">
+              كشف صرف وتوزيع الدورة
+            </h2>
+            {(() => {
+              const disbursementRatioPct =
+                currentAllocation.totalBudget > 0
+                  ? Math.round((totalAllocated / currentAllocation.totalBudget) * 100)
+                  : 0;
+              const isOverCap = waterfallSummary.unallocatedBalance < 0;
+              return (
+                <span
+                  className={`inline-flex items-center px-2.5 py-1 rounded-full border text-xs font-medium whitespace-nowrap tabular-nums w-fit shrink-0 ${
+                    isOverCap
+                      ? 'bg-rose-50/80 text-rose-700 border-rose-200/70'
+                      : 'bg-slate-100/80 text-slate-700 border-slate-200/60'
+                  }`}
+                >
+                  {disbursementRatioPct}%{' '}
+                  {isOverCap ? 'يتجاوز السقف المقرر' : 'مستهلك من الميزانية المقررة'}
+                </span>
+              );
+            })()}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 text-xs">
-            <span className="text-xs font-medium text-slate-500 ml-1">تصفية:</span>
-            {[
-              { id: 'all', label: `الكل (${currentAllocation.items.length})` },
-              { id: 'critical', label: 'حرجة' },
-              { id: 'high', label: 'عالية' },
-              { id: 'medium', label: 'متوسطة' },
-              { id: 'overdue', label: 'تحديث البيانات' },
-              { id: 'excluded', label: 'مستبعدة' },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setSelectedPriorityFilter(tab.id)}
-                className={`px-3 py-1.5 rounded-xl transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
-                  selectedPriorityFilter === tab.id
-                    ? 'bg-[var(--brand-tint)] text-[var(--brand-primary)] font-semibold'
-                    : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+          {directDeductionItems.length > 0 && (
+            <span className="text-[11px] text-amber-700 font-medium tabular-nums shrink-0">
+              {directDeductionItems.length} استقطاع مباشر مثبت أعلى الكشف
+            </span>
+          )}
         </div>
 
+        {/* Inline Pending One-Time Emergency Recommendations Strip (Only shown if pending items exist) */}
+        {!isApproved && pendingOneTimeProposals.length > 0 && (
+          <div className="px-4 py-2.5 bg-amber-50/45 border-b border-amber-200/70 space-y-2">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-semibold text-amber-900">
+                توصيات طارئة معلقة بانتظار التثبيت أعلى الكشف ({pendingOneTimeProposals.length})
+              </span>
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
+              {pendingOneTimeProposals.map((proposal) => {
+                const currentAmount =
+                  proposalAmounts[proposal.caseItem.id] !== undefined
+                    ? proposalAmounts[proposal.caseItem.id]
+                    : proposal.suggestedAmount;
+                return (
+                  <div
+                    key={proposal.caseItem.id}
+                    className="px-3 py-2 bg-white border border-amber-200/80 rounded-xl flex flex-wrap items-center justify-between gap-2 text-xs"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <button
+                          type="button"
+                          onClick={() => openCaseDetails(proposal.caseItem.id, 'profile')}
+                          className="font-bold text-slate-900 hover:text-[var(--brand-primary)] hover:underline cursor-pointer"
+                        >
+                          {proposal.caseItem.fullName}
+                        </button>
+                        <span className="text-[11px] text-slate-400 tabular-nums">
+                          {proposal.caseItem.code}
+                        </span>
+                        <span className="px-1.5 py-0.5 rounded bg-amber-100/80 text-amber-800 text-[10px] font-semibold">
+                          طارئ مقطوع
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                        {proposal.justification}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <input
+                        type="number"
+                        lang="en"
+                        dir="ltr"
+                        min={50}
+                        step={50}
+                        disabled={!permissions.canEditAllocation}
+                        value={currentAmount || ''}
+                        onChange={(e) =>
+                          setProposalAmounts((prev) => ({
+                            ...prev,
+                            [proposal.caseItem.id]: Math.max(0, Number(e.target.value) || 0),
+                          }))
+                        }
+                        className="w-20 h-7 px-2 bg-slate-50/80 focus:bg-white border border-slate-200/80 focus:border-[var(--brand-primary)] rounded-lg text-xs tabular-nums font-semibold text-slate-900 text-right focus:outline-hidden"
+                      />
+                      <span className="text-[11px] text-slate-500">ج.م</span>
+                      {permissions.canEditAllocation && (
+                        <button
+                          type="button"
+                          onClick={() => handleApprovePendingProposal(proposal)}
+                          className="inline-flex items-center gap-1 px-2.5 h-7 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-[11px] font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                        >
+                          <CheckCircle2 size={12} />
+                          <span>اعتماد وتثبيت</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {/* Desktop Table View (>= 1024px) */}
-        <div className="hidden lg:block bg-white rounded-xl border border-slate-200/80 shadow-none overflow-hidden">
+        <div className="hidden lg:block">
           <div className="w-full overflow-x-auto">
             <table className="w-full min-w-[980px] text-right border-collapse text-xs">
               <thead>
                 <tr className="bg-slate-50/80 border-b border-slate-200/80 text-slate-600 font-semibold">
-                  <th className="py-3.5 px-2 text-center w-9" aria-label="توسيع التفاصيل" />
-                  <th className="py-3.5 px-2 text-center w-9">م</th>
-                  <th className="py-3.5 px-4 whitespace-nowrap">الأسرة والكود</th>
-                  <th className="py-3.5 px-3 whitespace-nowrap">الرقم القومي</th>
-                  <th className="py-3.5 px-3 whitespace-nowrap">الباحث المسؤول</th>
-                  <th className="py-3.5 px-3 whitespace-nowrap">الأولوية والتقييم</th>
-                  <th className="py-3.5 px-3 whitespace-nowrap">العجز الشهري</th>
-                  <th className="py-3.5 px-3 whitespace-nowrap">المبلغ المقرر</th>
-                  <th className="py-3.5 px-4">سبب التخصيص</th>
-                  <th className="py-3.5 px-4 text-center whitespace-nowrap">
+                  <th className="py-2.5 px-2 text-center w-9" aria-label="توسيع التفاصيل" />
+                  <th className="py-2.5 px-2 text-center w-9">م</th>
+                  <th className="py-2.5 px-3.5 whitespace-nowrap">الأسرة والكود</th>
+                  <th className="py-2.5 px-3 whitespace-nowrap">الرقم القومي</th>
+                  <th className="py-2.5 px-3 whitespace-nowrap">الباحث المسؤول</th>
+                  <th className="py-2.5 px-3 whitespace-nowrap">الأولوية والتقييم</th>
+                  <th className="py-2.5 px-3 whitespace-nowrap">العجز الشهري</th>
+                  <th className="py-2.5 px-3 whitespace-nowrap">المبلغ المقرر</th>
+                  <th className="py-2.5 px-3.5 whitespace-nowrap">سبب التخصيص</th>
+                  <th className="py-2.5 px-3.5 text-center whitespace-nowrap">
                     {isApproved ? 'حالة التسليم الميداني' : 'إجراءات'}
                   </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filteredItems.length === 0 ? (
+                {unifiedFilteredItems.length === 0 ? (
                   <tr>
                     <td colSpan={10} className="py-10 text-center text-slate-500 font-medium">
                       مفيش حالات مطابقة للبحث أو التصفية
                     </td>
                   </tr>
                 ) : (
-                  filteredItems.map((item, idx) => {
+                  unifiedFilteredItems.map((item, idx) => {
                     const c = caseMap.get(item.caseId);
+                    const isPinnedDirect = isDirectDeductionItem(item);
                     const isExcluded = item.isExcluded;
                     const priorityMeta = getPriorityMeta(item.priority);
                     const isExpanded = Boolean(expandedCaseIds[item.caseId]);
@@ -1482,20 +2170,29 @@ export function AllocationView() {
                       item.deliveryProof;
                     const isDelivered =
                       deliveredCustodyIds.includes(custodyItemId) || Boolean(proof);
+                    const regularSerial = idx - filteredPinnedItems.length + 1;
 
                     return (
                       <React.Fragment key={item.id}>
                         <tr
                           className={`transition-colors ${
-                            isExcluded
+                            isPinnedDirect
+                              ? isExpanded
+                                ? 'bg-amber-50/60'
+                                : 'bg-amber-50/40 hover:bg-amber-50/65'
+                              : isExcluded
                               ? 'bg-slate-50/70 text-slate-400'
                               : isExpanded
                               ? 'bg-slate-50/60'
                               : 'hover:bg-slate-50/70'
                           }`}
                         >
-                          {/* Expand Toggle */}
-                          <td className="py-3.5 px-2 text-center">
+                          {/* Expand Toggle (+ Pinned Right Accent Border in RTL) */}
+                          <td
+                            className={`py-2.5 px-2 text-center ${
+                              isPinnedDirect ? 'border-r-2 border-r-amber-500' : ''
+                            }`}
+                          >
                             <button
                               type="button"
                               onClick={() => toggleExpandCase(item.caseId)}
@@ -1521,13 +2218,22 @@ export function AllocationView() {
                             </button>
                           </td>
 
-                          {/* Serial */}
-                          <td className="py-3.5 px-2 text-center text-slate-400 tabular-nums">
-                            {idx + 1}
+                          {/* Serial / Pin */}
+                          <td className="py-2.5 px-2 text-center text-slate-400 tabular-nums">
+                            {isPinnedDirect ? (
+                              <span
+                                title="مثبت أعلى الكشف — استقطاع مباشر"
+                                className="inline-flex items-center justify-center"
+                              >
+                                <Pin size={13} className="text-amber-600" />
+                              </span>
+                            ) : (
+                              regularSerial
+                            )}
                           </td>
 
                           {/* Code & Full Name */}
-                          <td className="py-3.5 px-4 whitespace-nowrap">
+                          <td className="py-2.5 px-3.5 whitespace-nowrap">
                             <div className="flex items-center gap-1.5">
                               <span
                                 onClick={() => openCaseDetails(item.caseId, 'profile')}
@@ -1537,6 +2243,13 @@ export function AllocationView() {
                               >
                                 {item.caseName}
                               </span>
+                              {isPinnedDirect && (
+                                <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-100/80 text-amber-800 border border-amber-200/80 text-[10px] font-semibold whitespace-nowrap">
+                                  {item.itemNature === 'manual_exception'
+                                    ? 'استثناء يدوي'
+                                    : 'طارئ مقطوع'}
+                                </span>
+                              )}
                             </div>
                             <div className="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1.5 flex-wrap">
                               <span className="tabular-nums">{item.caseCode}</span>
@@ -1546,7 +2259,7 @@ export function AllocationView() {
                                   <span>{c.secondaryName}</span>
                                 </>
                               )}
-                              {item.isVisitOverdue && (
+                              {!isPinnedDirect && item.isVisitOverdue && (
                                 <span className={CASE_STATUS_META.needs_update.badgeClassName}>
                                   {CASE_STATUS_META.needs_update.label}
                                 </span>
@@ -1555,17 +2268,17 @@ export function AllocationView() {
                           </td>
 
                           {/* National ID */}
-                          <td className="py-3.5 px-3 whitespace-nowrap tabular-nums text-slate-700">
+                          <td className="py-2.5 px-3 whitespace-nowrap tabular-nums text-slate-700">
                             {c?.nationalId || 'مرفق بالملف'}
                           </td>
 
                           {/* Assigned Researcher */}
-                          <td className="py-3.5 px-3 whitespace-nowrap font-medium text-slate-700">
+                          <td className="py-2.5 px-3 whitespace-nowrap font-medium text-slate-700">
                             {c?.assignedResearcher || 'مش متحدد'}
                           </td>
 
                           {/* Priority & Score */}
-                          <td className="py-3.5 px-3 whitespace-nowrap">
+                          <td className="py-2.5 px-3 whitespace-nowrap">
                             <div className="flex items-center gap-1.5">
                               <span className="tabular-nums font-semibold text-slate-700">
                                 {item.score}/100
@@ -1578,7 +2291,7 @@ export function AllocationView() {
                           </td>
 
                           {/* Gap */}
-                          <td className="py-3.5 px-3 whitespace-nowrap">
+                          <td className="py-2.5 px-3 whitespace-nowrap">
                             <MoneyDisplay
                               amount={item.financialGap}
                               size="sm"
@@ -1587,7 +2300,7 @@ export function AllocationView() {
                           </td>
 
                           {/* Approved Amount */}
-                          <td className="py-3 px-3 whitespace-nowrap">
+                          <td className="py-2 px-3 whitespace-nowrap">
                             {isExcluded ? (
                               <span className="text-xs font-medium text-slate-400 inline-flex items-center gap-1.5">
                                 <MoneyDisplay amount={0} size="sm" variant="muted" />
@@ -1596,7 +2309,7 @@ export function AllocationView() {
                             ) : isApproved || !permissions.canEditAllocation ? (
                               <div className="flex items-center gap-1.5">
                                 <MoneyDisplay amount={item.approvedAmount} size="md" variant="neutral" />
-                                {item.isManuallyAdjusted && (
+                                {!isPinnedDirect && item.isManuallyAdjusted && (
                                   <span className="text-[11px] text-slate-500 font-medium">
                                     · معدّل
                                   </span>
@@ -1609,7 +2322,7 @@ export function AllocationView() {
                                     type="number"
                                     lang="en"
                                     dir="ltr"
-                                    min={0}
+                                    min={isPinnedDirect ? 50 : 0}
                                     step={50}
                                     value={item.approvedAmount === 0 ? '' : item.approvedAmount}
                                     placeholder="0"
@@ -1620,12 +2333,12 @@ export function AllocationView() {
                                         isManuallyAdjusted: true,
                                       });
                                     }}
-                                    className="w-24 px-2.5 py-1.5 bg-slate-50/80 hover:bg-white focus:bg-white border border-slate-200/80 focus:border-[var(--brand-primary)] rounded-lg text-xs tabular-nums font-semibold text-slate-900 text-right focus:outline-hidden focus:ring-2 focus:ring-[var(--brand-primary)] transition-colors"
+                                    className="w-24 px-2.5 py-1 bg-white/90 hover:bg-white focus:bg-white border border-slate-200/80 focus:border-[var(--brand-primary)] rounded-lg text-xs tabular-nums font-semibold text-slate-900 text-right focus:outline-hidden focus:ring-2 focus:ring-[var(--brand-primary)] transition-colors"
                                     title="اكتب المبلغ المقرر صرفه ليُحفظ تلقائياً"
                                   />
                                   <span className="mr-1.5 text-[11px] font-medium text-slate-500">ج.م</span>
                                 </div>
-                                {item.isManuallyAdjusted && (
+                                {!isPinnedDirect && item.isManuallyAdjusted && (
                                   <span
                                     className="text-[11px] text-slate-500 font-medium shrink-0"
                                     title="تم تعديل المبلغ يدوياً"
@@ -1637,40 +2350,49 @@ export function AllocationView() {
                             )}
                           </td>
 
-                          {/* Reasoning */}
-                          <td className="py-3.5 px-4 text-slate-600 text-[11px] leading-relaxed max-w-[280px]">
-                            {isExcluded ? (
-                              <span className="text-slate-500 font-medium">
-                                سبب الاستبعاد: {item.exclusionReason}
-                              </span>
-                            ) : (
-                              item.reasoning
-                            )}
+                          {/* Concise Single-Line Reasoning + Interactive Tooltip */}
+                          <td className="py-2.5 px-3.5 whitespace-nowrap">
+                            <AllocationReasonCell item={item} />
                           </td>
 
                           {/* Actions / Field Delivery Status */}
-                          <td className="py-3.5 px-4 text-center whitespace-nowrap">
+                          <td className="py-2.5 px-3.5 text-center whitespace-nowrap">
                             {!isApproved && permissions.canEditAllocation ? (
-                              <div className="flex items-center justify-center gap-1.5">
-                                {!isExcluded ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => setExcludingItemId(item.id)}
-                                    className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50/70 rounded-lg transition-colors cursor-pointer"
-                                    title="استبعاد مؤقت من الدفعة"
-                                  >
-                                    <Ban size={15} />
-                                  </button>
-                                ) : (
-                                  <button
-                                    type="button"
-                                    onClick={() => toggleExcludeItem(currentPeriod, item.id, false)}
-                                    className="px-2.5 py-1 text-[11px] font-semibold text-slate-700 bg-white border border-slate-200/80 hover:border-[var(--brand-tint-border)] hover:text-[var(--brand-primary)] rounded-lg cursor-pointer transition-colors"
-                                  >
-                                    إلغاء الاستبعاد
-                                  </button>
-                                )}
-                              </div>
+                              isPinnedDirect ? (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    removeDirectDeductionItem(currentPeriod, item.id);
+                                    toast.info('تمت إزالة البند من الاستقطاعات المباشرة وإعادة التوزيع');
+                                  }}
+                                  className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50/70 rounded-lg transition-colors cursor-pointer"
+                                  title="حذف الاستقطاع المباشر وإعادة التوزيع"
+                                  aria-label={`حذف ${item.caseName}`}
+                                >
+                                  <Trash2 size={15} />
+                                </button>
+                              ) : (
+                                <div className="flex items-center justify-center gap-1.5">
+                                  {!isExcluded ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => setExcludingItemId(item.id)}
+                                      className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50/70 rounded-lg transition-colors cursor-pointer"
+                                      title="استبعاد مؤقت من الدفعة"
+                                    >
+                                      <Ban size={15} />
+                                    </button>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => toggleExcludeItem(currentPeriod, item.id, false)}
+                                      className="px-2.5 py-1 text-[11px] font-semibold text-slate-700 bg-white border border-slate-200/80 hover:border-[var(--brand-tint-border)] hover:text-[var(--brand-primary)] rounded-lg cursor-pointer transition-colors"
+                                    >
+                                      إلغاء الاستبعاد
+                                    </button>
+                                  )}
+                                </div>
+                              )
                             ) : isExcluded || item.approvedAmount <= 0 ? (
                               <span className="inline-flex items-center justify-center gap-1 text-[11px] text-slate-400 font-medium">
                                 <span>مستبعد من الصرف</span>
@@ -1759,14 +2481,15 @@ export function AllocationView() {
         </div>
 
         {/* Mobile & Tablet Card View (< 1024px) */}
-        <div className="lg:hidden space-y-3">
-          {filteredItems.length === 0 ? (
-            <div className="p-8 text-center bg-white rounded-xl border border-slate-200/80 text-slate-500 font-medium text-xs">
+        <div className="lg:hidden divide-y divide-slate-100">
+          {unifiedFilteredItems.length === 0 ? (
+            <div className="p-8 text-center text-slate-500 font-medium text-xs">
               مفيش حالات مطابقة للبحث أو التصفية
             </div>
           ) : (
-            filteredItems.map((item) => {
+            unifiedFilteredItems.map((item) => {
               const c = caseMap.get(item.caseId);
+              const isPinnedDirect = isDirectDeductionItem(item);
               const isExcluded = item.isExcluded;
               const priorityMeta = getPriorityMeta(item.priority);
               const isExpanded = Boolean(expandedCaseIds[item.caseId]);
@@ -1790,19 +2513,31 @@ export function AllocationView() {
               return (
                 <div
                   key={item.id}
-                  className={`bg-white border border-slate-200/80 rounded-xl p-4 shadow-none space-y-3 transition-colors ${
-                    isExcluded ? 'bg-slate-50/70 opacity-80' : ''
+                  className={`p-3.5 space-y-3 transition-colors ${
+                    isPinnedDirect
+                      ? 'bg-amber-50/40 border-r-2 border-r-amber-500'
+                      : isExcluded
+                      ? 'bg-slate-50/70 opacity-80'
+                      : 'bg-white'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <div className="flex items-center gap-1.5 flex-wrap">
+                        {isPinnedDirect && (
+                          <Pin size={12} className="text-amber-600 shrink-0" aria-hidden="true" />
+                        )}
                         <span
                           onClick={() => openCaseDetails(item.caseId, 'profile')}
                           className="font-semibold text-sm text-slate-900 cursor-pointer hover:text-[var(--brand-primary)] hover:underline"
                         >
                           {item.caseName}
                         </span>
+                        {isPinnedDirect && (
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-100/80 text-amber-800 border border-amber-200/80 text-[10px] font-semibold">
+                            {item.itemNature === 'manual_exception' ? 'استثناء يدوي' : 'طارئ مقطوع'}
+                          </span>
+                        )}
                         {isApproved && !isExcluded && item.approvedAmount > 0 && (
                           proof ? (
                             <button
@@ -1842,12 +2577,12 @@ export function AllocationView() {
                             </span>
                           )
                         )}
-                        {item.isVisitOverdue && (
+                        {!isPinnedDirect && item.isVisitOverdue && (
                           <span className={CASE_STATUS_META.needs_update.badgeClassName}>
                             {CASE_STATUS_META.needs_update.label}
                           </span>
                         )}
-                        {item.isManuallyAdjusted && (
+                        {!isPinnedDirect && item.isManuallyAdjusted && (
                           <span className="text-slate-500 text-[11px] font-medium">
                             · معدّل يدوياً
                           </span>
@@ -1874,7 +2609,7 @@ export function AllocationView() {
                   </div>
 
                   <div className="grid grid-cols-2 gap-2.5">
-                    <div className="p-2.5 bg-slate-50/80 rounded-xl border border-slate-200/70">
+                    <div className="p-2.5 bg-white/80 rounded-xl border border-slate-200/70">
                       <span className="text-[11px] text-slate-500 block font-medium">
                         العجز الشهري
                       </span>
@@ -1887,7 +2622,7 @@ export function AllocationView() {
                       </div>
                     </div>
 
-                    <div className="p-2.5 bg-slate-50/80 rounded-xl border border-slate-200/70">
+                    <div className="p-2.5 bg-white/80 rounded-xl border border-slate-200/70">
                       <span className="text-[11px] text-slate-500 block font-medium">
                         المبلغ المقرر
                       </span>
@@ -1904,7 +2639,7 @@ export function AllocationView() {
                               type="number"
                               lang="en"
                               dir="ltr"
-                              min={0}
+                              min={isPinnedDirect ? 50 : 0}
                               step={50}
                               value={item.approvedAmount === 0 ? '' : item.approvedAmount}
                               placeholder="0"
@@ -1927,14 +2662,16 @@ export function AllocationView() {
                     </div>
                   </div>
 
-                  <div className="text-[11px] text-slate-600 bg-slate-50/70 p-2.5 rounded-xl border border-slate-100 leading-relaxed">
-                    {isExcluded ? (
-                      <span className="text-slate-500 font-medium">
-                        سبب الاستبعاد: {item.exclusionReason}
-                      </span>
-                    ) : (
-                      item.reasoning
-                    )}
+                  <div className="text-[11px] text-slate-600 bg-white/75 px-3 py-2 rounded-xl border border-slate-200/60 leading-relaxed">
+                    {(() => {
+                      const reasonMeta = getConciseAllocationReason(item);
+                      return (
+                        <span className={reasonMeta.toneClass}>
+                          <strong className="font-semibold">{reasonMeta.summary}:</strong>{' '}
+                          {reasonMeta.detail}
+                        </span>
+                      );
+                    })()}
                   </div>
 
                   {/* Mobile Expandable Toggle: 2x2 Decision Grid */}
@@ -1985,7 +2722,19 @@ export function AllocationView() {
 
                   {!isApproved && permissions.canEditAllocation && (
                     <div className="flex items-center justify-end gap-2 pt-1.5 border-t border-slate-100">
-                      {!isExcluded ? (
+                      {isPinnedDirect ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            removeDirectDeductionItem(currentPeriod, item.id);
+                            toast.info('تمت إزالة البند من الاستقطاعات المباشرة وإعادة التوزيع');
+                          }}
+                          className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-rose-600 bg-white hover:bg-rose-50/70 text-xs font-semibold rounded-xl transition-colors cursor-pointer border border-rose-200/80"
+                        >
+                          <Trash2 size={13} />
+                          <span>حذف من الاستقطاعات المباشرة</span>
+                        </button>
+                      ) : !isExcluded ? (
                         <button
                           type="button"
                           onClick={() => setExcludingItemId(item.id)}
@@ -2094,34 +2843,54 @@ export function AllocationView() {
                 </strong>{' '}
                 بإجمالي{' '}
                 <strong className="tabular-nums text-slate-900">
-                  {currentAllocation.summary.totalAllocated.toLocaleString('en-US')} ج.م
+                  {waterfallSummary.totalAllocated.toLocaleString('en-US')} ج.م
                 </strong>{' '}
-                لـ <strong className="text-slate-900">{currentAllocation.summary.fundedCasesCount} أسرة</strong>.
+                لـ <strong className="text-slate-900">{waterfallSummary.fundedCasesCount} أسرة</strong>.
               </p>
 
-              {/* Card 1: Disbursement & Balance Summary Grid */}
+              {/* Card 1: Waterfall Disbursement & Balance Summary Grid */}
               <div className="p-3.5 bg-slate-50/80 rounded-xl border border-slate-200/80 text-xs space-y-3">
                 <span className="font-semibold text-slate-700 flex items-center gap-1.5 pb-2 border-b border-slate-200/80">
                   <ShieldCheck size={15} className="text-slate-400 shrink-0" />
-                  <span>ملخص الصرف والرصيد:</span>
+                  <span>ملخص تسلسل الخصم والرصيد:</span>
                 </span>
                 <div className="grid grid-cols-2 gap-2.5 text-[11px]">
                   <div className="p-3 bg-white rounded-xl border border-slate-200/80 min-w-0">
-                    <span className="text-slate-500 font-medium block mb-1.5 leading-snug">
-                      يُخصم من الخزينة الموحدة:
+                    <span className="text-slate-500 font-medium block mb-1 leading-snug">
+                      الاستقطاعات المباشرة:
                     </span>
                     <MoneyDisplay
-                      amount={currentAllocation.summary.totalAllocated}
-                      size="md"
+                      amount={waterfallSummary.directDeductionsTotal ?? 0}
+                      size="sm"
                       variant="neutral"
                     />
                   </div>
                   <div className="p-3 bg-white rounded-xl border border-slate-200/80 min-w-0">
-                    <span className="text-slate-500 font-medium block mb-1.5 leading-snug">
-                      {isExceptionalCycle ? 'المتبقي بالخزينة الموحدة:' : 'المتبقي للدورة الجاية:'}
+                    <span className="text-slate-500 font-medium block mb-1 leading-snug">
+                      التوزيع الدوري المنتظم:
                     </span>
                     <MoneyDisplay
-                      amount={currentAllocation.summary.unallocatedBalance}
+                      amount={waterfallSummary.regularAllocatedTotal ?? 0}
+                      size="sm"
+                      variant="neutral"
+                    />
+                  </div>
+                  <div className="p-3 bg-white rounded-xl border border-slate-200/80 min-w-0">
+                    <span className="text-slate-500 font-medium block mb-1 leading-snug">
+                      إجمالي الخصم من الخزينة:
+                    </span>
+                    <MoneyDisplay
+                      amount={waterfallSummary.totalAllocated}
+                      size="md"
+                      variant="teal"
+                    />
+                  </div>
+                  <div className="p-3 bg-white rounded-xl border border-slate-200/80 min-w-0">
+                    <span className="text-slate-500 font-medium block mb-1 leading-snug">
+                      {isExceptionalCycle ? 'المتبقي بالخزينة الموحدة:' : 'المتبقي للدورة القادمة:'}
+                    </span>
+                    <MoneyDisplay
+                      amount={waterfallSummary.unallocatedBalance}
                       size="md"
                       variant="neutral"
                     />
@@ -2129,7 +2898,26 @@ export function AllocationView() {
                 </div>
               </div>
 
-              {/* Card 2: Dedicated Independent Approver Card */}
+              {/* Card 2: General Approval Note for Cycle & Custody Reports */}
+              <div className="space-y-1.5 text-xs">
+                <label
+                  htmlFor="general-approval-note-input"
+                  className="text-slate-700 font-semibold flex items-center gap-1.5"
+                >
+                  <MessageSquareText size={14} className="text-slate-400" />
+                  <span>الملاحظة العامة للدورة (اختياري — تظهر بكشوف الصرف والتقارير)</span>
+                </label>
+                <textarea
+                  id="general-approval-note-input"
+                  rows={2}
+                  value={generalApprovalNoteInput}
+                  onChange={(e) => setGeneralApprovalNoteInput(e.target.value)}
+                  placeholder="أضف ملاحظة عامة للدورة (اختياري)..."
+                  className="w-full p-2.5 text-xs bg-slate-50/70 focus:bg-white border border-slate-200/80 rounded-xl focus:outline-hidden focus:border-[var(--brand-primary)] resize-none"
+                />
+              </div>
+
+              {/* Card 3: Dedicated Independent Approver Card */}
               <div className="bg-slate-50/80 border border-slate-200/80 rounded-xl p-3 flex items-center justify-between gap-3 text-xs">
                 <label
                   htmlFor="approver-name-input"
@@ -2146,12 +2934,19 @@ export function AllocationView() {
                 />
               </div>
 
+              {!approvalValidation.isValid && approvalValidation.errors.length > 0 && (
+                <div className="p-2.5 bg-rose-50/80 border border-rose-200 rounded-xl text-[11px] text-rose-700 font-medium">
+                  {approvalValidation.errors[0]}
+                </div>
+              )}
+
               {/* Full-Width Vertical Decision Action Stack */}
               <div className="flex flex-col gap-2 text-xs pt-2 border-t border-slate-100">
                 <button
                   type="button"
+                  disabled={!approvalValidation.isValid}
                   onClick={handleConfirmApproval}
-                  className="w-full h-11 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white font-medium rounded-xl transition-colors cursor-pointer flex items-center justify-center"
+                  className="w-full h-11 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium rounded-xl transition-colors cursor-pointer flex items-center justify-center"
                 >
                   تأكيد الاعتماد وقفل الدورة
                 </button>
@@ -2167,6 +2962,98 @@ export function AllocationView() {
           </div>
         </div>
       )}
+
+      {/* Cycle Approval Success Modal (Hybrid Post-Approval Workflow) */}
+      <AnimatePresence>
+        {approvedSuccessInfo && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cycle-approved-success-title"
+            className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs"
+            onClick={() => setApprovedSuccessInfo(null)}
+          >
+            <motion.div
+              initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.97 }}
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0 }
+                  : { duration: 0.18, ease: [0.16, 1, 0.3, 1] }
+              }
+              onClick={(e) => e.stopPropagation()}
+              className="relative bg-white rounded-2xl max-w-lg w-full border border-slate-200/80 shadow-xl overflow-hidden"
+            >
+              <div className="relative px-6 pt-8 pb-6 text-center bg-[radial-gradient(ellipse_at_top,rgba(0,87,86,0.10),transparent_68%)]">
+                <button
+                  type="button"
+                  onClick={() => setApprovedSuccessInfo(null)}
+                  className="absolute top-3.5 left-3.5 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100/80 transition-colors cursor-pointer"
+                  aria-label="إغلاق"
+                >
+                  <X size={16} />
+                </button>
+
+                {/* Centered Elevated Teal Icon Badge */}
+                <div className="mx-auto w-14 h-14 rounded-full bg-white border border-slate-100 shadow-md shadow-slate-900/[0.06] flex items-center justify-center mb-4">
+                  <CheckCircle2 size={26} className="text-[#005756]" strokeWidth={2.1} />
+                </div>
+
+                <h3
+                  id="cycle-approved-success-title"
+                  className="text-base sm:text-lg font-bold text-slate-900 tracking-tight"
+                >
+                  تم اعتماد الدورة وقفلها بنجاح
+                </h3>
+                <p className="text-xs text-slate-500 mt-1.5 leading-relaxed max-w-md mx-auto tabular-nums">
+                  تم اعتماد كشف «{approvedSuccessInfo.title}» وخصم{' '}
+                  <span className="font-semibold text-slate-700">
+                    {approvedSuccessInfo.totalAllocated.toLocaleString('en-US')} ج.م
+                  </span>{' '}
+                  لـ {approvedSuccessInfo.fundedCount} أسرة من الخزينة. تقدر دلوقتي تنزّل كشف التسليم أو تراجعه من التقارير.
+                </p>
+
+                {/* Hybrid Action Buttons */}
+                <div className="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={handleDownloadPostApprovalQuickExcel}
+                    className="h-10 px-5 bg-[#121E22] hover:bg-[#1a2b31] text-white text-xs font-semibold rounded-full transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
+                  >
+                    <FileSpreadsheet size={14} className="shrink-0" />
+                    <span>تحميل كشف الصرف الميداني (Excel)</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReportsTargetPeriod(approvedSuccessInfo.period);
+                      setApprovedSuccessInfo(null);
+                      setActiveSection('reports');
+                    }}
+                    className="h-10 px-5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 text-xs font-semibold rounded-full transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
+                  >
+                    <FileText size={14} className="text-slate-400 shrink-0" />
+                    <span>فتح في التقارير والكشوف</span>
+                  </button>
+                </div>
+
+                {/* Quiet Dismiss Action */}
+                <div className="mt-3.5">
+                  <button
+                    type="button"
+                    onClick={() => setApprovedSuccessInfo(null)}
+                    className="text-xs font-medium text-slate-400 hover:text-slate-700 transition-colors cursor-pointer py-1 px-2"
+                  >
+                    البقاء هنا
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Exceptional Unlock Confirmation Modal */}
       {showUnlockDialog && (
@@ -2270,6 +3157,108 @@ export function AllocationView() {
         target={previewProofTarget}
         onClose={() => setPreviewProofTarget(null)}
       />
+
+      {/* Manual Exception Modal (Pins direct deduction row at top of unified table) */}
+      {isExceptionModalOpen && !isApproved && permissions.canEditAllocation && (
+        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200/80 shadow-xl overflow-hidden">
+            <div className="px-5 py-4 bg-slate-50 border-b border-slate-200/80 flex items-center justify-between gap-3">
+              <div>
+                <h3 className="font-bold text-base text-slate-900">
+                  إضافة استثناء يدوي مباشر
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  يُخصم فوراً من السقف المقرر ويُثبت أعلى كشف الصرف
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsExceptionModalOpen(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors cursor-pointer"
+                aria-label="إغلاق"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmitManualException} className="p-5 space-y-4">
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700 block">
+                  الحالة المستهدفة
+                </label>
+                <CustomSelect
+                  size="sm"
+                  value={effectiveCandidateId}
+                  onChange={handleCandidateSelect}
+                  options={manualExceptionCandidates.map((cand) => ({
+                    value: cand.caseItem.id,
+                    label: `${cand.caseItem.code} · ${cand.caseItem.fullName} (${cand.statusLabel})`,
+                  }))}
+                  ariaLabel="اختيار حالة الاستثناء اليدوي"
+                  triggerClassName="bg-white border-slate-200/80 text-xs font-medium"
+                  menuMinWidth={320}
+                />
+                {selectedExceptionCandidate && (
+                  <p className="text-[11px] text-slate-500 leading-relaxed">
+                    وضع الملف:{' '}
+                    <strong className="text-slate-700">
+                      {selectedExceptionCandidate.statusLabel}
+                    </strong>{' '}
+                    — {selectedExceptionCandidate.reasonSummary}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700 block">
+                  مبلغ الاستثناء (ج.م)
+                </label>
+                <input
+                  type="number"
+                  lang="en"
+                  dir="ltr"
+                  min={50}
+                  step={50}
+                  required
+                  value={exceptionAmount || ''}
+                  onChange={(e) => setExceptionAmount(Math.max(0, Number(e.target.value) || 0))}
+                  className="w-full h-9 px-3 bg-white border border-slate-200/80 focus:border-[var(--brand-primary)] rounded-xl text-xs tabular-nums font-semibold text-slate-900 text-right focus:outline-hidden focus:ring-2 focus:ring-[var(--brand-primary)]/20"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-slate-700 block">
+                  مبرر الاستثناء المعتمد <span className="text-rose-600">*</span>
+                </label>
+                <textarea
+                  rows={2}
+                  required
+                  value={exceptionReason}
+                  onChange={(e) => setExceptionReason(e.target.value)}
+                  placeholder="مثال: اعتماد استثنائي لحين استخراج شهادة الميلاد المفقودة..."
+                  className="w-full p-2.5 text-xs bg-white border border-slate-200/80 focus:border-[var(--brand-primary)] rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-[var(--brand-primary)]/20 resize-none"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 text-xs pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setIsExceptionModalOpen(false)}
+                  className="px-4 h-9 border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-xl font-semibold transition-colors cursor-pointer"
+                >
+                  إلغاء
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 h-9 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white font-semibold rounded-xl transition-colors cursor-pointer"
+                >
+                  تثبيت أعلى الكشف وخصم المبلغ
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </>
   );
 }

@@ -1,0 +1,273 @@
+'use client';
+
+import React, { useMemo, useState } from 'react';
+import {
+  CheckCircle2,
+  ChevronLeft,
+  Plus,
+} from 'lucide-react';
+import { getCaseStatusMeta } from '@/lib/case-status';
+import {
+  FollowUpFilter,
+  getFollowUpUrgencyWeight,
+  getResponsibilityInsight,
+  isAdminActionCase,
+  isAdminAssignedDraft,
+  isCriticalPriority,
+  isUnreadAdminAlert,
+} from '@/lib/researcher/assignment';
+import { Case, CaseStatus } from '@/types/field-case';
+import { CaseCard } from './case-card';
+import { HomeUtilityHeader } from './home-utility-header';
+
+export interface HomeViewProps {
+  cases: Case[];
+  researcherName?: string;
+  onNewCase: () => void;
+  onOpenCases: () => void;
+  onSelectCase: (id: string) => void;
+  onMarkAlertsRead?: () => void;
+}
+
+export function HomeView({
+  cases,
+  researcherName = 'أحمد',
+  onNewCase,
+  onOpenCases,
+  onSelectCase,
+  onMarkAlertsRead,
+}: HomeViewProps) {
+  const [activeFilter, setActiveFilter] = useState<FollowUpFilter>(null);
+
+  const {
+    adminAssignedCount,
+    needsActionCount,
+    criticalCount,
+    activeCount,
+    alertCases,
+    unreadAlertsCount,
+    displayedCases,
+  } = useMemo(() => {
+    const active = cases.filter((c) => c.status !== CaseStatus.Deleted);
+    const adminAssignedList = active.filter((c) => isAdminAssignedDraft(c));
+    const needsActionList = active.filter((c) => isAdminActionCase(c));
+    const criticalList = active.filter((c) => isCriticalPriority(c.form.assessment.priority));
+    const urgent = active
+      .filter((c) => isAdminActionCase(c) || isCriticalPriority(c.form.assessment.priority))
+      .sort((a, b) => getFollowUpUrgencyWeight(b) - getFollowUpUrgencyWeight(a));
+
+    const alerts = active
+      .filter((c) => isAdminActionCase(c))
+      .sort((a, b) => getFollowUpUrgencyWeight(b) - getFollowUpUrgencyWeight(a));
+
+    const unreadCount = alerts.filter((c) => isUnreadAdminAlert(c)).length;
+
+    const filtered =
+      activeFilter === 'needs_action'
+        ? needsActionList.sort((a, b) => getFollowUpUrgencyWeight(b) - getFollowUpUrgencyWeight(a))
+        : activeFilter === 'critical'
+          ? criticalList
+          : activeFilter === 'all'
+            ? active
+            : urgent;
+
+    return {
+      adminAssignedCount: adminAssignedList.length,
+      needsActionCount: needsActionList.length,
+      criticalCount: criticalList.length,
+      activeCount: active.length,
+      alertCases: alerts,
+      unreadAlertsCount: unreadCount,
+      displayedCases: activeFilter === 'all' ? filtered : filtered.slice(0, 3),
+    };
+  }, [activeFilter, cases]);
+
+  const needsCompletionMeta = getCaseStatusMeta(CaseStatus.NeedsCompletion);
+  const needsCompletionTextClass =
+    needsCompletionMeta.colorClassName
+      .split(' ')
+      .find((cls) => cls.startsWith('text-')) ?? 'text-amber-700';
+
+  const toggleFilter = (next: Exclude<FollowUpFilter, null>) => {
+    setActiveFilter((prev) => (prev === next ? null : next));
+  };
+
+  const responsibilityInsight = getResponsibilityInsight(
+    activeFilter,
+    adminAssignedCount,
+    needsActionCount,
+    activeCount
+  );
+
+  return (
+    <main dir="rtl" className="flex-1 bg-[#F8FAFC] px-4 pt-4 pb-4 space-y-6">
+      {/* Cohesive Launch Zone: Greeting + Action Hero */}
+      <div className="space-y-4">
+        <HomeUtilityHeader
+          researcherName={researcherName}
+          alertCases={alertCases}
+          unreadCount={unreadAlertsCount}
+          onSelectCase={onSelectCase}
+          onMarkAlertsRead={onMarkAlertsRead}
+        />
+
+        {/* Centered Action Hero Card (Login Identity Canvas) */}
+        <button
+          type="button"
+          onClick={onNewCase}
+          aria-label="بدء حالة جديدة — اضغط هنا وأجب على الأسئلة خطوة بخطوة"
+          className="group relative block w-full overflow-hidden rounded-3xl bg-[#121E22] text-white p-7 text-center shadow-xl border border-white/10 cursor-pointer active:scale-[0.99] transition-transform duration-150 ease-out select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/40"
+        >
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff0a_1px,transparent_1px),linear-gradient(to_bottom,#ffffff0a_1px,transparent_1px)] bg-[size:20px_20px] pointer-events-none"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-36 h-36 bg-[#005756]/35 rounded-full blur-2xl pointer-events-none"
+          />
+
+          <div className="relative z-10">
+            <span
+              aria-hidden="true"
+              className="w-14 h-14 mx-auto rounded-full bg-white/10 group-hover:bg-white/15 backdrop-blur-md border border-white/20 flex items-center justify-center text-white shadow-[0_4px_20px_rgba(0,0,0,0.25)] transition-all duration-200 group-active:scale-95"
+            >
+              <Plus
+                className="w-7 h-7 stroke-[2.2] group-hover:rotate-90 transition-transform duration-300"
+                aria-hidden="true"
+              />
+            </span>
+
+            <h2 className="text-xl font-bold text-white tracking-tight mt-3.5">
+              بدء حالة جديدة
+            </h2>
+            <p className="text-xs text-slate-300/80 mt-1.5 leading-relaxed font-normal">
+              اضغط هنا وأجب على الأسئلة خطوة بخطوة
+            </p>
+          </div>
+        </button>
+      </div>
+
+      {/* Contextual Follow-Up Section: Header + Integrated Telemetry Filter Bar + Cards */}
+      <section aria-label="حالات تحتاج متابعة" className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-sm font-bold text-slate-900 tracking-tight">
+            حالات تحتاج متابعة
+          </h2>
+          <button
+            type="button"
+            onClick={onOpenCases}
+            className="text-xs font-semibold text-[#005756] hover:underline inline-flex items-center gap-1 cursor-pointer shrink-0"
+          >
+            <span>عرض الكل</span>
+            <ChevronLeft size={14} aria-hidden="true" />
+          </button>
+        </div>
+
+        {/* Pure Typography Unified Telemetry & Quick-Filter Bar (No Sticky Hover) */}
+        <div
+          role="group"
+          aria-label="تصفية ومؤشرات الحالات"
+          className="rounded-2xl bg-white border border-slate-200/80 shadow-xs p-1.5 flex items-stretch"
+        >
+          <button
+            type="button"
+            aria-pressed={activeFilter === 'needs_action'}
+            onClick={() => toggleFilter('needs_action')}
+            className={`flex-1 min-w-0 rounded-xl py-2.5 px-2 flex flex-col items-center justify-center text-center active:bg-slate-100/60 active:scale-[0.98] transition-all duration-150 ease-out cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/25 ${
+              activeFilter === 'needs_action'
+                ? 'bg-slate-100/80 ring-1 ring-slate-200/70'
+                : 'bg-transparent'
+            }`}
+          >
+            <span
+              className={`tabular-nums text-2xl font-bold tracking-tight leading-none ${
+                needsActionCount > 0 ? needsCompletionTextClass : 'text-slate-800'
+              }`}
+            >
+              {needsActionCount}
+            </span>
+            <span className="mt-1.5 text-slate-500 text-xs font-medium whitespace-nowrap">
+              تحتاج استكمال
+            </span>
+          </button>
+
+          <span aria-hidden="true" className="w-px my-2.5 bg-slate-200/70 shrink-0" />
+
+          <button
+            type="button"
+            aria-pressed={activeFilter === 'critical'}
+            onClick={() => toggleFilter('critical')}
+            className={`flex-1 min-w-0 rounded-xl py-2.5 px-2 flex flex-col items-center justify-center text-center active:bg-slate-100/60 active:scale-[0.98] transition-all duration-150 ease-out cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/25 ${
+              activeFilter === 'critical'
+                ? 'bg-slate-100/80 ring-1 ring-slate-200/70'
+                : 'bg-transparent'
+            }`}
+          >
+            <span
+              className={`tabular-nums text-2xl font-bold tracking-tight leading-none ${
+                criticalCount > 0 ? 'text-rose-600' : 'text-slate-800'
+              }`}
+            >
+              {criticalCount}
+            </span>
+            <span className="mt-1.5 text-slate-500 text-xs font-medium whitespace-nowrap">
+              حالات حرجة
+            </span>
+          </button>
+
+          <span aria-hidden="true" className="w-px my-2.5 bg-slate-200/70 shrink-0" />
+
+          <button
+            type="button"
+            aria-pressed={activeFilter === 'all'}
+            onClick={() => toggleFilter('all')}
+            className={`flex-1 min-w-0 rounded-xl py-2.5 px-2 flex flex-col items-center justify-center text-center active:bg-slate-100/60 active:scale-[0.98] transition-all duration-150 ease-out cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/25 ${
+              activeFilter === 'all'
+                ? 'bg-slate-100/80 ring-1 ring-slate-200/70'
+                : 'bg-transparent'
+            }`}
+          >
+            <span className="tabular-nums text-2xl font-bold tracking-tight text-slate-800 leading-none">
+              {activeCount}
+            </span>
+            <span className="mt-1.5 text-slate-500 text-xs font-medium whitespace-nowrap">
+              إجمالي الحالات
+            </span>
+          </button>
+        </div>
+
+        {/* Dynamic Contextual Responsibility Insight */}
+        <p aria-live="polite" className="px-1 text-xs text-slate-500 leading-relaxed">
+          {responsibilityInsight}
+        </p>
+
+        {displayedCases.length > 0 ? (
+          <div className="space-y-2.5">
+            {displayedCases.map((item) => (
+              <CaseCard
+                key={item.id}
+                id={item.id}
+                caseNo={item.caseNo}
+                familyName={item.form.head.fullName}
+                area={item.area}
+                totalMembers={item.totalMembers}
+                priority={item.form.assessment.priority}
+                completionScore={item.completionScore}
+                lastVisit={item.lastUpdatedAt}
+                status={item.status}
+                returnNote={item.returnNote}
+                onClick={() => onSelectCase(item.id)}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-xl bg-white border border-slate-200/80 shadow-none p-5 text-center flex flex-col items-center gap-2 text-xs text-slate-500">
+            <CheckCircle2 size={20} className="text-[#005756]" aria-hidden="true" />
+            <span>لا توجد حالات مطابقة حالياً</span>
+          </div>
+        )}
+      </section>
+    </main>
+  );
+}

@@ -110,22 +110,28 @@ export function normalizeCaseStatus(
     case 'draft':
     case 'pending_field_research':
     case 'under_review':
+    case 'مسودة':
       return 'draft';
     case 'pending_review':
     case 'pending_exception':
+    case 'قيد المراجعة':
       return 'pending_review';
     case 'needs_revision':
+    case 'استكمال البيانات':
       return 'needs_revision';
     case 'needs_update':
+    case 'تحديث البيانات':
       return 'needs_update';
     case 'approved':
     case 'active_eligible':
     case 'active':
+    case 'معتمدة':
       return isVisitOverdue ? 'needs_update' : 'approved';
     case 'deleted':
     case 'closed':
     case 'temporarily_suspended':
     case 'excluded_current_month':
+    case 'محذوفة':
       return 'deleted';
     default:
       return 'draft';

@@ -102,6 +102,7 @@ export interface BeneficiaryCase {
   address: string;
   assignedResearcher: string;
   researcherId?: string;
+  createdBy?: 'admin' | 'researcher';
   registrationDate: string;
   status: CaseStatus;
   priority: PriorityLevel;
@@ -123,6 +124,9 @@ export interface BeneficiaryCase {
   recommendedAssistanceType?: string;
   recommendedMonthlyAmount?: number;
   researcherJustification?: string;
+  oneTimeAidFulfilledCycleId?: string;
+  oneTimeAidFulfilledDate?: string;
+  oneTimeAidFulfilledAmount?: number;
   adminRevisionNote?: string;
   gpsLocation?: {
     latitude: number;

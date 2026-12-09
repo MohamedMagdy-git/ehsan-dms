@@ -13,7 +13,17 @@ import {
   calculateAllocationSummary,
   reconcileDraftAllocationWithCases,
   formatPeriodLabelFromDate,
+  getCaseMonthlyNeedBaseline,
 } from '@/services/allocation-engine';
+import {
+  calculateCaseAssessment,
+  derivePriorityLevel,
+} from '@/services/scoring-engine';
+import {
+  calculateWaterfallSummary,
+  isDirectDeductionItem,
+  validateAllocationBeforeApproval,
+} from '@/lib/allocation-waterfall';
 
 export interface UseAllocationActionsParams {
   cases: BeneficiaryCase[];
@@ -39,6 +49,101 @@ export function useAllocationActions({
   const formatPeriodLabel = (p: string) => {
     return formatPeriodLabelFromDate(p, p);
   };
+
+  const computeLiveAvailableTreasury = useCallback(
+    (excludePeriod?: string) => {
+      const receivedDonationsSum = donations
+        .filter((d) => d.status === 'received')
+        .reduce((s, d) => s + d.amount, 0);
+      const alreadyApprovedTotal = Object.entries(allocations)
+        .filter(
+          ([k, a]) =>
+            k !== excludePeriod && (a.status === 'approved' || a.status === 'closed')
+        )
+        .reduce(
+          (s, [, a]) =>
+            s + (a.treasuryDeduction?.totalDeducted ?? a.summary?.totalAllocated ?? 0),
+          0
+        );
+      return Math.max(0, receivedDonationsSum - alreadyApprovedTotal);
+    },
+    [donations, allocations]
+  );
+
+  const rebuildDraftWithDirectDeductions = useCallback(
+    (
+      draft: MonthlyAllocation,
+      nextDirectItems: AllocationItem[]
+    ): MonthlyAllocation => {
+      const freshProposal = generateMonthlyAllocationProposal({
+        id: draft.id,
+        period: draft.period,
+        periodLabel: draft.periodLabel,
+        batchTitle: draft.batchTitle,
+        cycleType: draft.cycleType || 'regular',
+        periodDate: draft.periodDate || draft.executionDate,
+        executionDate: draft.executionDate || draft.periodDate,
+        coverageMonths: draft.coverageMonths || 1,
+        strategy: draft.allocationStrategy || 'priority_first',
+        exceptionalDistributionMode: draft.exceptionalDistributionMode,
+        flatAmountPerCase: draft.flatAmountPerCase,
+        cases,
+        donations,
+        customTotalBudget: draft.totalBudget,
+        config: scoringConfig,
+        carriedOverFromPreviousPeriod: draft.carriedOverFromPreviousPeriod,
+        preservedDirectDeductions: nextDirectItems,
+      });
+
+      const prevRegularByCaseId = new Map<string, AllocationItem>();
+      draft.items.forEach((item) => {
+        if (!isDirectDeductionItem(item)) {
+          prevRegularByCaseId.set(item.caseId, item);
+        }
+      });
+
+      const mergedItems: AllocationItem[] = freshProposal.items.map((freshItem) => {
+        if (isDirectDeductionItem(freshItem)) return freshItem;
+        const prev = prevRegularByCaseId.get(freshItem.caseId);
+        if (!prev) return freshItem;
+
+        if (prev.isExcluded && !freshItem.isExcluded) {
+          return {
+            ...freshItem,
+            isExcluded: true,
+            exclusionReason: prev.exclusionReason || 'تم الاستبعاد بقرار إداري',
+            approvedAmount: 0,
+            isManuallyAdjusted: prev.isManuallyAdjusted,
+            adjustmentReason: prev.adjustmentReason,
+          };
+        }
+        if (prev.isManuallyAdjusted) {
+          return {
+            ...freshItem,
+            approvedAmount: prev.approvedAmount,
+            isManuallyAdjusted: true,
+            adjustmentReason: prev.adjustmentReason,
+          };
+        }
+        return freshItem;
+      });
+
+      return {
+        ...freshProposal,
+        generalApprovalNote: draft.generalApprovalNote,
+        budgetIncrements: draft.budgetIncrements,
+        sessionMinutesNumber: draft.sessionMinutesNumber,
+        sessionMinutesDate: draft.sessionMinutesDate,
+        unlockedDate: draft.unlockedDate,
+        unlockedBy: draft.unlockedBy,
+        unlockReason: draft.unlockReason,
+        isExceptionallyUnlocked: draft.isExceptionallyUnlocked,
+        items: mergedItems,
+        summary: calculateWaterfallSummary(mergedItems, draft.totalBudget),
+      };
+    },
+    [cases, donations, scoringConfig]
+  );
 
   // دالة مزامنة حتمية لجميع المسودات المفتوحة (draft) مع الحفاظ على التعديلات والاستبعادات اليدوية
   const syncDraftAllocationsWithCases = useCallback(
@@ -106,6 +211,9 @@ export function useAllocationActions({
     const activeConfig = overrideConfig || scoringConfig;
     const activeCases = overrideCases || cases;
 
+    const preservedDirectDeductions =
+      existing?.items?.filter((item) => isDirectDeductionItem(item)) || [];
+
     const proposal = generateMonthlyAllocationProposal({
       id: existing?.id,
       period,
@@ -127,10 +235,13 @@ export function useAllocationActions({
       customTotalBudget: customBudget !== undefined ? customBudget : existing?.totalBudget,
       config: activeConfig,
       carriedOverFromPreviousPeriod: existing?.carriedOverFromPreviousPeriod,
+      preservedDirectDeductions,
     });
 
     const enrichedProposal: MonthlyAllocation = {
       ...proposal,
+      generalApprovalNote: existing?.generalApprovalNote,
+      budgetIncrements: existing?.budgetIncrements,
       sessionMinutesNumber: existing?.sessionMinutesNumber,
       sessionMinutesDate: existing?.sessionMinutesDate,
       unlockedDate: existing?.unlockedDate,
@@ -269,6 +380,9 @@ export function useAllocationActions({
           (updates.totalBudget !== undefined && updates.totalBudget !== current.totalBudget));
 
       if (shouldRecompute) {
+        const preservedDirectDeductions = current.items.filter((item) =>
+          isDirectDeductionItem(item)
+        );
         const recomputed = generateMonthlyAllocationProposal({
           id: current.id,
           period,
@@ -286,11 +400,14 @@ export function useAllocationActions({
           customTotalBudget: newTotalBudget,
           config: scoringConfig,
           carriedOverFromPreviousPeriod: current.carriedOverFromPreviousPeriod,
+          preservedDirectDeductions,
         });
         return {
           ...prev,
           [period]: {
             ...recomputed,
+            generalApprovalNote: current.generalApprovalNote,
+            budgetIncrements: current.budgetIncrements,
             sessionMinutesNumber: current.sessionMinutesNumber,
             sessionMinutesDate: current.sessionMinutesDate,
             unlockedDate: current.unlockedDate,
@@ -325,6 +442,7 @@ export function useAllocationActions({
       const current = prev[period];
       if (!current) return prev;
 
+      const targetItem = current.items.find((item) => item.id === itemId);
       const updatedItems = current.items.map((item) => {
         if (item.id === itemId) {
           return {
@@ -335,6 +453,18 @@ export function useAllocationActions({
         }
         return item;
       });
+
+      if (targetItem && isDirectDeductionItem(targetItem) && current.status === 'draft') {
+        const nextDirect = updatedItems.filter((item) => isDirectDeductionItem(item));
+        const rebuilt = rebuildDraftWithDirectDeductions(
+          { ...current, items: updatedItems },
+          nextDirect
+        );
+        return {
+          ...prev,
+          [period]: rebuilt,
+        };
+      }
 
       const newSummary = calculateAllocationSummary(updatedItems, current.totalBudget);
       return {
@@ -381,13 +511,152 @@ export function useAllocationActions({
     );
   };
 
-  const approveAllocation = (period: string, approvedBy: string) => {
+  const addDirectDeductionItem = (
+    period: string,
+    payload: {
+      caseId: string;
+      itemNature: 'one_time_emergency' | 'manual_exception';
+      amount: number;
+      deductionReason: string;
+    }
+  ): { success: boolean; error?: string } => {
     const current = allocations[period];
-    if (!current || current.status === 'approved') return;
+    if (!current) {
+      return { success: false, error: 'تعذر العثور على دورة الصرف المطلوبة.' };
+    }
+    if (current.status !== 'draft') {
+      return { success: false, error: 'لا يمكن إضافة استقطاعات مباشرة بعد اعتماد الدورة.' };
+    }
 
+    const cleanAmount = Math.max(0, Number(payload.amount) || 0);
+    if (cleanAmount <= 0) {
+      return { success: false, error: 'يجب إدخال مبلغ استقطاع أكبر من صفر.' };
+    }
+
+    const cleanReason = payload.deductionReason.trim();
+    if (!cleanReason) {
+      return { success: false, error: 'يرجى توضيح سبب الاستقطاع المباشر أو الطارئ.' };
+    }
+
+    const targetCase = cases.find((c) => c.id === payload.caseId);
+    if (!targetCase) {
+      return { success: false, error: 'لم يتم العثور على ملف الحالة المحدد.' };
+    }
+
+    const assessment = calculateCaseAssessment(targetCase, scoringConfig);
+    const priority = derivePriorityLevel(assessment.totalScore);
+    const { monthlyNeed } = getCaseMonthlyNeedBaseline(targetCase);
+    const naturePrefix =
+      payload.itemNature === 'one_time_emergency'
+        ? 'استقطاع مباشر (طارئ مقطوع لمرة واحدة)'
+        : 'استقطاع مباشر (استثناء يدوي معتمد)';
+
+    const newItem: AllocationItem = {
+      id: `alloc-direct-${targetCase.id}-${period}`,
+      caseId: targetCase.id,
+      caseCode: targetCase.code,
+      caseName: targetCase.fullName,
+      priority,
+      score: assessment.totalScore,
+      financialGap: Math.max(monthlyNeed, cleanAmount),
+      proposedAmount: cleanAmount,
+      approvedAmount: cleanAmount,
+      fundSource: 'unrestricted_pool',
+      fundSourceName: 'استقطاع مباشر من الخزينة الموحدة',
+      reasoning: `${naturePrefix}: ${cleanReason}`,
+      itemNature: payload.itemNature,
+      deductionReason: cleanReason,
+      isExcluded: false,
+      isManuallyAdjusted: false,
+      isVisitOverdue: Boolean(targetCase.isVisitOverdue),
+    };
+
+    setAllocations((prev) => {
+      const latest = prev[period];
+      if (!latest || latest.status !== 'draft') return prev;
+
+      const existingDirect = latest.items.filter(
+        (i) => isDirectDeductionItem(i) && i.caseId !== targetCase.id
+      );
+      const existingRegularWithoutTarget = latest.items.filter(
+        (i) => !isDirectDeductionItem(i) && i.caseId !== targetCase.id
+      );
+
+      const rebuilt = rebuildDraftWithDirectDeductions(
+        { ...latest, items: [...existingDirect, newItem, ...existingRegularWithoutTarget] },
+        [...existingDirect, newItem]
+      );
+
+      return {
+        ...prev,
+        [period]: rebuilt,
+      };
+    });
+
+    addAuditLog(
+      payload.itemNature === 'one_time_emergency'
+        ? 'اعتماد طارئ مقطوع بالدورة'
+        : 'إضافة استثناء يدوي بالدورة',
+      `تم إدراج الحالة ${targetCase.code} (${targetCase.fullName}) ضمن الاستقطاعات المباشرة لدورة ${current.batchTitle || current.periodLabel} بمبلغ ${cleanAmount.toLocaleString('en-US')} ج.م. السبب: ${cleanReason}`
+    );
+
+    return { success: true };
+  };
+
+  const removeDirectDeductionItem = (period: string, itemId: string) => {
+    const current = allocations[period];
+    if (!current || current.status !== 'draft') return;
+
+    const removedItem = current.items.find((i) => i.id === itemId && isDirectDeductionItem(i));
+    if (!removedItem) return;
+
+    setAllocations((prev) => {
+      const latest = prev[period];
+      if (!latest || latest.status !== 'draft') return prev;
+
+      const remainingDirect = latest.items.filter(
+        (i) => isDirectDeductionItem(i) && i.id !== itemId
+      );
+      const remainingRegular = latest.items.filter((i) => !isDirectDeductionItem(i));
+      const rebuilt = rebuildDraftWithDirectDeductions(
+        { ...latest, items: [...remainingDirect, ...remainingRegular] },
+        remainingDirect
+      );
+
+      return {
+        ...prev,
+        [period]: rebuilt,
+      };
+    });
+
+    addAuditLog(
+      'إزالة استقطاع مباشر من الدورة',
+      `تمت إزالة بند الاستقطاع المباشر للحالة ${removedItem.caseCode} (${removedItem.caseName}) من دورة ${current.batchTitle || current.periodLabel} وإعادة توجيه قيمته لصافي المبلغ للتوزيع الدوري.`
+    );
+  };
+
+  const approveAllocation = (
+    period: string,
+    approvedBy: string,
+    generalApprovalNote?: string
+  ): { success: boolean; error?: string } => {
+    const current = allocations[period];
+    if (!current || current.status === 'approved') {
+      return { success: false, error: 'الدورة غير موجودة أو تم اعتمادها بالفعل.' };
+    }
+
+    const availableTreasury = computeLiveAvailableTreasury(period);
+    const validation = validateAllocationBeforeApproval(current, availableTreasury);
+    if (!validation.isValid) {
+      return {
+        success: false,
+        error: validation.errors[0] || 'تعذر اعتماد الدورة لوجود مخالفة رقابية.',
+      };
+    }
+
+    const cleanApprovalNote = generalApprovalNote?.trim() || undefined;
     const nonExcludedItems = current.items.filter((item) => !item.isExcluded);
 
-    // 1. حساب إجمالي المبالغ المعتمدة مقسمة حسب مصدر التمويل
     const approvedUnrestricted = nonExcludedItems
       .filter((item) => item.fundSource === 'unrestricted_pool')
       .reduce((sum, item) => sum + item.approvedAmount, 0);
@@ -397,11 +666,9 @@ export function useAllocationActions({
       .reduce((sum, item) => sum + item.approvedAmount, 0);
 
     const totalDeducted = approvedUnrestricted + approvedRestricted;
-    const carriedOverSurplus = current.summary.unallocatedBalance;
     const isExceptionalCycle = current.cycleType === 'exceptional';
 
-    // تحديد الدورة الشهرية التالية فقط للدورات الدورية (regular) بناءً على periodDate / executionDate
-    // أما الدورات الاستثنائية فتُغلق وتُعتمد بشكل مستقل دون توليد شهر تالي وهمي
+    // تحديد الدورة الشهرية التالية فقط للدورات الدورية (regular)
     let nextPeriodKey: string | null = null;
     let nextPeriodLabel: string | undefined = undefined;
     let shouldCreateNextMonthDraft = false;
@@ -417,7 +684,6 @@ export function useAllocationActions({
           const nextYear = monthNum === 12 ? yearNum + 1 : yearNum;
           const nextCalendarYM = `${nextYear}-${String(nextMonth).padStart(2, '0')}`;
 
-          // التحقق هل توجد بالفعل مسودة دورية مفتوحة للشهر التالي
           const existingNextDraftEntry = Object.entries(allocations).find(([key, alloc]) => {
             if (key === period) return false;
             if (alloc.status !== 'draft') return false;
@@ -440,14 +706,8 @@ export function useAllocationActions({
       }
     }
 
-    // 2. خصم إجمالي الدورة المعتمدة بالتتابع من الخزينة الموحدة (كافة التبرعات المستلمة)
-    const receivedDonationsSum = donations
-      .filter((d) => d.status === 'received')
-      .reduce((s, d) => s + d.amount, 0);
-    const alreadyApprovedTotal = Object.entries(allocations)
-      .filter(([k, a]) => k !== period && (a.status === 'approved' || a.status === 'closed'))
-      .reduce((s, [, a]) => s + (a.summary?.totalAllocated ?? 0), 0);
-    const liveRemainingTreasury = Math.max(0, receivedDonationsSum - alreadyApprovedTotal - totalDeducted);
+    // 1. خصم إجمالي الدورة المعتمدة من الخزينة الموحدة (تبرعات مستلمة)
+    const liveRemainingTreasury = Math.max(0, availableTreasury - totalDeducted);
 
     let updatedDonationsList: Donation[] = [];
     setDonations((prevDonations) => {
@@ -472,7 +732,53 @@ export function useAllocationActions({
       return updated;
     });
 
-    // 3. ترحيل الفائض الفعلي المتبقي بالخزينة الموحدة وتحديث الدورات المفتوحة
+    // 2. تحضير سجل الحالات المحدث مع وسم حالات الطوارئ المقطوعة كمصروفة لمرة واحدة
+    const batchTitle = current.batchTitle || current.periodLabel || formatPeriodLabel(period);
+    const execDate =
+      current.periodDate || current.executionDate || new Date().toISOString().split('T')[0];
+    const covMonths = current.coverageMonths || 1;
+    const covText =
+      isExceptionalCycle
+        ? ' (دورة استثنائية)'
+        : covMonths > 1
+        ? ` (دفعة مجمعة تغطي ${covMonths} أشهر)`
+        : '';
+
+    const updatedCasesSnapshot = cases.map((c) => {
+      const item = nonExcludedItems.find((i) => i.caseId === c.id);
+      if (item && item.approvedAmount > 0) {
+        const adjNote =
+          item.isManuallyAdjusted && item.adjustmentReason
+            ? ` [ملاحظة تعديل: ${item.adjustmentReason}]`
+            : '';
+        const natureTag =
+          item.itemNature === 'one_time_emergency'
+            ? ' [مساعدة مقطوعة لمرة واحدة]'
+            : item.itemNature === 'manual_exception'
+            ? ' [استثناء يدوي مباشر]'
+            : '';
+        const timelineEntry = `[${execDate}] تم اعتماد وصرف دورة: ${batchTitle}${covText}${natureTag} بمبلغ ${item.approvedAmount.toLocaleString('en-US')} ج.م (الخزينة الموحدة)${adjNote}`;
+        const updatedNotes = c.notes ? `${timelineEntry}\n${c.notes}` : timelineEntry;
+
+        return {
+          ...c,
+          historicalAssistanceTotal: (c.historicalAssistanceTotal || 0) + item.approvedAmount,
+          notes: updatedNotes,
+          ...(item.itemNature === 'one_time_emergency'
+            ? {
+                oneTimeAidFulfilledCycleId: current.id,
+                oneTimeAidFulfilledDate: execDate,
+                oneTimeAidFulfilledAmount: item.approvedAmount,
+              }
+            : {}),
+        };
+      }
+      return c;
+    });
+
+    setCases(updatedCasesSnapshot);
+
+    // 3. ترحيل الفائض الفعلي المتبقي وتحديث الدورات المفتوحة
     setAllocations((prevAllocations) => {
       const currentAlloc = prevAllocations[period] || current;
 
@@ -481,6 +787,8 @@ export function useAllocationActions({
         status: 'approved',
         approvedDate: new Date().toISOString().replace('T', ' ').substring(0, 16),
         approvedBy,
+        generalApprovalNote: cleanApprovalNote,
+        summary: calculateWaterfallSummary(currentAlloc.items, currentAlloc.totalBudget),
         treasuryDeduction: {
           approvedUnrestricted: totalDeducted,
           approvedRestricted: 0,
@@ -496,7 +804,7 @@ export function useAllocationActions({
         [period]: approvedAllocation,
       };
 
-      // مزامنة أي مسودات دورية أخرى مفتوحة لتعكس الرصيد المتبقي الحقيقي بالخزينة الموحدة
+      // مزامنة أي مسودات دورية أخرى مفتوحة
       for (const [k, alloc] of Object.entries(updatedMap)) {
         if (k !== period && alloc.status === 'draft' && (alloc.cycleType || 'regular') === 'regular') {
           updatedMap[k] = {
@@ -526,7 +834,7 @@ export function useAllocationActions({
             cycleType: 'regular',
             periodDate: `${nextPeriodKey}-15`,
             executionDate: `${nextPeriodKey}-15`,
-            cases,
+            cases: updatedCasesSnapshot,
             donations: updatedDonationsList.length > 0 ? updatedDonationsList : donations,
             customTotalBudget: liveRemainingTreasury,
             config: scoringConfig,
@@ -543,7 +851,7 @@ export function useAllocationActions({
               restrictedBudget: 0,
               carriedOverFromPreviousPeriod: carryOverInfo,
             },
-            cases,
+            updatedCasesSnapshot,
             updatedDonationsList.length > 0 ? updatedDonationsList : donations,
             scoringConfig
           );
@@ -553,44 +861,17 @@ export function useAllocationActions({
       return updatedMap;
     });
 
-    // 4. تحديث إجمالي المساعدات التاريخية وتدوين دورة الصرف في خط سير الحالة (Case Timeline)
-    const batchTitle = current.batchTitle || current.periodLabel || formatPeriodLabel(period);
-    const execDate =
-      current.periodDate || current.executionDate || new Date().toISOString().split('T')[0];
-    const covMonths = current.coverageMonths || 1;
-    const covText =
-      isExceptionalCycle
-        ? ' (دورة استثنائية)'
-        : covMonths > 1
-        ? ` (دفعة مجمعة تغطي ${covMonths} أشهر)`
-        : '';
-
-    setCases((prevCases) =>
-      prevCases.map((c) => {
-        const item = nonExcludedItems.find((i) => i.caseId === c.id);
-        if (item && item.approvedAmount > 0) {
-          const adjNote = item.isManuallyAdjusted && item.adjustmentReason ? ` [ملاحظة تعديل: ${item.adjustmentReason}]` : '';
-          const timelineEntry = `[${execDate}] تم اعتماد وصرف دورة: ${batchTitle}${covText} بمبلغ ${item.approvedAmount.toLocaleString('en-US')} ج.م (الخزينة الموحدة)${adjNote}`;
-          const updatedNotes = c.notes ? `${timelineEntry}\n${c.notes}` : timelineEntry;
-          return {
-            ...c,
-            historicalAssistanceTotal: (c.historicalAssistanceTotal || 0) + item.approvedAmount,
-            notes: updatedNotes,
-          };
-        }
-        return c;
-      })
-    );
-
-    // 5. توثيق حركة الاعتماد والخصم في سجل الرقابة والتدقيق
     const surplusAuditNote = isExceptionalCycle
       ? `وبقي رصيد ${liveRemainingTreasury.toLocaleString('en-US')} ج.م في الخزينة الموحدة`
       : `وتم ترحيل الرصيد المتبقي (${liveRemainingTreasury.toLocaleString('en-US')} ج.م) لدورة ${nextPeriodLabel || 'الشهر التالي'}`;
+    const approvalNoteAudit = cleanApprovalNote ? ` · الملاحظة العامة: "${cleanApprovalNote}"` : '';
 
     addAuditLog(
       'اعتماد ميزانية دورة الصرف',
-      `تم الاعتماد النهائي لدورة "${batchTitle}" [تاريخ الصرف المقرر: ${execDate}${covText}] بمبلغ إجمالي ${totalDeducted.toLocaleString('en-US')} ج.م من الخزينة الموحدة بواسطة ${approvedBy}، ${surplusAuditNote}`
+      `تم الاعتماد النهائي لدورة "${batchTitle}" [تاريخ الصرف المقرر: ${execDate}${covText}] بمبلغ إجمالي ${totalDeducted.toLocaleString('en-US')} ج.م من الخزينة الموحدة بواسطة ${approvedBy}، ${surplusAuditNote}${approvalNoteAudit}`
     );
+
+    return { success: true };
   };
 
   const unlockAllocation = (period: string, unlockedBy: string, reason: string) => {
@@ -618,31 +899,40 @@ export function useAllocationActions({
 
         return updated;
       });
-
-      // 2. خصم المساعدات التاريخية المضافة عند الاعتماد
-      setCases((prevCases) =>
-        prevCases.map((c) => {
-          const item = nonExcludedItems.find((i) => i.caseId === c.id);
-          if (item && item.approvedAmount > 0) {
-            return {
-              ...c,
-              historicalAssistanceTotal: Math.max(0, (c.historicalAssistanceTotal || 0) - item.approvedAmount),
-            };
-          }
-          return c;
-        })
-      );
     }
+
+    // 2. خصم المساعدات التاريخية المضافة عند الاعتماد وتحرير الحالات المقطوعة المربوطة بهذه الدورة
+    setCases((prevCases) =>
+      prevCases.map((c) => {
+        const item = nonExcludedItems.find((i) => i.caseId === c.id);
+        const clearOneTimeFulfillment = c.oneTimeAidFulfilledCycleId === current.id;
+        if ((item && item.approvedAmount > 0) || clearOneTimeFulfillment) {
+          return {
+            ...c,
+            ...(item && item.approvedAmount > 0
+              ? {
+                  historicalAssistanceTotal: Math.max(
+                    0,
+                    (c.historicalAssistanceTotal || 0) - item.approvedAmount
+                  ),
+                }
+              : {}),
+            ...(clearOneTimeFulfillment
+              ? {
+                  oneTimeAidFulfilledCycleId: undefined,
+                  oneTimeAidFulfilledDate: undefined,
+                  oneTimeAidFulfilledAmount: undefined,
+                }
+              : {}),
+          };
+        }
+        return c;
+      })
+    );
 
     // 3. تحويل حالة الدورة إلى مسودة draft ومزامنة الرصيد المتاح مع المسودات الدورية
     const unlockTimestamp = new Date().toISOString().replace('T', ' ').substring(0, 16);
-    const receivedDonationsSum = donations
-      .filter((d) => d.status === 'received')
-      .reduce((s, d) => s + d.amount, 0);
-    const remainingApprovedSum = Object.entries(allocations)
-      .filter(([k, a]) => k !== period && (a.status === 'approved' || a.status === 'closed'))
-      .reduce((s, [, a]) => s + (a.summary?.totalAllocated ?? 0), 0);
-    const restoredLiveTreasury = Math.max(0, receivedDonationsSum - remainingApprovedSum);
+    const restoredLiveTreasury = computeLiveAvailableTreasury(period);
 
     setAllocations((prevAllocations) => {
       const currentAlloc = prevAllocations[period] || current;
@@ -661,25 +951,23 @@ export function useAllocationActions({
           nextMap[k] = alloc;
         }
       }
+      const nextTargetBudget =
+        (currentAlloc.cycleType || 'regular') === 'regular'
+          ? restoredLiveTreasury
+          : currentAlloc.totalBudget;
+
       return {
         ...nextMap,
         [period]: {
           ...currentAlloc,
-          totalBudget:
-            (currentAlloc.cycleType || 'regular') === 'regular'
-              ? restoredLiveTreasury
-              : currentAlloc.totalBudget,
+          totalBudget: nextTargetBudget,
           unrestrictedBudget:
             (currentAlloc.cycleType || 'regular') === 'regular'
               ? restoredLiveTreasury
               : currentAlloc.unrestrictedBudget,
           restrictedBudget: 0,
-          summary: calculateAllocationSummary(
-            currentAlloc.items,
-            (currentAlloc.cycleType || 'regular') === 'regular'
-              ? restoredLiveTreasury
-              : currentAlloc.totalBudget
-          ),
+          budgetIncrements: undefined,
+          summary: calculateAllocationSummary(currentAlloc.items, nextTargetBudget),
           status: 'draft',
           isExceptionallyUnlocked: true,
           unlockedDate: unlockTimestamp,
@@ -705,6 +993,8 @@ export function useAllocationActions({
     updateAllocationBatchConfig,
     updateAllocationItem,
     toggleExcludeItem,
+    addDirectDeductionItem,
+    removeDirectDeductionItem,
     approveAllocation,
     unlockAllocation,
   };

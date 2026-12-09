@@ -49,6 +49,8 @@ export interface AppContextType {
   // Navigation & State
   activeSection: string;
   setActiveSection: (sec: string) => void;
+  reportsTargetPeriod: string | null;
+  setReportsTargetPeriod: (period: string | null) => void;
   selectedCaseId: string | null;
   setSelectedCaseId: (id: string | null) => void;
   selectedCaseTab: CaseDetailsTab;
@@ -153,7 +155,21 @@ export interface AppContextType {
   updateAllocationBatchConfig: (period: string, updates: AllocationBatchUpdatePayload) => void;
   updateAllocationItem: (period: string, itemId: string, updates: Partial<AllocationItem>) => void;
   toggleExcludeItem: (period: string, itemId: string, isExcluded: boolean, reason?: string) => void;
-  approveAllocation: (period: string, approvedBy: string) => void;
+  addDirectDeductionItem: (
+    period: string,
+    payload: {
+      caseId: string;
+      itemNature: 'one_time_emergency' | 'manual_exception';
+      amount: number;
+      deductionReason: string;
+    }
+  ) => { success: boolean; error?: string };
+  removeDirectDeductionItem: (period: string, itemId: string) => void;
+  approveAllocation: (
+    period: string,
+    approvedBy: string,
+    generalApprovalNote?: string
+  ) => { success: boolean; error?: string };
   unlockAllocation: (period: string, unlockedBy: string, reason: string) => void;
   issueFastTrackDisbursement: (data: {
     caseId: string;

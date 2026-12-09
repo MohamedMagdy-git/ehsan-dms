@@ -16,6 +16,11 @@ import {
   getDataUpdateIntervalDays,
 } from './scoring-engine';
 import { normalizeCaseStatus } from '@/lib/case-status';
+import {
+  calculateWaterfallSummary,
+  isDirectDeductionItem,
+  isStrictRegularEligible,
+} from '@/lib/allocation-waterfall';
 
 const ARABIC_MONTH_NAMES: Record<string, string> = {
   '01': 'يناير',
@@ -78,25 +83,14 @@ export interface AllocationEngineInput {
     previousPeriodLabel: string;
     carriedOverAmount: number;
   };
+  preservedDirectDeductions?: AllocationItem[];
 }
 
-export function isCaseEligibleForAllocation(c: BeneficiaryCase): boolean {
-  if (
-    String(c.status) === 'pending_exception' &&
-    c.vulnerability?.exceptionApproved
-  ) {
-    return true;
-  }
-  const canonical = normalizeCaseStatus(c.status, c.isVisitOverdue);
-  if (
-    canonical === 'draft' ||
-    canonical === 'pending_review' ||
-    canonical === 'needs_revision' ||
-    canonical === 'deleted'
-  ) {
-    return false;
-  }
-  return canonical === 'approved' || canonical === 'needs_update';
+export function isCaseEligibleForAllocation(
+  c: BeneficiaryCase,
+  intervalDays = 180
+): boolean {
+  return isStrictRegularEligible(c, intervalDays);
 }
 
 export function getCaseMonthlyNeedBaseline(c: BeneficiaryCase): {
@@ -141,6 +135,7 @@ export function generateMonthlyAllocationProposal({
   customTotalBudget,
   config = DEFAULT_SCORING_CONFIG,
   carriedOverFromPreviousPeriod,
+  preservedDirectDeductions = [],
 }: AllocationEngineInput): MonthlyAllocation {
   const effectiveCycleType: AllocationCycleType = cycleType === 'exceptional' ? 'exceptional' : 'regular';
   const coverageMultiplier =
@@ -162,7 +157,7 @@ export function generateMonthlyAllocationProposal({
     exceptionalDistributionMode === 'split_budget' ? 'split_budget' : 'flat_per_case';
   const effectiveFlatAmount = Math.max(0, Number(flatAmountPerCase) || 0);
 
-  // 1. حساب الرصيد المتاح من الخزينة الموحدة (كافة التبرعات المستلمة فعلياً بدون فصل مقيد/غير مقيد)
+  // 1. حساب الرصيد المتاح من الخزينة الموحدة (كافة التبرعات المستلمة فعلياً)
   const availableReceivedDonations = donations.filter((d) => d.status === 'received');
 
   const unifiedTreasuryFunds = availableReceivedDonations.reduce(
@@ -170,13 +165,29 @@ export function generateMonthlyAllocationProposal({
     0
   );
 
-  // ميزانية الدورة: ممولة بالكامل من الخزينة الموحدة
+  // ميزانية الدورة الإجمالية (مبلغ الصرف المقرر)
   const totalBudget = customTotalBudget !== undefined ? customTotalBudget : unifiedTreasuryFunds;
   const unrestrictedBudget = totalBudget;
   const restrictedBudget = 0;
 
-  // 2. تصفية الحالات المؤهلة للدخول في مقترح التوزيع (اقتصار الصرف على الحالات المعتمدة رسمياً فقط)
-  const eligibleCases = cases.filter((c) => isCaseEligibleForAllocation(c));
+  // المرحلة الأولى (Waterfall Stage 1): خصم الاستقطاعات المباشرة أولاً (طارئ مقطوع + استثناءات يدوية)
+  const activeDirectItems = preservedDirectDeductions.filter((item) =>
+    isDirectDeductionItem(item)
+  );
+  const directDeductionsTotal = activeDirectItems.reduce(
+    (sum, item) => sum + (item.isExcluded ? 0 : Math.max(0, item.approvedAmount || 0)),
+    0
+  );
+  const netDistributablePool = Math.max(0, totalBudget - directDeductionsTotal);
+  const directCaseIds = new Set(
+    activeDirectItems.filter((item) => !item.isExcluded).map((item) => item.caseId)
+  );
+
+  // 2. تصفية الحالات المؤهلة حصرياً للتوزيع الدوري التلقائي (معتمدة + مكتملة المستندات + غير متأخرة + دورية)
+  const intervalDays = getDataUpdateIntervalDays(config);
+  const eligibleCases = cases.filter(
+    (c) => isCaseEligibleForAllocation(c, intervalDays) && !directCaseIds.has(c.id)
+  );
 
   // 3. تقييم كل حالة وحساب الدرجة والفجوة بناءً على معامل التغطية (شهر واحد / دفعة مجمعة)
   const scoredCases = eligibleCases.map((c) => {
@@ -213,13 +224,12 @@ export function generateMonthlyAllocationProposal({
     scoredCases.sort((a, b) => b.score - a.score || b.gap - a.gap);
   }
 
-  const items: AllocationItem[] = [];
-  let remainingBudget = totalBudget;
+  const items: AllocationItem[] = [...activeDirectItems];
+  let remainingBudget = netDistributablePool;
 
-  const intervalDays = getDataUpdateIntervalDays(config);
   const intervalMonthsApprox = Math.max(1, Math.round(intervalDays / 30));
 
-  // 4. احتساب الأوزان النسبية للميزانية غير المقيدة (للدورة الدورية النسبية) وعدد الأسر النشطة (للدورة الاستثنائية)
+  // 4. احتساب الأوزان النسبية لصافي الوعاء المتاح (للدورة الدورية) وعدد الأسر النشطة (للدورة الاستثنائية)
   const isCaseNeedsUpdate = (c: BeneficiaryCase) =>
     normalizeCaseStatus(c.status, c.isVisitOverdue) === 'needs_update' ||
     checkVisitOverdueStatus(c.lastVisitDate, intervalDays).isOverdue;
@@ -232,9 +242,9 @@ export function generateMonthlyAllocationProposal({
     effectiveCycleType === 'exceptional' &&
     effectiveExceptionalMode === 'split_budget' &&
     activeNonOverdueCount > 0 &&
-    totalBudget > 0
+    netDistributablePool > 0
       ? (() => {
-          const rawShare = totalBudget / activeNonOverdueCount;
+          const rawShare = netDistributablePool / activeNonOverdueCount;
           return rawShare >= 50 ? Math.floor(rawShare / 50) * 50 : Math.floor(rawShare);
         })()
       : 0;
@@ -271,6 +281,7 @@ export function generateMonthlyAllocationProposal({
         fundSource: 'unrestricted_pool',
         fundSourceName: 'غير مخصص',
         reasoning: reasons.join(' · '),
+        itemNature: 'recurring_regular',
         isExcluded: false,
         isManuallyAdjusted: false,
         isVisitOverdue,
@@ -343,10 +354,10 @@ export function generateMonthlyAllocationProposal({
         }
       }
     } else {
-      // استراتيجية الصرف بالنسبة والتناسب
+      // استراتيجية الصرف بالنسبة والتناسب من صافي الوعاء المتبقي
       if (totalWeightedNeed > 0 && remainingBudget > 0) {
         const weight = (score / 100) * Math.min(gap, effectiveMaxCap);
-        const proportionalShare = (weight / totalWeightedNeed) * unrestrictedBudget;
+        const proportionalShare = (weight / totalWeightedNeed) * netDistributablePool;
 
         let shareRounded = Math.round(proportionalShare / 50) * 50;
 
@@ -399,6 +410,7 @@ export function generateMonthlyAllocationProposal({
       fundSource,
       fundSourceName,
       reasoning: reasons.join(' · '),
+      itemNature: 'recurring_regular',
       isExcluded: false,
       isManuallyAdjusted: false,
       isVisitOverdue,
@@ -445,54 +457,7 @@ export function calculateAllocationSummary(
   items: AllocationItem[],
   totalBudget: number
 ) {
-  let totalAllocated = 0;
-  let totalAssessedNeed = 0;
-  let unmetNeed = 0;
-  let totalOverdueSuspendedNeed = 0;
-  let overdueSuspendedCasesCount = 0;
-  let eligibleCasesCount = 0;
-  let excludedCasesCount = 0;
-  let fundedCasesCount = 0;
-
-  items.forEach((item) => {
-    if (item.isExcluded) {
-      excludedCasesCount++;
-      return;
-    }
-
-    eligibleCasesCount++;
-    const amount = item.approvedAmount || 0;
-    totalAllocated += amount;
-    if (amount > 0) {
-      fundedCasesCount++;
-    }
-
-    if (item.isVisitOverdue) {
-      // حالة موقوفة رقابياً لتأخر الزيارة الميدانية
-      overdueSuspendedCasesCount++;
-      const suspendedGap = Math.max(0, item.financialGap - amount);
-      totalOverdueSuspendedNeed += suspendedGap;
-    } else {
-      // حالة مؤهلة ونشطة في دورة الصرف
-      totalAssessedNeed += item.financialGap;
-      const itemDeficit = Math.max(0, item.financialGap - amount);
-      unmetNeed += itemDeficit;
-    }
-  });
-
-  const unallocatedBalance = Math.max(0, totalBudget - totalAllocated);
-
-  return {
-    totalAllocated,
-    unallocatedBalance,
-    totalAssessedNeed,
-    unmetNeed,
-    totalOverdueSuspendedNeed,
-    overdueSuspendedCasesCount,
-    eligibleCasesCount,
-    excludedCasesCount,
-    fundedCasesCount,
-  };
+  return calculateWaterfallSummary(items, totalBudget);
 }
 
 /**
@@ -506,31 +471,40 @@ export function doesDraftAllocationNeedSync(
 ): boolean {
   if (!draft || draft.status !== 'draft') return false;
 
-  const expectedCaseIds = new Set<string>();
+  const expectedRegularCaseIds = new Set<string>();
+  const directCaseIds = new Set<string>();
   const caseById = new Map<string, BeneficiaryCase>();
 
   const intervalDays = getDataUpdateIntervalDays(config);
 
-  cases.forEach((c) => {
-    caseById.set(c.id, c);
-    if (isCaseEligibleForAllocation(c)) {
-      expectedCaseIds.add(c.id);
+  draft.items.forEach((item) => {
+    if (!item.isExcluded && isDirectDeductionItem(item)) {
+      directCaseIds.add(item.caseId);
     }
   });
 
-  const existingCaseIds = new Set(draft.items.map((i) => i.caseId));
+  cases.forEach((c) => {
+    caseById.set(c.id, c);
+    if (isCaseEligibleForAllocation(c, intervalDays) && !directCaseIds.has(c.id)) {
+      expectedRegularCaseIds.add(c.id);
+    }
+  });
+
+  const existingRegularCaseIds = new Set(
+    draft.items.filter((i) => !isDirectDeductionItem(i)).map((i) => i.caseId)
+  );
 
   // 1. حالة مؤهلة جديدة لم تدخل المسودة بعد
-  for (const id of expectedCaseIds) {
-    if (!existingCaseIds.has(id)) return true;
+  for (const id of expectedRegularCaseIds) {
+    if (!existingRegularCaseIds.has(id)) return true;
   }
 
-  // 2. حالة موجودة في المسودة لم تعد مؤهلة (أُغلقت/أُوقفت/أُعيدت للاستيفاء)
-  for (const id of existingCaseIds) {
-    if (!expectedCaseIds.has(id)) return true;
+  // 2. حالة موجودة في التوزيع الدوري لم تعد مؤهلة (أُغلقت/أُوقفت/أُعيدت للاستيفاء/نقصت مستنداتها)
+  for (const id of existingRegularCaseIds) {
+    if (!expectedRegularCaseIds.has(id)) return true;
   }
 
-  // 3. تغيّر حالة تأخر الزيارة أو فجوة الاحتياج الأساسية لحالة غير معدّلة يدوياً
+  // 3. تغيّر حالة تأخر الزيارة أو فجوة الاحتياج الأساسية لحالة دورية غير معدّلة يدوياً
   const coverageMultiplier =
     draft.cycleType === 'exceptional'
       ? 1
@@ -538,6 +512,7 @@ export function doesDraftAllocationNeedSync(
       ? draft.coverageMonths
       : 1;
   for (const item of draft.items) {
+    if (isDirectDeductionItem(item)) continue;
     const liveCase = caseById.get(item.caseId);
     if (!liveCase) return true;
 
@@ -558,7 +533,8 @@ export function doesDraftAllocationNeedSync(
 
 /**
  * مزامنة حتمية لمسودة دورة صرف مع سجل الحالات الحالي:
- * - تدرج الحالات المعتمدة حديثاً وتزيل غير المؤهلة
+ * - تحافظ بالكامل على الاستقطاعات المباشرة (الطارئة المقطوعة + الاستثناءات اليدوية)
+ * - تدرج الحالات الدورية المستوفية حديثاً وتزيل غير المؤهلة
  * - تحافظ بالكامل على التعديلات اليدوية (isManuallyAdjusted) والاستبعادات اليدوية (isExcluded)
  * - تدعم الدورات الدورية والاستثنائية دون المساس بالدورات المعتمدة أو المغلقة مطلقاً
  */
@@ -571,6 +547,10 @@ export function reconcileDraftAllocationWithCases(
   if (existingDraft.status !== 'draft') {
     return existingDraft;
   }
+
+  const preservedDirectDeductions = existingDraft.items.filter((item) =>
+    isDirectDeductionItem(item)
+  );
 
   const freshProposal = generateMonthlyAllocationProposal({
     id: existingDraft.id,
@@ -589,6 +569,7 @@ export function reconcileDraftAllocationWithCases(
     customTotalBudget: existingDraft.totalBudget,
     config,
     carriedOverFromPreviousPeriod: existingDraft.carriedOverFromPreviousPeriod,
+    preservedDirectDeductions,
   });
 
   const previousByCaseId = new Map<string, AllocationItem>(
@@ -596,8 +577,11 @@ export function reconcileDraftAllocationWithCases(
   );
 
   const mergedItems: AllocationItem[] = freshProposal.items.map((freshItem) => {
+    if (isDirectDeductionItem(freshItem)) {
+      return freshItem;
+    }
     const prev = previousByCaseId.get(freshItem.caseId);
-    if (!prev) {
+    if (!prev || isDirectDeductionItem(prev)) {
       return freshItem;
     }
 
@@ -631,6 +615,8 @@ export function reconcileDraftAllocationWithCases(
 
   return {
     ...freshProposal,
+    generalApprovalNote: existingDraft.generalApprovalNote,
+    budgetIncrements: existingDraft.budgetIncrements,
     sessionMinutesNumber: existingDraft.sessionMinutesNumber,
     sessionMinutesDate: existingDraft.sessionMinutesDate,
     unlockedDate: existingDraft.unlockedDate,

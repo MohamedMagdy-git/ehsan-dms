@@ -76,6 +76,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const { user: authUser, switchDemoUser } = useAuth();
 
   const [activeSection, setActiveSection] = useState<string>('dashboard');
+  const [reportsTargetPeriod, setReportsTargetPeriod] = useState<string | null>(null);
   const [selectedCaseId, setSelectedCaseId] = useState<string | null>(null);
   const [selectedCaseTab, setSelectedCaseTab] = useState<CaseDetailsTab>('profile');
   const [editingCase, setEditingCase] = useState<BeneficiaryCase | null>(null);
@@ -273,6 +274,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     updateAllocationBatchConfig,
     updateAllocationItem,
     toggleExcludeItem,
+    addDirectDeductionItem,
+    removeDirectDeductionItem,
     approveAllocation,
     unlockAllocation,
   } = useAllocationActions({
@@ -432,6 +435,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       value={{
         activeSection,
         setActiveSection,
+        reportsTargetPeriod,
+        setReportsTargetPeriod,
         selectedCaseId,
         setSelectedCaseId,
         selectedCaseTab,
@@ -518,6 +523,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         updateAllocationBatchConfig,
         updateAllocationItem,
         toggleExcludeItem,
+        addDirectDeductionItem,
+        removeDirectDeductionItem,
         approveAllocation,
         unlockAllocation,
         issueFastTrackDisbursement,
