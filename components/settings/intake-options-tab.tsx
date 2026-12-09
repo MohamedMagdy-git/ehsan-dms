@@ -1,10 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ListChecks, Share2, Sparkles } from 'lucide-react';
+import { Share2, Sparkles } from 'lucide-react';
 import { useApp } from '@/context/app-context';
 import { useToast } from '@/context/toast-context';
-import { DEFAULT_NEED_REASON_CONFIGS } from '@/lib/survey-constants';
 import { IntakeOptionsSection } from '@/components/settings/intake-options-section';
 import {
   IntakeOptionEditModal,
@@ -13,7 +12,6 @@ import {
 
 export function IntakeOptionsTab() {
   const {
-    needReasons,
     referralSources,
     addReferralSource,
     updateReferralSource,
@@ -24,11 +22,6 @@ export function IntakeOptionsTab() {
 
   const [editTarget, setEditTarget] = useState<EditableIntakeOptionTarget | null>(null);
 
-  const lockedNeedReasons = DEFAULT_NEED_REASON_CONFIGS.map((def) => {
-    const existing = needReasons.find((r) => r.label === def.label);
-    return { ...def, id: existing?.id || def.id, isActive: true, origin: 'system' as const };
-  });
-
   const activeReferralsCount = referralSources.filter((s) => s.isActive).length;
   const fieldAddedCount = referralSources.filter((s) => s.origin === 'field').length;
 
@@ -36,30 +29,15 @@ export function IntakeOptionsTab() {
     <div className="space-y-6">
       <div>
         <h2 className="text-base sm:text-lg font-bold text-slate-800">
-          أسباب الاحتياج ومصادر الترشيح
+          مصادر الترشيح وطرق وصول الحالة
         </h2>
         <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
-          مراجعة فئات أسباب الاحتياج المعتمدة، وتخصيص مصادر الترشيح الظاهرة للباحثين في نافذة التسجيل واستمارة البحث الميداني.
+          تخصيص مصادر الترشيح الظاهرة للباحثين في نافذة التسجيل واستمارة البحث الميداني.
         </p>
       </div>
 
-      {/* 3 Calm Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-4 bg-white rounded-xl border border-slate-200/80 flex items-center justify-between gap-3">
-          <div>
-            <span className="text-xs text-slate-500 font-medium">أسباب الاحتياج</span>
-            <div className="text-xl font-bold tabular-nums text-slate-900 mt-1">
-              {lockedNeedReasons.length}
-            </div>
-            <p className="text-[11px] text-slate-400 mt-0.5">
-              فئات أساسية ثابتة ومقفولة
-            </p>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-center text-[var(--brand-primary)] shrink-0">
-            <ListChecks size={18} />
-          </div>
-        </div>
-
+      {/* 2 Calm Summary Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="p-4 bg-white rounded-xl border border-slate-200/80 flex items-center justify-between gap-3">
           <div>
             <span className="text-xs text-slate-500 font-medium">مصادر الترشيح</span>
@@ -90,15 +68,6 @@ export function IntakeOptionsTab() {
           </div>
         </div>
       </div>
-
-      {/* Need Reasons Section — Locked to 3 Core Categories */}
-      <IntakeOptionsSection
-        title="قائمة أسباب الاحتياج المعتمدة"
-        subtitle="تظهر كبطاقات اختيار متعدد في بداية تسجيل الحالة واستمارة البحث الميداني."
-        readOnlyMode
-        readOnlyNotice="أسباب الاحتياج مقفولة على الفئات الثلاث المعتمدة (أيتام، أمراض، فقراء) لضمان توحيد التصنيف والتقارير دون إضافة أسباب فرعية."
-        items={lockedNeedReasons}
-      />
 
       {/* Referral Sources Section */}
       <IntakeOptionsSection

@@ -543,7 +543,7 @@ export function ReportsView() {
           onClose={() => setIsQuickPrintModalOpen(false)}
           allocation={currentAllocation}
           cases={cases}
-          researcherName={selectedResearcher}
+          initialResearcher={selectedResearcher}
           fieldNotes={fieldNotes}
         />
       )}

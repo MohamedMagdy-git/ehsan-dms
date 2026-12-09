@@ -37,6 +37,7 @@ import {
   Pin,
   Trash2,
   SlidersHorizontal,
+  ArrowLeft,
 } from 'lucide-react';
 import { AllocationItem, PriorityLevel, CaseNote } from '@/types';
 import {
@@ -79,6 +80,14 @@ function formatFundedFamiliesLabel(count: number): string {
   if (count === 2) return 'تشمل أسرتين مستحقتين';
   if (count >= 3 && count <= 10) return `تشمل ${count} أسر مستحقة`;
   return `تشمل ${count} أسرة مستحقة`;
+}
+
+function formatFundedFamiliesForSummary(count: number): string {
+  if (count === 0) return 'لـ 0 أسرة';
+  if (count === 1) return 'لأسرة واحدة';
+  if (count === 2) return 'لأسرتين';
+  if (count >= 3 && count <= 10) return `لـ ${count} أسر`;
+  return `لـ ${count} أسرة`;
 }
 
 function formatApprovedCyclesCount(count: number): string {
@@ -2983,7 +2992,7 @@ export function AllocationView() {
                   : { duration: 0.18, ease: [0.16, 1, 0.3, 1] }
               }
               onClick={(e) => e.stopPropagation()}
-              className="relative bg-white rounded-2xl max-w-lg w-full border border-slate-200/80 shadow-xl overflow-hidden"
+              className="relative bg-white rounded-2xl max-w-md w-full border border-slate-200/80 shadow-xl overflow-hidden"
             >
               <div className="relative px-6 pt-8 pb-6 text-center bg-[radial-gradient(ellipse_at_top,rgba(0,87,86,0.10),transparent_68%)]">
                 <button
@@ -3006,25 +3015,16 @@ export function AllocationView() {
                 >
                   تم اعتماد الدورة وقفلها بنجاح
                 </h3>
-                <p className="text-xs text-slate-500 mt-1.5 leading-relaxed max-w-md mx-auto tabular-nums">
+                <p className="text-xs sm:text-sm text-slate-500 mt-1.5 leading-relaxed max-w-sm mx-auto tabular-nums">
                   تم اعتماد كشف «{approvedSuccessInfo.title}» وخصم{' '}
                   <span className="font-semibold text-slate-700">
                     {approvedSuccessInfo.totalAllocated.toLocaleString('en-US')} ج.م
                   </span>{' '}
-                  لـ {approvedSuccessInfo.fundedCount} أسرة من الخزينة. تقدر دلوقتي تنزّل كشف التسليم أو تراجعه من التقارير.
+                  {formatFundedFamiliesForSummary(approvedSuccessInfo.fundedCount)} من الخزينة. تقدر دلوقتي تفتح الكشف في التقارير أو تحمّله مباشرة.
                 </p>
 
-                {/* Hybrid Action Buttons */}
-                <div className="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={handleDownloadPostApprovalQuickExcel}
-                    className="h-10 px-5 bg-[#121E22] hover:bg-[#1a2b31] text-white text-xs font-semibold rounded-full transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
-                  >
-                    <FileSpreadsheet size={14} className="shrink-0" />
-                    <span>تحميل كشف الصرف الميداني (Excel)</span>
-                  </button>
-
+                {/* Stacked Full-Width Action Buttons */}
+                <div className="mt-6 space-y-2.5">
                   <button
                     type="button"
                     onClick={() => {
@@ -3032,23 +3032,33 @@ export function AllocationView() {
                       setApprovedSuccessInfo(null);
                       setActiveSection('reports');
                     }}
-                    className="h-10 px-5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/90 text-xs font-semibold rounded-full transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
+                    className="group w-full h-11 px-4 rounded-xl bg-[#005756] hover:bg-[#004847] text-white text-xs sm:text-sm font-medium shadow-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
                   >
-                    <FileText size={14} className="text-slate-400 shrink-0" />
                     <span>فتح في التقارير والكشوف</span>
+                    <ArrowLeft
+                      size={16}
+                      className="shrink-0 group-hover:-translate-x-1 transition-transform"
+                    />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleDownloadPostApprovalQuickExcel}
+                    className="w-full h-10 px-4 rounded-xl bg-white hover:bg-slate-50 border border-slate-200/80 text-slate-700 text-xs sm:text-sm font-medium transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <FileSpreadsheet size={15} className="text-slate-400 shrink-0" />
+                    <span>تحميل كشف الصرف الميداني (Excel)</span>
                   </button>
                 </div>
 
                 {/* Quiet Dismiss Action */}
-                <div className="mt-3.5">
-                  <button
-                    type="button"
-                    onClick={() => setApprovedSuccessInfo(null)}
-                    className="text-xs font-medium text-slate-400 hover:text-slate-700 transition-colors cursor-pointer py-1 px-2"
-                  >
-                    البقاء هنا
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setApprovedSuccessInfo(null)}
+                  className="text-xs text-slate-400 hover:text-slate-700 transition-colors py-1 px-2 cursor-pointer font-normal mt-3 inline-block"
+                >
+                  البقاء هنا
+                </button>
               </div>
             </motion.div>
           </div>

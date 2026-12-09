@@ -2,17 +2,18 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { Printer, X } from 'lucide-react';
+import { Printer, X, User } from 'lucide-react';
 import { MonthlyAllocation, BeneficiaryCase, AllocationItem } from '@/types';
 import { tafqeetNumberToArabicWords } from '@/lib/tafqeet';
 import { getDefaultDeliveryNote } from '@/lib/payout-helpers';
+import { CustomSelect } from '@/components/ui/custom-select';
 
 interface QuickFieldDeliveryModalProps {
   isOpen: boolean;
   onClose: () => void;
   allocation: MonthlyAllocation;
   cases: BeneficiaryCase[];
-  researcherName: string;
+  initialResearcher?: string;
   fieldNotes: Record<string, string>;
 }
 
@@ -25,15 +26,24 @@ function formatBeneficiaryDisplayName(caseObj?: BeneficiaryCase, fallbackName?: 
   return primary;
 }
 
+function formatCasesCountLabel(count: number): string {
+  if (count === 0) return '0 حالة';
+  if (count === 1) return 'حالة واحدة';
+  if (count === 2) return 'حالتان';
+  if (count >= 3 && count <= 10) return `${count} حالات`;
+  return `${count} حالة`;
+}
+
 export function QuickFieldDeliveryModal({
   isOpen,
   onClose,
   allocation,
   cases,
-  researcherName,
+  initialResearcher = 'all',
   fieldNotes,
 }: QuickFieldDeliveryModalProps) {
   const [mounted, setMounted] = useState(false);
+  const [selectedResearcher, setSelectedResearcher] = useState<string>(initialResearcher);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -46,17 +56,37 @@ export function QuickFieldDeliveryModal({
     return map;
   }, [cases]);
 
-  // الحالات الميدانية المستحقة للصرف (غير المستبعدة ولها مبلغ مقرر)
-  const items = useMemo(() => {
-    let list = allocation.items.filter((item) => !item.isExcluded && item.approvedAmount > 0);
-    if (researcherName !== 'all') {
-      list = list.filter((item) => {
-        const c = caseMap.get(item.caseId);
-        return c && c.assignedResearcher === researcherName;
-      });
+  // جميع الحالات الميدانية المستحقة للصرف في هذه الدورة
+  const allEligibleItems = useMemo(
+    () => allocation.items.filter((item) => !item.isExcluded && item.approvedAmount > 0),
+    [allocation.items]
+  );
+
+  // الباحثون المشاركون في هذه الدورة مع عدد حالات كل باحث
+  const participatingResearchers = useMemo(() => {
+    const counts = new Map<string, number>();
+    allEligibleItems.forEach((item) => {
+      const researcher = caseMap.get(item.caseId)?.assignedResearcher?.trim();
+      if (researcher) {
+        counts.set(researcher, (counts.get(researcher) ?? 0) + 1);
+      }
+    });
+    if (initialResearcher !== 'all' && !counts.has(initialResearcher)) {
+      counts.set(initialResearcher, 0);
     }
-    return list;
-  }, [allocation.items, researcherName, caseMap]);
+    return Array.from(counts.entries())
+      .sort(([a], [b]) => a.localeCompare(b, 'ar'))
+      .map(([name, count]) => ({ name, count }));
+  }, [allEligibleItems, caseMap, initialResearcher]);
+
+  // الحالات المصفاة حسب الباحث المختار داخل المودال
+  const items = useMemo(() => {
+    if (selectedResearcher === 'all') return allEligibleItems;
+    return allEligibleItems.filter((item) => {
+      const c = caseMap.get(item.caseId);
+      return c && c.assignedResearcher === selectedResearcher;
+    });
+  }, [allEligibleItems, selectedResearcher, caseMap]);
 
   const totalCustody = useMemo(
     () => items.reduce((sum, item) => sum + item.approvedAmount, 0),
@@ -74,11 +104,11 @@ export function QuickFieldDeliveryModal({
 
   // تحديد اسم النطاق أو الباحث لعنوان الترويسة
   const scopeLabel = useMemo(() => {
-    if (researcherName === 'all') return 'كافة المناطق';
+    if (selectedResearcher === 'all') return 'كافة المناطق';
     // البحث عن الحي/القرية أو اسم الباحث
     const firstCase = items[0] ? caseMap.get(items[0].caseId) : null;
-    return firstCase?.district || researcherName;
-  }, [researcherName, items, caseMap]);
+    return firstCase?.district || selectedResearcher;
+  }, [selectedResearcher, items, caseMap]);
 
   // تقسيم قائمة الحالات إلى عمودين متجاورين (Two-column split) لتوفير الورق في A4
   const { col1Items, col2Items } = useMemo(() => {
@@ -191,15 +221,15 @@ export function QuickFieldDeliveryModal({
       />
 
       {/* شريط التحكم الثابت للشاشة فقط */}
-      <div className="no-print shrink-0 w-full bg-white border-b border-slate-200 sm:border-none sm:bg-transparent sm:px-4 sm:pt-4 z-10">
+      <div className="no-print print:hidden shrink-0 w-full bg-white border-b border-slate-200 sm:border-none sm:bg-transparent sm:px-4 sm:pt-4 z-10">
         <div className="w-full sm:max-w-4xl sm:mx-auto bg-white sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-xl overflow-hidden pt-[env(safe-area-inset-top,0px)] sm:pt-0">
-          <div className="px-4 py-3 sm:px-6 sm:py-4 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+          <div className="px-4 py-3 sm:px-6 sm:py-4 bg-slate-50 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <h2 className="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2 flex-wrap">
                   <span className="truncate">كشف الصرف الميداني للباحث</span>
                   <span className="text-[11px] bg-white border border-slate-200 text-slate-700 px-2 py-0.5 rounded-md font-semibold shrink-0 tabular-nums">
-                    {items.length} حالة · A4
+                    {formatCasesCountLabel(items.length)} · A4
                   </span>
                 </h2>
                 <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 sm:mt-1 truncate">
@@ -240,6 +270,30 @@ export function QuickFieldDeliveryModal({
               </button>
             </div>
           </div>
+
+          {/* شريط اختيار الباحث (مخفي عند الطباعة) */}
+          <div className="no-print print:hidden px-4 py-2.5 sm:px-6 bg-white flex items-center justify-between sm:justify-start gap-2.5">
+            <span className="text-xs text-slate-500 font-medium shrink-0">
+              الباحث المسؤول
+            </span>
+            <CustomSelect
+              size="sm"
+              value={selectedResearcher}
+              onChange={setSelectedResearcher}
+              options={[
+                { value: 'all', label: 'كافة الباحثين (شامل)' },
+                ...participatingResearchers.map((r) => ({
+                  value: r.name,
+                  label: `${r.name} (${formatCasesCountLabel(r.count)})`,
+                })),
+              ]}
+              prefix={<User size={13} className="text-slate-400 shrink-0" />}
+              ariaLabel="الباحث المسؤول"
+              className="flex-1 sm:flex-initial sm:w-auto sm:min-w-[240px]"
+              triggerClassName="bg-slate-50 font-semibold text-xs rounded-lg min-w-[200px]"
+              menuMinWidth={240}
+            />
+          </div>
         </div>
       </div>
 
@@ -252,11 +306,11 @@ export function QuickFieldDeliveryModal({
               {batchTitle} - {scopeLabel} - إجمالي: {totalCustody.toLocaleString('en-US')} ج.م
             </h1>
             <div className="text-xs font-bold text-slate-700 mt-1 flex items-center justify-center gap-2 flex-wrap">
-              <span>الباحث المسؤول: {researcherName === 'all' ? 'كافة الباحثين' : researcherName}</span>
+              <span>الباحث المسؤول: {selectedResearcher === 'all' ? 'كافة الباحثين' : selectedResearcher}</span>
               <span>·</span>
               <span>تاريخ التوزيع: {executionDate}</span>
               <span>·</span>
-              <span>عدد الحالات: {items.length} حالة</span>
+              <span>عدد الحالات: {formatCasesCountLabel(items.length)}</span>
             </div>
             {allocation.generalApprovalNote && (
               <div className="mt-2 px-3 py-1 bg-slate-50 border border-slate-300 rounded text-[11px] text-slate-800 text-right">
@@ -294,7 +348,7 @@ export function QuickFieldDeliveryModal({
           {/* 3. شريط ملخص سفلي نظيف بدون إقرارات أو خانات بصمة */}
           <div className="border-t-2 border-slate-900 pt-2 flex items-center justify-between text-xs font-black text-slate-950 mt-2">
             <div>
-              إجمالي الحالات: <span className="tabular-nums">{items.length}</span> حالة
+              إجمالي الحالات: <span className="tabular-nums">{formatCasesCountLabel(items.length)}</span>
             </div>
             <div className="text-left tabular-nums">
               إجمالي المبلغ: {totalCustody.toLocaleString('en-US')} ج.م ({tafqeetNumberToArabicWords(totalCustody)})

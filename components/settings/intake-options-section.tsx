@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Plus, Edit2, Trash2, Lock } from 'lucide-react';
+import { Plus, Edit2, Trash2 } from 'lucide-react';
 import { OptionOrigin } from '@/types';
 import type { IntakeOptionActionResult } from '@/context/slices/use-intake-options-actions';
 
@@ -18,8 +18,6 @@ interface IntakeOptionsSectionProps {
   subtitle: string;
   inputPlaceholder?: string;
   supportsDescription?: boolean;
-  readOnlyMode?: boolean;
-  readOnlyNotice?: string;
   items: IntakeOptionDisplayItem[];
   onQuickAdd?: (data: {
     label: string;
@@ -35,8 +33,6 @@ export function IntakeOptionsSection({
   subtitle,
   inputPlaceholder = '',
   supportsDescription = false,
-  readOnlyMode = false,
-  readOnlyNotice,
   items,
   onQuickAdd,
   onEdit,
@@ -65,31 +61,17 @@ export function IntakeOptionsSection({
 
   return (
     <div className="bg-white rounded-xl border border-slate-200/80 overflow-hidden">
-      <div className="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div>
-          <h3 className="font-bold text-slate-800 text-sm flex items-center gap-2">
-            <span>{title}</span>
-            <span className="tabular-nums text-xs font-semibold text-slate-500">
-              ({items.length})
-            </span>
-          </h3>
-          <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>
-        </div>
-        {readOnlyMode && (
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 shrink-0">
-            <Lock size={12} className="text-slate-400" />
-            <span>فئات ثابتة ومقفولة</span>
+      <div className="px-5 py-4 border-b border-slate-100">
+        <h3 className="font-bold text-slate-800 text-sm flex items-center gap-2">
+          <span>{title}</span>
+          <span className="tabular-nums text-xs font-semibold text-slate-500">
+            ({items.length})
           </span>
-        )}
+        </h3>
+        <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>
       </div>
 
-      {readOnlyMode && readOnlyNotice && (
-        <div className="px-5 py-3 bg-slate-50/70 border-b border-slate-100 text-xs text-slate-600">
-          {readOnlyNotice}
-        </div>
-      )}
-
-      {!readOnlyMode && onQuickAdd && (
+      {onQuickAdd && (
         <form
           onSubmit={handleSubmit}
           className="px-5 py-3.5 bg-slate-50/60 border-b border-slate-100 space-y-2"
@@ -135,9 +117,7 @@ export function IntakeOptionsSection({
               <th className="py-2.5 px-5 whitespace-nowrap">المسمى</th>
               <th className="py-2.5 px-4 whitespace-nowrap">المصدر</th>
               <th className="py-2.5 px-4 whitespace-nowrap">الحالة</th>
-              {!readOnlyMode && (
-                <th className="py-2.5 px-5 text-center whitespace-nowrap">إجراءات</th>
-              )}
+              <th className="py-2.5 px-5 text-center whitespace-nowrap">إجراءات</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -165,70 +145,62 @@ export function IntakeOptionsSection({
                     )}
                   </td>
                   <td className="py-3 px-4 whitespace-nowrap">
-                    {readOnlyMode ? (
-                      <span className="text-xs font-semibold text-[var(--brand-primary)]">
-                        معتمد ومفعّل
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={item.isActive}
-                        onClick={() => onToggle?.(item)}
-                        className="inline-flex items-center gap-2.5 cursor-pointer rounded-lg p-1 -m-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-teal-700"
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={item.isActive}
+                      onClick={() => onToggle?.(item)}
+                      className="inline-flex items-center gap-2.5 cursor-pointer rounded-lg p-1 -m-1 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-teal-700"
+                    >
+                      <span
+                        className={`relative inline-flex h-5 w-9 shrink-0 items-center justify-start p-0.5 rounded-full transition-colors duration-150 ${
+                          item.isActive ? 'bg-[var(--brand-primary)]' : 'bg-slate-200'
+                        }`}
                       >
                         <span
-                          className={`relative inline-flex h-5 w-9 shrink-0 items-center justify-start p-0.5 rounded-full transition-colors duration-150 ${
-                            item.isActive ? 'bg-[var(--brand-primary)]' : 'bg-slate-200'
+                          className={`inline-block h-4 w-4 rounded-full bg-white shadow-xs transition-transform duration-150 ${
+                            item.isActive ? '-translate-x-4' : 'translate-x-0'
                           }`}
-                        >
-                          <span
-                            className={`inline-block h-4 w-4 rounded-full bg-white shadow-xs transition-transform duration-150 ${
-                              item.isActive ? '-translate-x-4' : 'translate-x-0'
-                            }`}
-                          />
-                        </span>
-                        <span
-                          className={`text-xs font-medium ${
-                            item.isActive ? 'text-slate-800' : 'text-slate-500'
-                          }`}
-                        >
-                          {item.isActive ? 'مفعّل' : 'متوقف'}
-                        </span>
-                      </button>
-                    )}
+                        />
+                      </span>
+                      <span
+                        className={`text-xs font-medium ${
+                          item.isActive ? 'text-slate-800' : 'text-slate-500'
+                        }`}
+                      >
+                        {item.isActive ? 'مفعّل' : 'متوقف'}
+                      </span>
+                    </button>
                   </td>
-                  {!readOnlyMode && (
-                    <td className="py-3 px-5 text-center whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => onEdit?.(item)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-200/80 text-slate-700 rounded-lg text-xs font-medium transition-colors cursor-pointer"
-                        >
-                          <Edit2 size={13} className="text-slate-400 shrink-0" />
-                          <span>تعديل</span>
-                        </button>
-                        <button
-                          type="button"
-                          disabled={isSystem}
-                          onClick={() => onDelete?.(item)}
-                          title={
-                            isSystem
-                              ? 'خيار نظام أساسي لا يمكن حذفه — يمكنك تعطيله بدلاً من ذلك'
-                              : 'حذف الخيار'
-                          }
-                          className={`p-1.5 bg-white border border-slate-200/80 rounded-lg transition-colors ${
-                            isSystem
-                              ? 'text-slate-300 opacity-50 cursor-not-allowed'
-                              : 'text-slate-400 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-600 cursor-pointer'
-                          }`}
-                        >
-                          <Trash2 size={13} />
-                        </button>
-                      </div>
-                    </td>
-                  )}
+                  <td className="py-3 px-5 text-center whitespace-nowrap">
+                    <div className="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => onEdit?.(item)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 border border-slate-200/80 text-slate-700 rounded-lg text-xs font-medium transition-colors cursor-pointer"
+                      >
+                        <Edit2 size={13} className="text-slate-400 shrink-0" />
+                        <span>تعديل</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isSystem}
+                        onClick={() => onDelete?.(item)}
+                        title={
+                          isSystem
+                            ? 'خيار نظام أساسي لا يمكن حذفه — يمكنك تعطيله بدلاً من ذلك'
+                            : 'حذف الخيار'
+                        }
+                        className={`p-1.5 bg-white border border-slate-200/80 rounded-lg transition-colors ${
+                          isSystem
+                            ? 'text-slate-300 opacity-50 cursor-not-allowed'
+                            : 'text-slate-400 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-600 cursor-pointer'
+                        }`}
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  </td>
                 </tr>
               );
             })}

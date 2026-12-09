@@ -15,15 +15,13 @@ const SHOW_SHARIA_TAB: boolean = false;
 type SettingsTabId = 'rules' | 'intake_options' | 'chronic_diseases' | 'sharia';
 
 export function SettingsView() {
-  const { shariaCategories, chronicDiseases, needReasons, referralSources } = useApp();
+  const { shariaCategories, chronicDiseases, referralSources } = useApp();
   const prefersReducedMotion = useReducedMotion();
   const sectionTransition = prefersReducedMotion
     ? { duration: 0 }
     : { duration: 0.22, ease: 'easeOut' as const };
 
   const [activeTab, setActiveTab] = useState<SettingsTabId>('rules');
-
-  const intakeOptionsCount = needReasons.length + referralSources.length;
 
   return (
     <motion.div
@@ -77,10 +75,9 @@ export function SettingsView() {
                 activeTab === 'intake_options' ? 'text-[var(--brand-primary)]' : 'text-slate-400'
               }`}
             />
-            <span className="sm:hidden truncate">الاحتياج والترشيح</span>
-            <span className="hidden sm:inline">أسباب الاحتياج والترشيح</span>
+            <span className="truncate">مصادر الترشيح</span>
             <span className="tabular-nums text-[11px] font-medium text-slate-500 shrink-0">
-              ({intakeOptionsCount})
+              ({referralSources.length})
             </span>
           </button>
 
