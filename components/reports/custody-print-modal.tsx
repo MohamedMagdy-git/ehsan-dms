@@ -17,6 +17,7 @@ import { MonthlyAllocation, BeneficiaryCase, AllocationItem } from '@/types';
 import { tafqeetNumberToArabicWords } from '@/lib/tafqeet';
 import { formatAllocationItemNatureLabel, isDirectDeductionItem } from '@/lib/allocation-waterfall';
 import { CustomSelect } from '@/components/ui/custom-select';
+import { IhsanLogo } from '@/components/ui/ihsan-logo';
 import { useApp } from '@/context/app-context';
 
 interface CustodyPrintModalProps {
@@ -284,10 +285,12 @@ export function CustodyPrintModal({
           <div className="flex flex-col space-y-2">
             {/* Header: Official Association Branding */}
             <div className="border-b-2 border-slate-800 pb-1.5 flex items-start justify-between text-xs">
-              <div className="text-right space-y-1 min-w-[240px] max-w-[300px]">
-                <div className="font-extrabold text-[11px] text-slate-900 leading-tight">
-                  جمهورية مصر العربية - وزارة التضامن الاجتماعي
-                </div>
+              <div className="flex items-start gap-2.5 min-w-[260px] max-w-[340px]">
+                <IhsanLogo variant="colored" className="w-9 h-9 mt-0.5" />
+                <div className="text-right space-y-1 flex-1 min-w-0">
+                  <div className="font-extrabold text-[11px] text-slate-900 leading-tight">
+                    جمهورية مصر العربية - وزارة التضامن الاجتماعي
+                  </div>
                 <input
                   type="text"
                   value={organizationBranding.associationName}
@@ -344,6 +347,7 @@ export function CustodyPrintModal({
                       !organizationBranding.governorateOrBranch.trim() ? 'print:hidden' : ''
                     }`}
                   />
+                </div>
                 </div>
               </div>
 
@@ -582,7 +586,9 @@ export function CustodyPrintModal({
                         >
                           {/* Micro Header */}
                           <div className="flex items-start justify-between border-b border-slate-300 pb-1">
-                            <div className="space-y-0.5 min-w-[185px] max-w-[235px]">
+                            <div className="flex items-start gap-1.5 min-w-[205px] max-w-[255px]">
+                              <IhsanLogo variant="colored" className="w-5 h-5 mt-0.5" />
+                              <div className="space-y-0.5 flex-1 min-w-0">
                               <input
                                 type="text"
                                 value={organizationBranding.associationName}
@@ -640,6 +646,7 @@ export function CustodyPrintModal({
                                   }`}
                                 />
                               </div>
+                            </div>
                             </div>
 
                             <div className="text-center">

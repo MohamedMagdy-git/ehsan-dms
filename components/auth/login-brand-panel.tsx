@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { Banknote, FileSearch, HandHeart, Scale } from 'lucide-react';
+import { Banknote, FileSearch, Scale } from 'lucide-react';
+import { IhsanLogo } from '@/components/ui/ihsan-logo';
 
 interface OperationalPillar {
   id: string;
@@ -53,9 +54,7 @@ export function LoginBrandPanel() {
 
       {/* Top Brand Mark */}
       <div className="relative z-10 flex items-center gap-3.5">
-        <div className="w-11 h-11 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
-          <HandHeart size={22} className="text-white" />
-        </div>
+        <IhsanLogo variant="white" className="w-9 h-9" />
         <div>
           <span className="inline-block py-0.5 text-lg font-bold tracking-tight leading-tight brand-metallic-shimmer">
             منظومة إحسان

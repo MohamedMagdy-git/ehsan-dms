@@ -5,12 +5,12 @@ import { useApp } from '@/context/app-context';
 import {
   HeartHandshake,
   CheckCircle2,
-  ShieldCheck,
   Plus,
   ArrowRight,
   Sparkles,
   Heart,
 } from 'lucide-react';
+import { IhsanLogo } from '@/components/ui/ihsan-logo';
 import { RoleInspirationalCard } from '@/components/common/role-inspirational-card';
 import { CustomSelect } from '@/components/ui/custom-select';
 
@@ -289,9 +289,7 @@ export function DonorPortalView() {
       {/* Top Navigation & Return Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 bg-white border border-slate-200 rounded-xl shadow-xs">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-800">
-            <ShieldCheck size={18} />
-          </div>
+          <IhsanLogo variant="colored" className="w-8 h-8" />
           <div>
             <h2 className="text-sm font-bold text-slate-900">بوابة وخدمات المتبرعين</h2>
             <p className="text-[11px] text-slate-500">

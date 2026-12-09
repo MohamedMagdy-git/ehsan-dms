@@ -7,6 +7,7 @@ import { MonthlyAllocation, BeneficiaryCase, AllocationItem } from '@/types';
 import { tafqeetNumberToArabicWords } from '@/lib/tafqeet';
 import { getDefaultDeliveryNote } from '@/lib/payout-helpers';
 import { CustomSelect } from '@/components/ui/custom-select';
+import { IhsanLogo } from '@/components/ui/ihsan-logo';
 
 interface QuickFieldDeliveryModalProps {
   isOpen: boolean;
@@ -302,9 +303,12 @@ export function QuickFieldDeliveryModal({
         <div className="print-sheet w-full max-w-4xl mx-auto bg-white rounded-2xl shadow-xl border border-slate-200 p-4 sm:p-6 space-y-3 text-slate-900">
           {/* 1. الترويسة العلوية العريضة والمباشرة */}
           <div className="border-b-2 border-slate-900 pb-2 text-center">
-            <h1 className="text-lg sm:text-xl font-black text-slate-950 tracking-tight tabular-nums">
-              {batchTitle} - {scopeLabel} - إجمالي: {totalCustody.toLocaleString('en-US')} ج.م
-            </h1>
+            <div className="flex items-center justify-center gap-2.5">
+              <IhsanLogo variant="colored" className="w-7 h-7" />
+              <h1 className="text-lg sm:text-xl font-black text-slate-950 tracking-tight tabular-nums">
+                {batchTitle} - {scopeLabel} - إجمالي: {totalCustody.toLocaleString('en-US')} ج.م
+              </h1>
+            </div>
             <div className="text-xs font-bold text-slate-700 mt-1 flex items-center justify-center gap-2 flex-wrap">
               <span>الباحث المسؤول: {selectedResearcher === 'all' ? 'كافة الباحثين' : selectedResearcher}</span>
               <span>·</span>

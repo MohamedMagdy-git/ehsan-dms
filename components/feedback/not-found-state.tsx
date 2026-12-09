@@ -3,7 +3,8 @@
 import React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, FileQuestion, HandHeart, Home } from 'lucide-react';
+import { ArrowRight, FileQuestion, Home } from 'lucide-react';
+import { IhsanLogo } from '@/components/ui/ihsan-logo';
 
 export function NotFoundState() {
   const router = useRouter();
@@ -35,7 +36,7 @@ export function NotFoundState() {
       {/* Quiet Institutional Brand Header */}
       <div className="relative z-10 mb-8 flex items-center gap-2.5 text-slate-700">
         <div className="w-9 h-9 rounded-xl bg-[var(--brand-primary)] text-white flex items-center justify-center shadow-xs">
-          <HandHeart size={18} strokeWidth={2} />
+          <IhsanLogo variant="white" className="w-5 h-5" />
         </div>
         <div className="text-right leading-tight">
           <span className="block text-sm font-bold text-slate-900">منظومة إحسان</span>

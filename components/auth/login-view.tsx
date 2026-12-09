@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { AlertCircle, Eye, EyeOff, HandHeart, Info, Loader2, Lock, User, X } from 'lucide-react';
+import { AlertCircle, Eye, EyeOff, Info, Loader2, Lock, User, X } from 'lucide-react';
+import { IhsanLogo } from '@/components/ui/ihsan-logo';
 import { useAuth } from '@/context/auth-context';
 import { useToast } from '@/context/toast-context';
 import { LoginBrandPanel } from './login-brand-panel';
@@ -63,7 +64,7 @@ export function LoginView() {
         {/* Mobile & Tablet Brand Lockup */}
         <div className="relative z-10 flex lg:hidden items-center justify-center gap-3 pt-2">
           <div className="w-11 h-11 rounded-2xl bg-[var(--brand-primary)] text-white flex items-center justify-center shadow-xs shrink-0">
-            <HandHeart size={22} />
+            <IhsanLogo variant="white" className="w-6 h-6" />
           </div>
           <div className="text-right">
             <span className="block text-base font-bold text-slate-900 leading-tight">

@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useState, useSyncExternalStore } from 'react';
-import { Download, X, Share2, PlusSquare, HandHeart } from 'lucide-react';
+import { Download, X, Share2, PlusSquare } from 'lucide-react';
 import { usePWAInstall } from '@/hooks/use-pwa-install';
+import { IhsanLogo } from '@/components/ui/ihsan-logo';
 
 const STORAGE_KEY = 'ehsan_pwa_install_dismissed';
 
@@ -90,7 +91,7 @@ export function PWAInstallWidget({ collapsed = false }: PWAInstallWidgetProps) {
           title="تثبيت تطبيق إحسان"
           aria-label="تثبيت تطبيق إحسان"
         >
-          <HandHeart size={19} className="text-[var(--brand-sidebar-icon-active)] group-hover:text-white transition-colors" />
+          <IhsanLogo variant="white" className="w-5 h-5" />
         </button>
 
         {/* iOS Instruction Modal */}
@@ -154,10 +155,10 @@ export function PWAInstallWidget({ collapsed = false }: PWAInstallWidgetProps) {
   return (
     <>
       <div className="relative overflow-hidden rounded-2xl p-4 mx-3 my-2 text-white bg-white/[0.07] border border-white/15 shrink-0 select-none animate-in fade-in duration-200">
-        {/* Top Header: Official HandHeart Logo + Subtle Close Button */}
+        {/* Top Header: Official Ihsan Logo + Subtle Close Button */}
         <div className="relative z-10 flex items-center justify-between">
-          <div className="w-8 h-8 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-[var(--brand-sidebar-icon-active)] shrink-0">
-            <HandHeart size={18} className="text-[var(--brand-sidebar-icon-active)]" />
+          <div className="w-8 h-8 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
+            <IhsanLogo variant="white" className="w-5 h-5" />
           </div>
 
           <button

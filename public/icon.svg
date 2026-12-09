@@ -1,33 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <defs>
-    <linearGradient id="ehsanBgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#172532"/>
-      <stop offset="100%" stop-color="#111C26"/>
-    </linearGradient>
-    <linearGradient id="heartGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#3CC3CD"/>
-      <stop offset="100%" stop-color="#028892"/>
-    </linearGradient>
-  </defs>
-
-  <!-- Background with smooth rounded squircle corners -->
-  <rect width="512" height="512" rx="112" fill="url(#ehsanBgGrad)"/>
-
-  <!-- Subtle glow / inner badge circle -->
-  <circle cx="256" cy="256" r="190" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="3"/>
-  <circle cx="256" cy="256" r="160" fill="rgba(255,255,255,0.03)" stroke="rgba(60,195,205,0.18)" stroke-width="2"/>
-
-  <!-- Official HandHeart Emblem (Identical to Sidebar Header Logo) Scaled and Centered -->
-  <g transform="translate(106, 106) scale(12.5)" fill="none" stroke="#3CC3CD" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-    <!-- Hand base and fingers -->
-    <path d="M11 14h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 16" />
-    <path d="m7 20 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9" />
-    <path d="m2 15 6 6" />
-    <!-- Heart with luminous aqua glow -->
-    <path d="M19.5 8.5c.7-.7 1.5-1.6 1.5-2.7A2.8 2.8 0 0 0 18.2 3c-1.4 0-2.3.8-3.2 2-1-1.2-1.8-2-3.2-2A2.8 2.8 0 0 0 9 5.8c0 1.1.8 2 1.5 2.7l4.5 4.5 4.5-4.5z" 
-          fill="url(#heartGrad)" 
-          fill-opacity="0.3" 
-          stroke="#3CC3CD" 
-          stroke-width="1.85"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1384 1384" width="512" height="512">
+  <rect width="1384" height="1384" rx="280" fill="#005756" />
+  <g transform="translate(222, 222) scale(0.68)" fill="#FFFFFF" fill-rule="evenodd">
+    <path d="M232.21,1383.64C93.57,1023.47,267.89,738.16,660.45,732.71c285.91-4,636.09,28.9,721.48-420.19-306,298-599.84,90.91-966.34,191.27-448.79,122.92-570.8,649.36-183.38,879.85" />
+    <path d="M526.16,7.39C641.1-23.4,759.24,44.81,790,159.75S752.62,392.82,637.69,423.62s-233.08-37.4-263.88-152.34S411.22,38.19,526.16,7.39" />
   </g>
 </svg>

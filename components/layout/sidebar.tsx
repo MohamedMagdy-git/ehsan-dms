@@ -3,9 +3,10 @@
 import React from 'react';
 import { motion, MotionConfig } from 'motion/react';
 import { useApp } from '@/context/app-context';
-import { ChevronRight, ChevronLeft, HandHeart } from 'lucide-react';
+import { ChevronRight, ChevronLeft } from 'lucide-react';
 import { normalizeCaseStatus } from '@/lib/case-status';
 import { useOnlineStatus } from '@/hooks/use-online-status';
+import { IhsanLogo } from '@/components/ui/ihsan-logo';
 import { PWAInstallWidget } from './pwa-install-widget';
 import { buildAdminNavGroups } from './sidebar-nav-data';
 import { SidebarMobileProfileCard } from './sidebar-profile-card';
@@ -74,11 +75,9 @@ export function Sidebar({
         >
           {!collapsed ? (
             <>
-              <div className="group flex items-center gap-3 cursor-default">
-                <div className="w-10 h-10 rounded-[14px] bg-white/[0.08] border border-white/15 flex items-center justify-center relative shrink-0 transition-all duration-300 group-hover:scale-105 group-hover:bg-white/[0.13] group-hover:border-white/25 group-hover:shadow-[0_0_16px_rgba(94,234,212,0.22)] motion-reduce:transition-none motion-reduce:group-hover:scale-100">
-                  <HandHeart size={20} className="relative z-10 text-white" />
-                </div>
-                <div>
+              <div className="flex items-center gap-3 cursor-default min-w-0">
+                <IhsanLogo variant="white" className="w-9 h-9 shrink-0" />
+                <div className="min-w-0">
                   <h1 className="inline-block py-0.5 font-bold text-base leading-tight tracking-tight brand-hover-shimmer">
                     منظومة إحسان
                   </h1>
@@ -91,7 +90,7 @@ export function Sidebar({
               <button
                 type="button"
                 onClick={onToggleCollapse}
-                className="hidden lg:flex items-center justify-center w-7 h-7 rounded-lg text-white/70 hover:text-white hover:bg-white/10 active:scale-95 transition-all cursor-pointer"
+                className="hidden lg:flex items-center justify-center w-7 h-7 rounded-lg text-white/70 hover:text-white hover:bg-white/10 active:scale-95 transition-all cursor-pointer shrink-0"
                 title="تصغير القائمة"
                 aria-label="تصغير القائمة"
               >
