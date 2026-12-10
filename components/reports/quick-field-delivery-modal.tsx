@@ -15,7 +15,7 @@ interface QuickFieldDeliveryModalProps {
   allocation: MonthlyAllocation;
   cases: BeneficiaryCase[];
   initialResearcher?: string;
-  fieldNotes: Record<string, string>;
+  fieldNotes?: Record<string, string>;
 }
 
 function formatBeneficiaryDisplayName(caseObj?: BeneficiaryCase, fallbackName?: string): string {
@@ -41,7 +41,7 @@ export function QuickFieldDeliveryModal({
   allocation,
   cases,
   initialResearcher = 'all',
-  fieldNotes,
+  fieldNotes = {},
 }: QuickFieldDeliveryModalProps) {
   const [mounted, setMounted] = useState(false);
   const [selectedResearcher, setSelectedResearcher] = useState<string>(initialResearcher);
@@ -50,6 +50,24 @@ export function QuickFieldDeliveryModal({
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented) {
+        onClose();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen, onClose]);
 
   const caseMap = useMemo(() => {
     const map = new Map<string, BeneficiaryCase>();
@@ -172,6 +190,9 @@ export function QuickFieldDeliveryModal({
   const modalJSX = (
     <div
       id="quick-delivery-modal-root"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="quick-delivery-modal-title"
       className="fixed inset-0 h-dvh z-[70] bg-slate-900/80 backdrop-blur-xs flex flex-col overflow-hidden print:p-0 print:bg-white print:overflow-visible print:static print:inset-auto print:block print:w-full print:h-auto"
       dir="rtl"
     >
@@ -227,7 +248,10 @@ export function QuickFieldDeliveryModal({
           <div className="px-4 py-3 sm:px-6 sm:py-4 bg-slate-50 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <h2 className="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2 flex-wrap">
+                <h2
+                  id="quick-delivery-modal-title"
+                  className="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2 flex-wrap"
+                >
                   <span className="truncate">كشف الصرف الميداني للباحث</span>
                   <span className="text-[11px] bg-white border border-slate-200 text-slate-700 px-2 py-0.5 rounded-md font-semibold shrink-0 tabular-nums">
                     {formatCasesCountLabel(items.length)} · A4

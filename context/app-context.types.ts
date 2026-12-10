@@ -43,6 +43,8 @@ export type CaseDetailsTab =
   | 'visits'
   | 'notes';
 
+export type ResearchTargetTab = 'first_visit' | 'revision' | 'overdue' | 'all';
+
 export interface AppContextType {
   // Navigation & State
   activeSection: string;
@@ -51,6 +53,8 @@ export interface AppContextType {
   setReportsTargetPeriod: (period: string | null) => void;
   casesTargetFilter: string | null;
   setCasesTargetFilter: (filter: string | null) => void;
+  researchTargetTab: ResearchTargetTab | null;
+  setResearchTargetTab: (tab: ResearchTargetTab | null) => void;
   selectedCaseId: string | null;
   setSelectedCaseId: (id: string | null) => void;
   selectedCaseTab: CaseDetailsTab;

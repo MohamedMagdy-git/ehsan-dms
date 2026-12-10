@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { useApp } from '@/context/app-context';
 import {
@@ -11,7 +11,7 @@ import {
   CheckCircle2,
   X,
   Check,
-  FileSpreadsheet,
+  Printer,
   AlertCircle,
   Plus,
   MapPin,
@@ -22,6 +22,7 @@ import { MoneyDisplay } from '@/components/common/money-display';
 import { CASE_STATUS_META, normalizeCaseStatus } from '@/lib/case-status';
 import { DashboardAnalyticsCharts } from '@/components/dashboard/dashboard-analytics-charts';
 import { CumulativeFamilySupportCard } from '@/components/dashboard/cumulative-family-support-card';
+import { QuickFieldDeliveryModal } from '@/components/reports/quick-field-delivery-modal';
 import { ModalPortal } from '@/components/ui/modal-portal';
 
 function describeDonutSector(
@@ -112,22 +113,20 @@ export function DashboardView() {
     donations,
     dashboardCycle,
     setActiveSection,
+    setCurrentPeriod,
     setCasesTargetFilter,
+    setResearchTargetTab,
     setSelectedCaseId,
+    openCaseDetails,
     setIsNewCaseModalOpen,
     auditLogs,
-    approveAllocation,
-    currentSessionProfile,
   } = useApp();
 
   const [showDonationBreakdownModal, setShowDonationBreakdownModal] = useState(false);
   const [showFamiliesStatusModal, setShowFamiliesStatusModal] = useState(false);
   const [showAuditLogModal, setShowAuditLogModal] = useState(false);
   const [auditLogCategory, setAuditLogCategory] = useState<AuditFilterCategory>('all');
-  const [isQuickApproveModalOpen, setIsQuickApproveModalOpen] = useState(false);
-  const [isApprovingCycle, setIsApprovingCycle] = useState(false);
-  const approveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const cancelApproveBtnRef = useRef<HTMLButtonElement | null>(null);
+  const [isQuickPrintModalOpen, setIsQuickPrintModalOpen] = useState(false);
   const [hoveredSliceIndex, setHoveredSliceIndex] = useState<number | null>(null);
   const prefersReducedMotion = useReducedMotion();
   const sectionTransition = prefersReducedMotion
@@ -186,24 +185,15 @@ export function DashboardView() {
     dashboardCycle?.batchTitle || dashboardCycle?.periodLabel || 'دورة الصرف الحالية';
   const dashboardCyclePeriodLabel = dashboardCycle?.periodLabel || dashboardCycleTitle;
   const fundedFamiliesCount = dashboardCycle?.summary.fundedCasesCount ?? metrics.eligibleCases;
-  const cycleApprovalAmount =
-    dashboardCycle?.summary.totalAllocated ?? metrics.approvedAssistanceTotal;
-  const remainingAfterApproval = metrics.netTreasuryBalance - cycleApprovalAmount;
-  const hasInsufficientLiquidity = remainingAfterApproval < 0;
-  const canConfirmQuickApprove =
-    Boolean(dashboardCycle) &&
-    !isAllocationApproved &&
-    !isApprovingCycle &&
-    !hasInsufficientLiquidity &&
-    fundedFamiliesCount > 0 &&
-    cycleApprovalAmount > 0;
 
-  const approverDisplayName = currentSessionProfile?.name
-    ? `${currentSessionProfile.name} (${currentSessionProfile.badgeLabel || currentSessionProfile.title})`
-    : 'أ. أحمد الجزار (رئيس المبادرة)';
-
-  // Card 2: Dynamic featured approved exception case
-  const featuredExceptionCase = cases.find((c) => Boolean(c.vulnerability?.exceptionApproved));
+  // Card 2: Dynamic featured approved exception case (active eligible cases only)
+  const featuredExceptionCase = cases.find((c) => {
+    const canonical = normalizeCaseStatus(c.status, c.isVisitOverdue);
+    return (
+      (canonical === 'approved' || canonical === 'needs_update') &&
+      Boolean(c.vulnerability?.exceptionApproved)
+    );
+  });
   const featuredExceptionAllocItem = featuredExceptionCase
     ? dashboardCycle?.items.find((item) => item.caseId === featuredExceptionCase.id)
     : undefined;
@@ -241,40 +231,8 @@ export function DashboardView() {
     return canonical === 'pending_review' || canonical === 'needs_revision';
   }).length;
 
-  // Handle cycle approval from dashboard after in-app confirmation
-  const handleQuickApproveCycle = () => {
-    if (!dashboardCycle || !canConfirmQuickApprove) return;
-    setIsApprovingCycle(true);
-    if (approveTimerRef.current) {
-      clearTimeout(approveTimerRef.current);
-    }
-    approveTimerRef.current = setTimeout(() => {
-      approveAllocation(dashboardCycle.period, approverDisplayName);
-      setIsApprovingCycle(false);
-      setIsQuickApproveModalOpen(false);
-      approveTimerRef.current = null;
-    }, 400);
-  };
-
-  useEffect(() => {
-    return () => {
-      if (approveTimerRef.current) {
-        clearTimeout(approveTimerRef.current);
-      }
-    };
-  }, []);
-
-  useEffect(() => {
-    if (isQuickApproveModalOpen) {
-      cancelApproveBtnRef.current?.focus();
-    }
-  }, [isQuickApproveModalOpen]);
-
   const isAnyDashboardModalOpen =
-    showDonationBreakdownModal ||
-    showFamiliesStatusModal ||
-    isQuickApproveModalOpen ||
-    showAuditLogModal;
+    showDonationBreakdownModal || showFamiliesStatusModal || showAuditLogModal;
 
   useEffect(() => {
     if (!isAnyDashboardModalOpen) return;
@@ -283,11 +241,7 @@ export function DashboardView() {
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      if (isQuickApproveModalOpen) {
-        if (!isApprovingCycle) {
-          setIsQuickApproveModalOpen(false);
-        }
-      } else if (showAuditLogModal) {
+      if (showAuditLogModal) {
         setShowAuditLogModal(false);
       } else if (showFamiliesStatusModal) {
         setShowFamiliesStatusModal(false);
@@ -303,8 +257,6 @@ export function DashboardView() {
     };
   }, [
     isAnyDashboardModalOpen,
-    isQuickApproveModalOpen,
-    isApprovingCycle,
     showAuditLogModal,
     showFamiliesStatusModal,
     showDonationBreakdownModal,
@@ -329,11 +281,11 @@ export function DashboardView() {
     return getAuditLogCategory(log) === auditLogCategory;
   });
 
-  const handleExportExcel = async () => {
+  const handleNavigateToAllocation = () => {
     if (dashboardCycle) {
-      const { exportMonthlyAllocationToExcel } = await import('@/services/excel-export');
-      await exportMonthlyAllocationToExcel(dashboardCycle, cases);
+      setCurrentPeriod(dashboardCycle.period);
     }
+    setActiveSection('allocation');
   };
 
   const safeTotalCases = metrics.totalCases || 1;
@@ -582,7 +534,7 @@ export function DashboardView() {
                 />
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
-                متابعة وضع كل أسرة من التسجيل حتى تسليم المساعدة بوضوح
+                متابعة وضع كل أسرة من التسجيل حتى تسليم المساعدة
               </p>
             </div>
           </div>
@@ -766,11 +718,11 @@ export function DashboardView() {
       {/* 4. Actionable Management Decisions & Alerts (قرارات وتنبيهات اليوم) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Card 1: Cycle Approval Decision (Strictly bound to dashboardCycle) */}
-        <div className="p-5 bg-white rounded-xl border border-slate-200/80 shadow-none flex flex-col justify-between">
-          <div>
+        <div className="p-5 bg-white rounded-xl border border-slate-200/80 shadow-none flex flex-col gap-4 min-w-0 overflow-hidden">
+          <div className="min-w-0">
             <div className="flex items-center justify-between gap-2">
               <span
-                className={`inline-flex items-center gap-1.5 text-xs font-semibold tracking-tight ${
+                className={`inline-flex items-center gap-1.5 text-xs font-semibold tracking-tight shrink-0 ${
                   isAllocationApproved ? 'text-[#005756]' : 'text-slate-700'
                 }`}
               >
@@ -799,42 +751,33 @@ export function DashboardView() {
             )}
           </div>
 
-          <div className="pt-3 border-t border-slate-100 mt-4 flex items-center gap-2">
+          <div className="mt-auto pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
             {!isAllocationApproved ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setIsQuickApproveModalOpen(true)}
-                  disabled={isApprovingCycle || !dashboardCycle}
-                  className="flex-1 min-h-[40px] py-2 px-3 bg-[#005756] hover:bg-[#004746] text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
-                >
-                  <Check size={14} />
-                  <span>{isApprovingCycle ? 'جاري الاعتماد...' : 'اعتماد الصرف'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveSection('allocation')}
-                  className="min-h-[40px] py-2 px-3.5 bg-white border border-slate-200/80 text-slate-700 hover:bg-slate-50 text-xs font-semibold rounded-xl cursor-pointer transition-colors"
-                >
-                  مراجعة الكشف
-                </button>
-              </>
+              <button
+                type="button"
+                onClick={handleNavigateToAllocation}
+                className="w-full flex-1 min-h-[40px] py-2 px-3 bg-[#005756] hover:bg-[#004746] text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+              >
+                <span>مراجعة واعتماد الكشف</span>
+                <ChevronLeft size={14} className="shrink-0" />
+              </button>
             ) : (
               <>
                 <button
                   type="button"
-                  onClick={handleExportExcel}
-                  className="flex-1 min-h-[40px] py-2 px-3 bg-[#005756] hover:bg-[#004746] text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                  onClick={() => setIsQuickPrintModalOpen(true)}
+                  disabled={!dashboardCycle}
+                  className="flex-[2_1_auto] min-h-[40px] py-2 px-3 bg-[#005756] hover:bg-[#004746] text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <FileSpreadsheet size={14} />
-                  <span>تصدير كشف إكسل</span>
+                  <Printer size={14} className="shrink-0" />
+                  <span>طباعة كشف الصرف</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => setActiveSection('allocation')}
-                  className="min-h-[40px] py-2 px-3.5 bg-white border border-slate-200/80 text-slate-700 hover:bg-slate-50 text-xs font-semibold rounded-xl cursor-pointer transition-colors"
+                  onClick={handleNavigateToAllocation}
+                  className="flex-[1_1_auto] min-h-[40px] py-2 px-3 bg-white border border-slate-200/80 text-slate-700 hover:bg-slate-50 text-xs font-semibold rounded-xl flex items-center justify-center cursor-pointer transition-colors whitespace-nowrap"
                 >
-                  إدارة الدورات
+                  توزيع الميزانية
                 </button>
               </>
             )}
@@ -842,15 +785,15 @@ export function DashboardView() {
         </div>
 
         {/* Card 2: Exceptions & Urgent Case Review */}
-        <div className="p-5 bg-white rounded-xl border border-slate-200/80 shadow-none flex flex-col justify-between">
+        <div className="p-5 bg-white rounded-xl border border-slate-200/80 shadow-none flex flex-col gap-4 min-w-0 overflow-hidden">
           {featuredExceptionCase ? (
             <>
-              <div>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-slate-600 tracking-tight">
+              <div className="min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-slate-600 tracking-tight truncate">
                     حالة استثناء معتمدة
                   </span>
-                  <span className="text-xs tabular-nums text-slate-400" dir="ltr">
+                  <span className="text-xs tabular-nums text-slate-400 shrink-0" dir="ltr">
                     {featuredExceptionCase.code}
                   </span>
                 </div>
@@ -868,26 +811,26 @@ export function DashboardView() {
                 </p>
               </div>
 
-              <div className="pt-3 border-t border-slate-100 mt-4 flex items-center justify-between">
-                <span className="text-xs text-slate-500 font-medium tabular-nums">
+              <div className="mt-auto pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs text-slate-500 font-medium tabular-nums truncate min-w-0">
                   {featuredExceptionCase.vulnerability?.confidenceScore
                     ? `تقدير الباحث: ${featuredExceptionCase.vulnerability.confidenceScore}%`
                     : `الباحث: ${featuredExceptionCase.assignedResearcher}`}
                 </span>
                 <button
                   type="button"
-                  onClick={() => setSelectedCaseId(featuredExceptionCase.id)}
-                  className="text-xs text-slate-700 hover:text-[#005756] font-semibold flex items-center gap-1 cursor-pointer transition-colors"
+                  onClick={() => openCaseDetails(featuredExceptionCase.id, 'profile')}
+                  className="text-xs text-slate-700 hover:text-[#005756] font-semibold flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap shrink-0"
                 >
                   <span>مراجعة الملف</span>
-                  <ChevronLeft size={14} />
+                  <ChevronLeft size={14} className="shrink-0" />
                 </button>
               </div>
             </>
           ) : (
             <>
-              <div>
-                <div className="flex items-center justify-between">
+              <div className="min-w-0">
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-slate-600 tracking-tight">
                     حالات الاستثناء
                   </span>
@@ -901,14 +844,17 @@ export function DashboardView() {
                 </p>
               </div>
 
-              <div className="pt-3 border-t border-slate-100 mt-4 flex items-center justify-end">
+              <div className="mt-auto pt-3 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2">
                 <button
                   type="button"
-                  onClick={() => setActiveSection('cases')}
-                  className="text-xs text-slate-700 hover:text-[#005756] font-semibold flex items-center gap-1 cursor-pointer transition-colors"
+                  onClick={() => {
+                    setCasesTargetFilter(null);
+                    setActiveSection('cases');
+                  }}
+                  className="text-xs text-slate-700 hover:text-[#005756] font-semibold flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap shrink-0"
                 >
                   <span>عرض سجل الحالات</span>
-                  <ChevronLeft size={14} />
+                  <ChevronLeft size={14} className="shrink-0" />
                 </button>
               </div>
             </>
@@ -916,16 +862,16 @@ export function DashboardView() {
         </div>
 
         {/* Card 3: Overdue Visits & Incomplete Documents (Calm Rose text strictly for urgent alert) */}
-        <div className="p-5 bg-white rounded-xl border border-slate-200/80 shadow-none flex flex-col justify-between">
+        <div className="p-5 bg-white rounded-xl border border-slate-200/80 shadow-none flex flex-col gap-4 min-w-0 overflow-hidden">
           {featuredOverdueCase ? (
             <>
-              <div>
+              <div className="min-w-0">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-600 tracking-tight">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-600 tracking-tight shrink-0">
                     <AlertTriangle size={14} />
                     تأخر في الزيارة الميدانية
                   </span>
-                  <span className="text-xs text-rose-600 font-bold tabular-nums">
+                  <span className="text-xs text-rose-600 font-bold tabular-nums truncate">
                     {overdueVisitCases.length > 1
                       ? `${formatFamiliesCount(overdueVisitCases.length)} متأخرة`
                       : featuredOverdueCase.lastVisitDate
@@ -948,23 +894,26 @@ export function DashboardView() {
                 </p>
               </div>
 
-              <div className="pt-3 border-t border-slate-100 mt-4 flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-500">
+              <div className="mt-auto pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-medium text-slate-500 truncate min-w-0">
                   الباحث: {featuredOverdueCase.assignedResearcher}
                 </span>
                 <button
                   type="button"
-                  onClick={() => setActiveSection('research')}
-                  className="text-xs text-rose-600 hover:text-rose-700 font-semibold flex items-center gap-1 cursor-pointer transition-colors"
+                  onClick={() => {
+                    setResearchTargetTab('overdue');
+                    setActiveSection('research');
+                  }}
+                  className="text-xs text-rose-600 hover:text-rose-700 font-semibold flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap shrink-0"
                 >
-                  <span>تحديد موعد زيارة</span>
-                  <ChevronLeft size={14} />
+                  <span>متابعة التحديث الدوري</span>
+                  <ChevronLeft size={14} className="shrink-0" />
                 </button>
               </div>
             </>
           ) : (
             <>
-              <div>
+              <div className="min-w-0">
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#005756] tracking-tight">
                     <CheckCircle2 size={14} />
@@ -981,14 +930,17 @@ export function DashboardView() {
                 </p>
               </div>
 
-              <div className="pt-3 border-t border-slate-100 mt-4 flex items-center justify-end">
+              <div className="mt-auto pt-3 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2">
                 <button
                   type="button"
-                  onClick={() => setActiveSection('research')}
-                  className="text-xs text-[#005756] hover:underline font-semibold flex items-center gap-1 cursor-pointer transition-colors"
+                  onClick={() => {
+                    setResearchTargetTab('all');
+                    setActiveSection('research');
+                  }}
+                  className="text-xs text-[#005756] hover:underline font-semibold flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap shrink-0"
                 >
                   <span>جدول الزيارات الميدانية</span>
-                  <ChevronLeft size={14} />
+                  <ChevronLeft size={14} className="shrink-0" />
                 </button>
               </div>
             </>
@@ -1579,151 +1531,15 @@ export function DashboardView() {
         </ModalPortal>
       )}
 
-      {/* Modal 3: Quick Cycle Approval Confirmation Modal */}
-      {isQuickApproveModalOpen && dashboardCycle && (
-        <ModalPortal>
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="quick-approve-modal-title"
-            aria-describedby="quick-approve-modal-desc"
-            className="fixed inset-0 z-[60] bg-slate-950/40 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150"
-            onClick={() => {
-              if (!isApprovingCycle) {
-                setIsQuickApproveModalOpen(false);
-              }
-            }}
-          >
-          <div
-            className="bg-white rounded-2xl max-w-lg w-full border border-slate-200/80 shadow-lg overflow-hidden flex flex-col max-h-[90vh] text-right"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Header */}
-            <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-4 shrink-0">
-              <div>
-                <h3 id="quick-approve-modal-title" className="text-lg font-bold text-slate-800">
-                  تأكيد اعتماد كشف الصرف الشهري
-                </h3>
-                <p id="quick-approve-modal-desc" className="text-xs text-slate-500 mt-1">
-                  راجع ملخص الدورة قبل الاعتماد وإصدار عُهد التسليم للباحثين.
-                </p>
-              </div>
-              <button
-                type="button"
-                disabled={isApprovingCycle}
-                onClick={() => setIsQuickApproveModalOpen(false)}
-                className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 rounded-lg transition-colors cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/35"
-                aria-label="إغلاق"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            {/* Body */}
-            <div className="p-6 bg-white space-y-4 overflow-y-auto">
-              <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3 text-xs">
-                <div className="flex items-center justify-between gap-3 pb-2.5 border-b border-slate-200/80">
-                  <span className="text-slate-500 font-medium">الدورة الشهرية</span>
-                  <span className="font-bold text-slate-800">
-                    {dashboardCycleTitle}
-                    {dashboardCyclePeriodLabel && dashboardCyclePeriodLabel !== dashboardCycleTitle
-                      ? ` (${dashboardCyclePeriodLabel})`
-                      : ''}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between gap-3 pb-2.5 border-b border-slate-200/80">
-                  <span className="text-slate-500 font-medium">عدد الأسر المدرجة في الكشف</span>
-                  <span className="font-bold text-slate-800 tabular-nums">
-                    {formatFamiliesCount(fundedFamiliesCount)}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between gap-3 pb-2.5 border-b border-slate-200/80">
-                  <span className="text-slate-500 font-medium">إجمالي مبلغ الصرف</span>
-                  <MoneyDisplay amount={cycleApprovalAmount} size="sm" variant="neutral" />
-                </div>
-
-                <div className="flex items-center justify-between gap-3 pb-2.5 border-b border-slate-200/80">
-                  <span className="text-slate-500 font-medium">السيولة المتاحة في الخزنة</span>
-                  <MoneyDisplay amount={metrics.netTreasuryBalance} size="xs" variant="neutral" />
-                </div>
-
-                <div className="flex items-center justify-between gap-3">
-                  <span
-                    className={`font-medium ${
-                      hasInsufficientLiquidity ? 'text-rose-600' : 'text-slate-500'
-                    }`}
-                  >
-                    {hasInsufficientLiquidity
-                      ? 'العجز عن السيولة المتاحة'
-                      : 'الرصيد المتبقي بعد الصرف'}
-                  </span>
-                  {hasInsufficientLiquidity ? (
-                    <MoneyDisplay
-                      amount={Math.abs(remainingAfterApproval)}
-                      size="xs"
-                      variant="rose"
-                    />
-                  ) : (
-                    <MoneyDisplay amount={remainingAfterApproval} size="xs" variant="teal" />
-                  )}
-                </div>
-              </div>
-
-              {hasInsufficientLiquidity ? (
-                <div className="flex items-start gap-2 text-xs text-rose-600 leading-relaxed">
-                  <AlertCircle size={15} className="shrink-0 mt-0.5" />
-                  <p>
-                    إجمالي مبلغ الصرف يتجاوز الرصيد المتاح في الخزنة. يُرجى مراجعة الكشف لتعديل
-                    المبالغ أو إضافة التبرعات المستلمة أولاً.
-                  </p>
-                </div>
-              ) : (
-                <p className="text-xs text-slate-500 leading-relaxed">
-                  بعد التأكيد سيتم اعتماد الكشف وتحديث عُهد الباحثين الميدانيين تلقائياً.
-                </p>
-              )}
-            </div>
-
-            {/* Footer */}
-            <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
-              <button
-                ref={cancelApproveBtnRef}
-                type="button"
-                disabled={isApprovingCycle}
-                onClick={() => setIsQuickApproveModalOpen(false)}
-                className="px-3 py-2 text-xs font-semibold text-slate-500 hover:text-slate-700 rounded-xl transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/35"
-              >
-                تراجع
-              </button>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  disabled={isApprovingCycle}
-                  onClick={() => {
-                    setIsQuickApproveModalOpen(false);
-                    setActiveSection('allocation');
-                  }}
-                  className="px-3.5 py-2 text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 rounded-xl transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/35"
-                >
-                  مراجعة الكشف بالتفصيل
-                </button>
-                <button
-                  type="button"
-                  onClick={handleQuickApproveCycle}
-                  disabled={!canConfirmQuickApprove}
-                  className="px-4 py-2 text-xs font-bold bg-[#005756] hover:bg-[#004746] text-white rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/35"
-                >
-                  <Check size={14} />
-                  <span>{isApprovingCycle ? 'جاري الاعتماد...' : 'تأكيد واعتماد الصرف'}</span>
-                </button>
-              </div>
-            </div>
-            </div>
-          </div>
-        </ModalPortal>
+      {/* Modal 3: Shared Quick Field Delivery Print Preview Modal (A4 / PDF) */}
+      {isQuickPrintModalOpen && dashboardCycle && (
+        <QuickFieldDeliveryModal
+          key={dashboardCycle.period}
+          isOpen={isQuickPrintModalOpen}
+          onClose={() => setIsQuickPrintModalOpen(false)}
+          allocation={dashboardCycle}
+          cases={cases}
+        />
       )}
 
       {/* Modal 4: Operational Decisions & Audit Log Modal */}

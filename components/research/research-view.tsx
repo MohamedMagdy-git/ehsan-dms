@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { useAuth } from '@/context/auth-context';
 import { useApp } from '@/context/app-context';
@@ -20,7 +20,16 @@ const RESEARCHER_REMINDER_DISMISSED_KEY = 'ehsan_researcher_reminder_dismissed_v
 export function ResearchView() {
   const { user } = useAuth();
   const isResearcherPOV = user.role === 'researcher';
-  const { addVisit, setSelectedCaseId, openCaseDetails, openFieldSurvey, caseNotes, scoringConfig } = useApp();
+  const {
+    addVisit,
+    setSelectedCaseId,
+    openCaseDetails,
+    openFieldSurvey,
+    caseNotes,
+    scoringConfig,
+    researchTargetTab,
+    setResearchTargetTab,
+  } = useApp();
   const { scopedCases: cases, scopedVisits: visits } = useScopedData();
   const { toast } = useToast();
   const prefersReducedMotion = useReducedMotion();
@@ -30,7 +39,20 @@ export function ResearchView() {
   const getCaseNotesCount = (caseId: string): number => getAccessibleCaseNotesCount(caseId, caseNotes, user);
   const getCaseVisitsCount = (caseId: string): number => visits.filter((v) => v.caseId === caseId).length;
 
-  const [activeTab, setActiveTab] = useState<ResearchTabId>('first_visit');
+  const [activeTab, setActiveTab] = useState<ResearchTabId>(() => researchTargetTab || 'first_visit');
+  const [consumedTargetTab, setConsumedTargetTab] = useState<ResearchTabId | null>(researchTargetTab);
+
+  if (researchTargetTab && researchTargetTab !== consumedTargetTab) {
+    setConsumedTargetTab(researchTargetTab);
+    setActiveTab(researchTargetTab);
+  }
+
+  useEffect(() => {
+    if (researchTargetTab) {
+      setResearchTargetTab(null);
+    }
+  }, [researchTargetTab, setResearchTargetTab]);
+
   const [searchQuery, setSearchQuery] = useState('');
   const [showNewVisitModal, setShowNewVisitModal] = useState(false);
   const [isReminderDismissed, setIsReminderDismissed] = useState<boolean>(() => {

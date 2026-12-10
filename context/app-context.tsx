@@ -39,7 +39,11 @@ import {
   normalizeReportResearcher,
   normalizeVisitResearcher,
 } from '@/lib/researcher-relations';
-import type { CaseDetailsTab, AppContextType } from '@/context/app-context.types';
+import type {
+  CaseDetailsTab,
+  ResearchTargetTab,
+  AppContextType,
+} from '@/context/app-context.types';
 import {
   normalizeCaseWithLifecycle,
   ROLE_PROFILES,
@@ -58,7 +62,7 @@ import { useTreasuryCustodyActions } from '@/context/slices/use-treasury-custody
 import { useCasesActions } from '@/context/slices/use-cases-actions';
 import { useOfflineSync } from '@/context/slices/use-offline-sync';
 
-export type { CaseDetailsTab, AppContextType };
+export type { CaseDetailsTab, ResearchTargetTab, AppContextType };
 export {
   normalizeCaseWithLifecycle,
   ROLE_PROFILES,
@@ -76,6 +80,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [activeSection, setActiveSection] = useState<string>('dashboard');
   const [reportsTargetPeriod, setReportsTargetPeriod] = useState<string | null>(null);
   const [casesTargetFilter, setCasesTargetFilter] = useState<string | null>(null);
+  const [researchTargetTab, setResearchTargetTab] = useState<ResearchTargetTab | null>(null);
   const [selectedCaseId, setSelectedCaseId] = useState<string | null>(null);
   const [selectedCaseTab, setSelectedCaseTab] = useState<CaseDetailsTab>('profile');
   const [editingCase, setEditingCase] = useState<BeneficiaryCase | null>(null);
@@ -426,6 +431,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setReportsTargetPeriod,
         casesTargetFilter,
         setCasesTargetFilter,
+        researchTargetTab,
+        setResearchTargetTab,
         selectedCaseId,
         setSelectedCaseId,
         selectedCaseTab,
