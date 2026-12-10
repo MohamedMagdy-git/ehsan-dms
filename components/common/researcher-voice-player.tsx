@@ -86,10 +86,8 @@ export function ResearcherVoicePlayer({
 
   return (
     <div
-      className={`w-full max-w-full min-w-0 overflow-hidden rounded-2xl p-3 border transition-colors shadow-none flex flex-wrap lg:flex-nowrap items-center justify-between gap-x-3 gap-y-2.5 text-right ${
-        playback.isPlaying
-          ? 'bg-[var(--brand-tint)] border-[var(--brand-tint-border)]'
-          : 'bg-slate-50/90 border-slate-200/80'
+      className={`w-full max-w-full min-w-0 overflow-hidden rounded-xl p-3.5 bg-white border transition-colors shadow-none flex flex-wrap lg:flex-nowrap items-center justify-between gap-x-3 gap-y-2.5 text-right ${
+        playback.isPlaying ? 'border-[var(--brand-tint-border)]' : 'border-slate-200'
       } ${className}`}
       dir="rtl"
     >
@@ -127,8 +125,8 @@ export function ResearcherVoicePlayer({
         </div>
       </div>
 
-      <div className="order-3 lg:order-2 w-full lg:w-auto lg:flex-1 min-w-[200px] overflow-hidden flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-white/80 border border-slate-200/60">
-        <span className="text-[11px] text-slate-700 font-semibold shrink-0 tabular-nums">
+      <div className="order-3 lg:order-2 w-full lg:w-auto lg:flex-1 min-w-[200px] overflow-hidden flex items-center gap-2.5">
+        <span className="text-xs font-medium text-slate-500 leading-none shrink-0 tabular-nums">
           {formatAudioTime(playback.currentTime)}
         </span>
 
@@ -169,7 +167,7 @@ export function ResearcherVoicePlayer({
           })}
         </div>
 
-        <span className="text-[11px] text-slate-400 font-medium shrink-0 tabular-nums">
+        <span className="text-xs font-medium text-slate-500 leading-none shrink-0 tabular-nums">
           {formatAudioTime(playback.totalDuration)}
         </span>
       </div>
