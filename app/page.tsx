@@ -122,6 +122,7 @@ function MainApp() {
           onOpenMobile={() => setMobileSidebarOpen(true)}
           onOpenNewCase={() => setIsNewCaseModalOpen(true)}
           onOpenNewDonation={() => setIsNewDonationModalOpen(true)}
+          isMobileSidebarOpen={mobileSidebarOpen}
         />
 
         {/* View Content Viewport (Admin Perspective) */}

@@ -6,11 +6,13 @@ import { Menu, Plus } from 'lucide-react';
 import { NetworkStatusBadge } from '@/components/common/network-status-badge';
 import { IhsanLogo } from '@/components/ui/ihsan-logo';
 import { getSectionMeta } from '@/lib/navigation-config';
+import { useMobileHeaderAutoHide } from '@/hooks/use-mobile-header-auto-hide';
 
 interface HeaderProps {
   onOpenMobile: () => void;
   onOpenNewCase: () => void;
   onOpenNewDonation: () => void;
+  isMobileSidebarOpen?: boolean;
   title?: string;
   subtitle?: string;
 }
@@ -19,6 +21,7 @@ export function Header({
   onOpenMobile,
   onOpenNewCase,
   onOpenNewDonation,
+  isMobileSidebarOpen = false,
   title,
   subtitle,
 }: HeaderProps) {
@@ -30,13 +33,24 @@ export function Header({
     isSyncing,
   } = useApp();
 
+  const isMobileHeaderHidden = useMobileHeaderAutoHide({
+    lockedVisible: isMobileSidebarOpen,
+    resetKey: activeSection,
+  });
+
   const sectionMeta = getSectionMeta(activeSection, 'admin');
   const desktopTitle = title || sectionMeta.headerTitle;
   const desktopSubtitle = subtitle || sectionMeta.headerDescription;
   const mobileTitle = sectionMeta.mobileTitle || desktopTitle;
 
   return (
-    <header className="h-[calc(3.75rem+env(safe-area-inset-top,0px))] md:h-16 pt-[env(safe-area-inset-top,0px)] md:pt-0 md:py-0 backdrop-blur-md bg-white/90 border-b border-slate-200/70 px-3.5 sm:px-5 lg:px-8 flex items-center justify-between gap-2 sm:gap-4 sticky top-0 z-30 shadow-xs shadow-slate-900/[0.03] transition-colors w-full">
+    <header
+      className={`h-[calc(3.75rem+env(safe-area-inset-top,0px))] md:h-16 pt-[env(safe-area-inset-top,0px)] md:pt-0 md:py-0 backdrop-blur-md bg-white/90 border-b border-slate-200/70 px-3.5 sm:px-5 lg:px-8 flex items-center justify-between gap-2 sm:gap-4 sticky top-0 z-30 transition-transform duration-300 ease-out motion-reduce:transition-none will-change-transform w-full ${
+        isMobileHeaderHidden
+          ? '-translate-y-full shadow-none md:translate-y-0 md:shadow-xs md:shadow-slate-900/[0.03]'
+          : 'translate-y-0 shadow-xs shadow-slate-900/[0.03]'
+      }`}
+    >
       {/* Zone 1: Mobile toggle & Page Header */}
       <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
         <button

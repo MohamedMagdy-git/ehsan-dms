@@ -64,7 +64,7 @@ function RoleCardVisual({
         <span className="text-white/95 text-xs font-medium tracking-wide drop-shadow-sm truncate">
           {caption}
         </span>
-        <span className="text-teal-300 font-semibold text-xs drop-shadow-sm shrink-0">
+        <span className="font-aref-ruqaa font-normal text-teal-300 text-base leading-none drop-shadow-sm shrink-0">
           إحسان
         </span>
       </div>
