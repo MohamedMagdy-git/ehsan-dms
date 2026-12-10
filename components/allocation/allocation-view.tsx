@@ -2,9 +2,10 @@
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence, LayoutGroup, useReducedMotion } from 'motion/react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { useApp } from '@/context/app-context';
 import { useToast } from '@/context/toast-context';
+import { ModalPortal } from '@/components/ui/modal-portal';
 import {
   doesDraftAllocationNeedSync,
   formatAllocationCycleDropdownLabel,
@@ -14,9 +15,7 @@ import {
   Calendar,
   CheckCircle2,
   FileSpreadsheet,
-  RefreshCw,
   Ban,
-  Check,
   ShieldCheck,
   ShieldAlert,
   Lock,
@@ -35,7 +34,6 @@ import {
   Info,
   Pin,
   Trash2,
-  SlidersHorizontal,
   ArrowLeft,
 } from 'lucide-react';
 import { AllocationItem, PriorityLevel, CaseNote } from '@/types';
@@ -44,8 +42,8 @@ import {
   exportQuickFieldDeliveryToExcel,
 } from '@/services/excel-export';
 import { MoneyDisplay } from '@/components/common/money-display';
-import { AmountInput } from '@/components/common/amount-input';
 import { NewAllocationCycleModal } from '@/components/allocation/new-allocation-cycle-modal';
+import { BudgetCeilingSliderRow } from '@/components/allocation/budget-ceiling-slider-row';
 import { CustomSelect } from '@/components/ui/custom-select';
 import { CASE_STATUS_META } from '@/lib/case-status';
 import {
@@ -667,10 +665,6 @@ export function AllocationView() {
   const [budgetInput, setBudgetInput] = useState<number>(
     currentAllocation?.totalBudget ?? actualUnrestricted
   );
-  const [isCustomBudgetOpen, setIsCustomBudgetOpen] = useState(false);
-  const [customBudgetValue, setCustomBudgetValue] = useState<number>(
-    currentAllocation?.totalBudget ?? actualUnrestricted
-  );
   const [isNewCycleModalOpen, setIsNewCycleModalOpen] = useState(false);
   const [isBatchConfigExpanded, setIsBatchConfigExpanded] = useState(false);
   const [expandedCaseIds, setExpandedCaseIds] = useState<Record<string, boolean>>({});
@@ -924,18 +918,26 @@ export function AllocationView() {
     }
   };
 
-  const handleApplyCustomBudget = () => {
-    if (!customBudgetValue || customBudgetValue <= 0) return;
-    setBudgetInput(customBudgetValue);
-    generateOrRefreshAllocation(currentPeriod, customBudgetValue, undefined, undefined, {
-      strategy: currentStrategy,
+  const hasManualOverrides = useMemo(() => {
+    if (!currentAllocation) return false;
+    return currentAllocation.items.some(
+      (item) => item.isManuallyAdjusted || item.isExcluded
+    );
+  }, [currentAllocation]);
+
+  const handleBudgetCeilingChange = (nextBudget: number) => {
+    const clamped = Math.min(actualUnrestricted, Math.max(0, Math.round(nextBudget)));
+    setBudgetInput(clamped);
+    updateAllocationBatchConfig(currentPeriod, {
+      totalBudget: clamped,
+      preserveManualEdits: hasManualOverrides,
     });
-    toast.success('تمت إعادة توزيع مقترح الميزانية تلقائياً');
-    setIsCustomBudgetOpen(false);
   };
 
   const handleResetToAutoProposal = () => {
-    generateOrRefreshAllocation(currentPeriod, budgetInput, undefined, undefined, {
+    const clamped = Math.min(actualUnrestricted, Math.max(0, Math.round(budgetInput)));
+    setBudgetInput(clamped);
+    generateOrRefreshAllocation(currentPeriod, clamped, undefined, undefined, {
       strategy: currentStrategy,
     });
     toast.success('تمت إعادة توزيع مقترح الميزانية تلقائياً');
@@ -1402,7 +1404,7 @@ export function AllocationView() {
       )}
 
       {/* 2. Card 1 (Top): Cycle Settings & Budget Ceiling Controls (Independent Closed Card) */}
-      <div className="bg-white rounded-xl border border-slate-200/80 shadow-none overflow-hidden">
+      <div className="bg-white rounded-xl border border-slate-200/80 shadow-none overflow-visible">
         {/* Mobile Collapsible Summary Toggle for Cycle Settings */}
         <div className="md:hidden p-3">
           <button
@@ -1611,136 +1613,16 @@ export function AllocationView() {
             )}
           </div>
 
-          {/* Row 2: Budget Setting Controls (Smooth Sliding Pill + Reset Action) */}
-          {!isApproved && (() => {
-            const ceilingPresets = [
-              { id: 'full', label: 'كامل الرصيد المتاح', val: actualUnrestricted },
-              { id: '50k', label: '50 ألف', val: 50000 },
-              { id: '100k', label: '100 ألف', val: 100000 },
-              { id: '150k', label: '150 ألف', val: 150000 },
-            ];
-            const activeCeilingId = isCustomBudgetOpen
-              ? 'custom'
-              : ceilingPresets.find((p) => p.val === budgetInput)?.id ?? 'custom';
-
-            return (
-              <div className="pt-3 border-t border-slate-100 flex flex-wrap items-end justify-between gap-3 text-xs">
-                <div className="space-y-1.5 min-w-0">
-                  <label className="h-5 leading-5 text-xs font-semibold text-slate-600 flex items-center gap-1.5">
-                    <SlidersHorizontal size={13} className="text-slate-400 shrink-0" />
-                    <span>سقف الصرف المعتمد للدورة</span>
-                  </label>
-
-                  <LayoutGroup id="allocation-ceiling-pills">
-                    <div className="inline-flex flex-wrap items-center gap-1 bg-slate-100/75 p-1 rounded-xl border border-slate-200/70">
-                      {ceilingPresets.map((preset) => {
-                        const isSelected = activeCeilingId === preset.id;
-                        return (
-                          <button
-                            key={preset.id}
-                            type="button"
-                            onClick={() => {
-                              setIsCustomBudgetOpen(false);
-                              setBudgetInput(preset.val);
-                              generateOrRefreshAllocation(currentPeriod, preset.val, undefined, undefined, {
-                                strategy: currentStrategy,
-                              });
-                              toast.success('تمت إعادة توزيع مقترح الميزانية تلقائياً');
-                            }}
-                            className={`relative h-7 px-2.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
-                              isSelected
-                                ? 'text-slate-800 font-semibold'
-                                : 'text-slate-600 hover:bg-white/60 hover:text-slate-900'
-                            }`}
-                          >
-                            {isSelected && (
-                              <motion.div
-                                layoutId="activeCeilingPill"
-                                transition={
-                                  prefersReducedMotion
-                                    ? { duration: 0 }
-                                    : { type: 'spring', stiffness: 450, damping: 32 }
-                                }
-                                className="absolute inset-0 bg-white border border-slate-200/80 shadow-xs rounded-lg"
-                              />
-                            )}
-                            <span className="relative z-10">{preset.label}</span>
-                          </button>
-                        );
-                      })}
-
-                      {!isCustomBudgetOpen ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsCustomBudgetOpen(true);
-                            setCustomBudgetValue(budgetInput);
-                          }}
-                          className={`relative h-7 px-2.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
-                            activeCeilingId === 'custom'
-                              ? 'text-slate-800 font-semibold'
-                              : 'text-slate-600 hover:bg-white/60 hover:text-slate-900'
-                          }`}
-                        >
-                          {activeCeilingId === 'custom' && (
-                            <motion.div
-                              layoutId="activeCeilingPill"
-                              transition={
-                                prefersReducedMotion
-                                  ? { duration: 0 }
-                                  : { type: 'spring', stiffness: 450, damping: 32 }
-                              }
-                              className="absolute inset-0 bg-white border border-slate-200/80 shadow-xs rounded-lg"
-                            />
-                          )}
-                          <span className="relative z-10">مبلغ مخصص...</span>
-                        </button>
-                      ) : (
-                        <div className="flex items-center gap-1 bg-white px-1 rounded-lg border border-slate-200/80 shadow-xs">
-                          <div className="w-24">
-                            <AmountInput
-                              value={customBudgetValue}
-                              onChange={(v) => setCustomBudgetValue(v)}
-                              size="sm"
-                              currency=""
-                              autoFocus
-                              className="border-none bg-transparent h-7"
-                            />
-                          </div>
-                          <button
-                            type="button"
-                            onClick={handleApplyCustomBudget}
-                            className="p-1 rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200/80 cursor-pointer"
-                            aria-label="تطبيق المبلغ"
-                          >
-                            <Check size={12} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setIsCustomBudgetOpen(false)}
-                            className="p-1 rounded-md text-slate-400 hover:text-slate-600 cursor-pointer"
-                            aria-label="إلغاء"
-                          >
-                            <X size={12} />
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </LayoutGroup>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleResetToAutoProposal}
-                  className="inline-flex items-center gap-1.5 h-[38px] px-3.5 rounded-xl bg-white border border-slate-200/80 text-slate-700 hover:bg-slate-50 hover:text-slate-900 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                  title="إعادة توزيع المقترح تلقائياً ومسح التعديلات اليدوية"
-                >
-                  <RefreshCw size={12.5} className="text-slate-400" />
-                  <span>إعادة التوزيع التلقائي</span>
-                </button>
-              </div>
-            );
-          })()}
+          {/* Row 2: Interactive Budget Ceiling Range Slider + Synced Input + Quick Presets + Auto-Reset */}
+          {!isApproved && (
+            <BudgetCeilingSliderRow
+              value={budgetInput}
+              availableTreasuryBalance={actualUnrestricted}
+              hasManualOverrides={hasManualOverrides}
+              onChange={handleBudgetCeilingChange}
+              onAutoRedistribute={handleResetToAutoProposal}
+            />
+          )}
         </div>
       </div>
 
@@ -1754,7 +1636,18 @@ export function AllocationView() {
               <span className="text-xs font-medium text-slate-500">
                 الرصيد المتاح بالخزينة
               </span>
-              <span className="text-[11px] text-slate-400">الخزينة الموحدة</span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span className="text-[11px] text-slate-400">الخزينة الموحدة</span>
+                <button
+                  type="button"
+                  onClick={() => setActiveSection('donations')}
+                  aria-label="الانتقال إلى التبرعات والخزينة"
+                  title="إضافة تبرع للخزينة"
+                  className="w-7 h-7 rounded-lg bg-[#005756]/10 text-[#005756] hover:bg-[#005756] hover:text-white active:scale-95 transition-all flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/30 shrink-0"
+                >
+                  <Plus size={15} strokeWidth={2.25} />
+                </button>
+              </div>
             </div>
             <div className="tabular-nums">
               <MoneyDisplay amount={actualUnrestricted} size="lg" variant="neutral" />
@@ -2792,7 +2685,8 @@ export function AllocationView() {
 
       {/* Exclusion Reason Modal */}
       {excludingItemId && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
+        <ModalPortal>
+          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
           <div className="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-xl overflow-hidden">
             <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
               <div>
@@ -2833,13 +2727,15 @@ export function AllocationView() {
                 </button>
               </div>
             </div>
+            </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
 
       {/* Official Approval Confirmation Modal */}
       {showApprovalDialog && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
+        <ModalPortal>
+          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
           <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200/80 shadow-xl overflow-hidden">
             <div className="px-5 sm:px-6 py-4 bg-slate-50 border-b border-slate-200/80 flex items-center justify-between gap-3">
               <div className="min-w-0">
@@ -2984,20 +2880,22 @@ export function AllocationView() {
                 </button>
               </div>
             </div>
+            </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
 
       {/* Cycle Approval Success Modal (Hybrid Post-Approval Workflow) */}
-      <AnimatePresence>
-        {approvedSuccessInfo && (
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="cycle-approved-success-title"
-            className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs"
-            onClick={() => setApprovedSuccessInfo(null)}
-          >
+      <ModalPortal>
+        <AnimatePresence>
+          {approvedSuccessInfo && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="cycle-approved-success-title"
+              className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs"
+              onClick={() => setApprovedSuccessInfo(null)}
+            >
             <motion.div
               initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.97 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -3077,13 +2975,15 @@ export function AllocationView() {
                 </button>
               </div>
             </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+            </div>
+          )}
+        </AnimatePresence>
+      </ModalPortal>
 
       {/* Exceptional Unlock Confirmation Modal */}
       {showUnlockDialog && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
+        <ModalPortal>
+          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
           <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-xl overflow-hidden">
             <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
               <div>
@@ -3159,8 +3059,9 @@ export function AllocationView() {
                 </button>
               </div>
             </div>
+            </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
 
       {/* New Disbursement Cycle Modal */}
@@ -3188,7 +3089,8 @@ export function AllocationView() {
 
       {/* Manual Exception Modal (Pins direct deduction row at top of unified table) */}
       {isExceptionModalOpen && !isApproved && permissions.canEditAllocation && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
+        <ModalPortal>
+          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
           <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200/80 shadow-xl overflow-hidden">
             <div className="px-5 py-4 bg-slate-50 border-b border-slate-200/80 flex items-center justify-between gap-3">
               <div>
@@ -3284,8 +3186,9 @@ export function AllocationView() {
                 </button>
               </div>
             </form>
+            </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
     </>
   );

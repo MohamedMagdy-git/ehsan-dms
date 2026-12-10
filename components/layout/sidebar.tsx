@@ -10,6 +10,7 @@ import { IhsanLogo } from '@/components/ui/ihsan-logo';
 import { PWAInstallWidget } from './pwa-install-widget';
 import { buildAdminNavGroups } from './sidebar-nav-data';
 import { SidebarProfileCard } from './sidebar-profile-card';
+import { CollapsedSidebarTooltip } from './collapsed-sidebar-tooltip';
 
 interface SidebarProps {
   collapsed: boolean;
@@ -57,13 +58,13 @@ export function Sidebar({
     <>
       {mobileOpen && (
         <div
-          className="fixed inset-0 bg-slate-950/45 backdrop-blur-xs z-[55] lg:hidden animate-in fade-in duration-200"
+          className="fixed inset-0 bg-slate-950/45 backdrop-blur-xs z-[45] lg:hidden animate-in fade-in duration-200"
           onClick={onCloseMobile}
         />
       )}
 
       <aside
-        className={`fixed inset-y-0 right-0 h-dvh lg:h-auto z-[60] bg-[var(--brand-sidebar)] text-white flex flex-col shadow-none transition-all duration-200 border-l border-white/10 ${
+        className={`fixed inset-y-0 right-0 h-dvh lg:h-auto z-[48] lg:z-30 bg-[var(--brand-sidebar)] text-white flex flex-col shadow-none transition-all duration-200 border-l border-white/10 ${
           collapsed ? 'w-20' : 'w-72'
         } ${mobileOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'}`}
       >
@@ -98,15 +99,16 @@ export function Sidebar({
               </button>
             </>
           ) : (
-            <button
-              type="button"
-              onClick={onToggleCollapse}
-              className="flex items-center justify-center w-11 h-11 rounded-xl bg-white/10 border border-white/15 text-white/80 hover:text-white hover:bg-white/15 active:scale-95 transition-all cursor-pointer"
-              title="توسيع القائمة"
-              aria-label="توسيع القائمة"
-            >
-              <ChevronLeft size={19} />
-            </button>
+            <CollapsedSidebarTooltip enabled={collapsed} label="توسيع القائمة">
+              <button
+                type="button"
+                onClick={onToggleCollapse}
+                className="flex items-center justify-center w-11 h-11 rounded-xl bg-white/10 border border-white/15 text-white/80 hover:text-white hover:bg-white/15 active:scale-95 transition-all cursor-pointer"
+                aria-label="توسيع القائمة"
+              >
+                <ChevronLeft size={19} />
+              </button>
+            </CollapsedSidebarTooltip>
           )}
         </div>
 
@@ -133,82 +135,88 @@ export function Sidebar({
                   const Icon = item.icon;
                   const isDisabled = Boolean(item.comingSoon);
                   const isActive = !isDisabled && activeSection === item.id;
+                  const tooltipBadge = isDisabled
+                    ? 'قريباً'
+                    : item.badge !== null
+                    ? item.badge
+                    : null;
                   return (
-                    <motion.button
+                    <CollapsedSidebarTooltip
                       key={item.id}
-                      type="button"
-                      disabled={isDisabled}
-                      aria-disabled={isDisabled || undefined}
-                      whileTap={!isDisabled ? { scale: 0.97 } : undefined}
-                      onClick={() => {
-                        if (isDisabled) return;
-                        setActiveSection(item.id);
-                        onCloseMobile();
-                      }}
-                      className={`group rounded-xl text-sm font-medium transition-colors duration-150 relative ${
-                        collapsed
-                          ? 'w-11 h-11 mx-auto flex items-center justify-center'
-                          : 'w-full flex items-center gap-3 px-3 py-2 text-right'
-                      } ${
-                        isDisabled
-                          ? 'text-white/40 cursor-not-allowed'
-                          : isActive
-                          ? 'text-white font-semibold cursor-pointer'
-                          : 'text-white/80 hover:bg-white/10 hover:text-white cursor-pointer'
-                      }`}
-                      title={
-                        collapsed
-                          ? isDisabled
-                            ? `${item.label} (قريباً)`
-                            : item.label
-                          : undefined
-                      }
+                      enabled={collapsed}
+                      label={item.label}
+                      badge={tooltipBadge}
+                      className={collapsed ? 'flex justify-center' : 'w-full'}
                     >
-                      {isActive && (
-                        <motion.span
-                          layoutId="active-sidebar-pill"
-                          aria-hidden="true"
-                          transition={{
-                            type: 'spring',
-                            stiffness: 420,
-                            damping: 36,
-                            mass: 0.7,
-                          }}
-                          className="absolute inset-0 bg-white/15 rounded-xl border border-white/15 pointer-events-none"
-                        />
-                      )}
-                      <Icon
-                        size={19}
-                        className={`relative z-10 shrink-0 transition-colors ${
+                      <motion.button
+                        type="button"
+                        disabled={isDisabled}
+                        aria-disabled={isDisabled || undefined}
+                        aria-label={collapsed ? item.label : undefined}
+                        whileTap={!isDisabled ? { scale: 0.97 } : undefined}
+                        onClick={() => {
+                          if (isDisabled) return;
+                          setActiveSection(item.id);
+                          onCloseMobile();
+                        }}
+                        className={`group rounded-xl text-sm font-medium transition-colors duration-150 relative ${
+                          collapsed
+                            ? 'w-11 h-11 mx-auto flex items-center justify-center'
+                            : 'w-full flex items-center gap-3 px-3 py-2 text-right'
+                        } ${
                           isDisabled
-                            ? 'text-white/35'
+                            ? 'text-white/40 cursor-not-allowed'
                             : isActive
-                            ? 'text-[var(--brand-sidebar-icon-active)]'
-                            : 'text-white/75 group-hover:text-white'
+                            ? 'text-white font-semibold cursor-pointer'
+                            : 'text-white/80 hover:bg-white/10 hover:text-white cursor-pointer'
                         }`}
-                      />
-                      {!collapsed && (
-                        <span className="relative z-10 flex-1 truncate tracking-tight">
-                          {item.label}
-                        </span>
-                      )}
-                      {!collapsed && isDisabled && (
-                        <span className="relative z-10 text-[10px] px-2 py-0.5 rounded-full shrink-0 font-medium bg-white/10 backdrop-blur-md border border-white/20 text-white/80 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)]">
-                          قريباً
-                        </span>
-                      )}
-                      {!collapsed && !isDisabled && item.badge !== null && (
-                        <span
-                          className={`relative z-10 min-w-[22px] h-5 px-1.5 inline-flex items-center justify-center rounded-full text-xs font-medium tabular-nums select-none transition-all ${
-                            item.badgeUrgent
-                              ? 'bg-rose-500/20 backdrop-blur-md border border-rose-400/30 text-rose-100 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)]'
-                              : 'bg-white/10 backdrop-blur-md border border-white/20 text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.25)]'
+                      >
+                        {isActive && (
+                          <motion.span
+                            layoutId="active-sidebar-pill"
+                            aria-hidden="true"
+                            transition={{
+                              type: 'spring',
+                              stiffness: 420,
+                              damping: 36,
+                              mass: 0.7,
+                            }}
+                            className="absolute inset-0 bg-white/15 rounded-xl border border-white/15 pointer-events-none"
+                          />
+                        )}
+                        <Icon
+                          size={19}
+                          className={`relative z-10 shrink-0 transition-colors ${
+                            isDisabled
+                              ? 'text-white/35'
+                              : isActive
+                              ? 'text-[var(--brand-sidebar-icon-active)]'
+                              : 'text-white/75 group-hover:text-white'
                           }`}
-                        >
-                          {item.badge}
-                        </span>
-                      )}
-                    </motion.button>
+                        />
+                        {!collapsed && (
+                          <span className="relative z-10 flex-1 truncate tracking-tight">
+                            {item.label}
+                          </span>
+                        )}
+                        {!collapsed && isDisabled && (
+                          <span className="relative z-10 text-[10px] px-2 py-0.5 rounded-full shrink-0 font-medium bg-white/10 backdrop-blur-md border border-white/20 text-white/80 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)]">
+                            قريباً
+                          </span>
+                        )}
+                        {!collapsed && !isDisabled && item.badge !== null && (
+                          <span
+                            className={`relative z-10 min-w-[22px] h-5 px-1.5 inline-flex items-center justify-center rounded-full text-xs font-medium tabular-nums select-none transition-all ${
+                              item.badgeUrgent
+                                ? 'bg-rose-500/20 backdrop-blur-md border border-rose-400/30 text-rose-100 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)]'
+                                : 'bg-white/10 backdrop-blur-md border border-white/20 text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.25)]'
+                            }`}
+                          >
+                            {item.badge}
+                          </span>
+                        )}
+                      </motion.button>
+                    </CollapsedSidebarTooltip>
                   );
                 })}
               </div>

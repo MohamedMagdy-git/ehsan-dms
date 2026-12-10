@@ -9,6 +9,7 @@ import { QuickOptionChips } from '@/components/cases/quick-option-chips';
 import { QuickCaseBasicsFields } from '@/components/cases/quick-case-basics-fields';
 import { CORE_NEED_REASON_OPTIONS, SURVEY_TERM_LABELS } from '@/lib/survey-constants';
 import { buildQuickCaseDraftPayload, normalizeQuickPhoneDigits } from '@/components/cases/quick-case-payload';
+import { ModalPortal } from '@/components/ui/modal-portal';
 
 interface NewCaseModalProps {
   isOpen: boolean;
@@ -215,8 +216,10 @@ function NewCaseModalContent({ onClose }: { onClose: () => void }) {
 export function NewCaseModal({ isOpen, onClose }: NewCaseModalProps) {
   if (!isOpen) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200" dir="rtl" onClick={onClose}>
-      <NewCaseModalContent onClose={onClose} />
-    </div>
+    <ModalPortal>
+      <div className="fixed inset-0 z-[60] flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200" dir="rtl" onClick={onClose}>
+        <NewCaseModalContent onClose={onClose} />
+      </div>
+    </ModalPortal>
   );
 }

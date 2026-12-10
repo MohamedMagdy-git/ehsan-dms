@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { usePWAInstall } from '@/hooks/use-pwa-install';
 import { Download, Smartphone, X, CheckCircle2, Share } from 'lucide-react';
+import { ModalPortal } from '@/components/ui/modal-portal';
 
 export function PWAInstallButton() {
   const { isInstallable, isInstalled, isIOS, install, mounted } = usePWAInstall();
@@ -50,12 +51,13 @@ export function PWAInstallButton() {
         </button>
 
         {showIOSModal && (
-          <div
-            role="dialog"
-            aria-modal="true"
-            className="fixed inset-0 z-70 bg-slate-950/40 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200"
-            onClick={() => setShowIOSModal(false)}
-          >
+          <ModalPortal>
+            <div
+              role="dialog"
+              aria-modal="true"
+              className="fixed inset-0 z-[60] bg-slate-950/40 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200"
+              onClick={() => setShowIOSModal(false)}
+            >
             <div
               className="w-full max-w-sm bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden text-right animate-in zoom-in-95 duration-200"
               onClick={(e) => e.stopPropagation()}
@@ -119,8 +121,9 @@ export function PWAInstallButton() {
                   فهمت ذلك، تم
                 </button>
               </div>
+              </div>
             </div>
-          </div>
+          </ModalPortal>
         )}
       </>
     );

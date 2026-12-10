@@ -107,7 +107,7 @@ export function BottomNav({
     <nav
       dir="rtl"
       aria-label="شريط التنقل الميداني"
-      className="fixed bottom-0 inset-x-0 w-full max-w-[430px] mx-auto z-50 pointer-events-auto bg-white/80 backdrop-blur-lg supports-[backdrop-filter]:bg-white/75 border-t border-slate-200/70 sm:border-x shadow-[0_-4px_20px_rgba(15,23,42,0.04)] px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+      className="fixed bottom-0 inset-x-0 w-full max-w-[430px] mx-auto z-40 pointer-events-auto bg-white/80 backdrop-blur-lg supports-[backdrop-filter]:bg-white/75 border-t border-slate-200/70 sm:border-x shadow-[0_-4px_20px_rgba(15,23,42,0.04)] px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
     >
       <div className="grid grid-cols-5 items-center gap-1 pointer-events-auto">
         {LEFT_TABS.map(renderTabButton)}

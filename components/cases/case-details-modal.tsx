@@ -18,6 +18,7 @@ import { TabFinancialsSurvey } from './details/tab-financials-survey';
 import { TabCompletenessDocs } from './details/tab-completeness-docs';
 import { TabActivity } from './details/tab-activity';
 import { DetailsDialogs } from './details/details-dialogs';
+import { ModalPortal } from '@/components/ui/modal-portal';
 
 export interface CaseDetailsModalProps {
   initialTab?: CaseDetailsTab;
@@ -79,13 +80,14 @@ export function CaseDetailsModal({ initialTab }: CaseDetailsModalProps = {}) {
     permissions.canManageCases && !data.isResearcherPOV && isPendingApproval;
 
   return (
-    <MotionConfig reducedMotion="user">
-      <div
-        onClick={(e) => {
-          if (e.target === e.currentTarget) sheet.requestClose();
-        }}
-        className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs"
-      >
+    <ModalPortal>
+      <MotionConfig reducedMotion="user">
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget) sheet.requestClose();
+          }}
+          className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs"
+        >
         <motion.div
           key={currentCase.id}
           initial={false}
@@ -224,7 +226,8 @@ export function CaseDetailsModal({ initialTab }: CaseDetailsModalProps = {}) {
         {isReviewApprovalOpen && (
           <CaseReviewApprovalModal caseItem={currentCase} isOpen={isReviewApprovalOpen} onClose={() => setIsReviewApprovalOpen(false)} />
         )}
-      </div>
-    </MotionConfig>
+        </div>
+      </MotionConfig>
+    </ModalPortal>
   );
 }

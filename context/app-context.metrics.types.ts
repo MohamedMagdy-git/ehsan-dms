@@ -59,4 +59,5 @@ export interface AllocationBatchUpdatePayload {
   exceptionalDistributionMode?: ExceptionalDistributionMode;
   flatAmountPerCase?: number;
   totalBudget?: number;
+  preserveManualEdits?: boolean;
 }

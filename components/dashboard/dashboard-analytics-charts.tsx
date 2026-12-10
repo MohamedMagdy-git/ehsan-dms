@@ -469,10 +469,10 @@ export function DashboardAnalyticsCharts() {
                 </span>
                 <div className="min-w-0">
                   <h3 className="text-[13px] sm:text-sm font-bold text-slate-900 tracking-tight leading-snug">
-                    مسار الإنفاق الدوري وتغطية الفجوة المالية
+                    مسار الصرف الشهري
                   </h3>
                   <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 leading-relaxed">
-                    مقارنة الصرف الفعلي المعتمد بإجمالي الاحتياج المعيشي المقدر للأسر.
+                    مقارنة المنصرف الفعلي باحتياج الأسر
                   </p>
                 </div>
               </div>
@@ -518,46 +518,6 @@ export function DashboardAnalyticsCharts() {
             </div>
           </div>
 
-          {/* Calm KPI Summary Strip: 2-col stacked on mobile (hero span-2 + 2 cols), 3-col on sm+ */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5 p-2.5 sm:p-3 bg-slate-50/70 rounded-xl border border-slate-200/80 text-xs tabular-nums">
-            <div className="col-span-2 sm:col-span-1 flex items-center justify-between sm:block pb-2 sm:pb-0 border-b sm:border-b-0 border-slate-200/70">
-              <span className="text-[11px] text-slate-600 sm:text-slate-500 font-medium sm:font-normal block">
-                متوسط الصرف الشهري
-              </span>
-              <div className="sm:mt-1">
-                <MoneyDisplay
-                  amount={spendingSummary.averageMonthlySpending}
-                  size="sm"
-                  variant="teal"
-                />
-              </div>
-            </div>
-
-            <div className="pt-0.5 sm:pt-0">
-              <span className="text-[11px] text-slate-500 block">
-                منصرف الدورة الحالية ({spendingSummary.latestShortLabel || 'نوفمبر'})
-              </span>
-              <div className="mt-1">
-                <MoneyDisplay
-                  amount={spendingSummary.latestDisbursed}
-                  size="sm"
-                  variant="neutral"
-                />
-              </div>
-            </div>
-
-            <div className="pt-0.5 sm:pt-0 border-r sm:border-r-0 border-slate-200/70 pr-2.5 sm:pr-0">
-              <span className="text-[11px] text-slate-500 block">
-                معدل التغير الشهري
-              </span>
-              <span className="text-xs sm:text-sm font-bold text-slate-900 mt-1 block">
-                {spendingSummary.monthlyChangePercent > 0
-                  ? `+${spendingSummary.monthlyChangePercent}%`
-                  : `${spendingSummary.monthlyChangePercent}%`}
-              </span>
-            </div>
-          </div>
-
           {/* Legend & Desktop Action Link */}
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs text-slate-600 pt-0.5">
             <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
@@ -597,7 +557,9 @@ export function DashboardAnalyticsCharts() {
                   />
                   <XAxis
                     dataKey="axisMonthLabel"
-                    interval={0}
+                    interval="preserveStartEnd"
+                    minTickGap={18}
+                    padding={{ left: 8, right: 8 }}
                     tick={{ fill: '#64748b', fontSize: 10 }}
                     axisLine={{ stroke: '#e2e8f0' }}
                     tickLine={false}
@@ -612,7 +574,10 @@ export function DashboardAnalyticsCharts() {
                       val >= 1000 ? `${(val / 1000).toFixed(0)}k` : `${val}`
                     }
                   />
-                  <Tooltip content={<SpendingCustomTooltip />} />
+                  <Tooltip
+                    content={<SpendingCustomTooltip />}
+                    cursor={{ stroke: '#cbd5e1', strokeWidth: 1, strokeDasharray: '3 3' }}
+                  />
                   <Area
                     type="monotone"
                     dataKey="assessedNeed"
@@ -652,7 +617,9 @@ export function DashboardAnalyticsCharts() {
                   />
                   <XAxis
                     dataKey="axisMonthLabel"
-                    interval={0}
+                    interval="preserveStartEnd"
+                    minTickGap={18}
+                    padding={{ left: 8, right: 8 }}
                     tick={{ fill: '#64748b', fontSize: 10 }}
                     axisLine={{ stroke: '#e2e8f0' }}
                     tickLine={false}
@@ -669,7 +636,7 @@ export function DashboardAnalyticsCharts() {
                   />
                   <Tooltip
                     content={<SpendingCustomTooltip />}
-                    cursor={{ fill: '#f8fafc' }}
+                    cursor={{ fill: 'rgba(0, 87, 86, 0.05)' }}
                   />
                   <Bar
                     dataKey="assessedNeed"
@@ -692,6 +659,46 @@ export function DashboardAnalyticsCharts() {
             <div className="w-full h-full rounded-xl bg-slate-50 border border-slate-100" />
           )}
         </div>
+
+        {/* Bottom 3-Metric Summary Strip: 2-col stacked on mobile, 3-col divided on sm+ */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5 p-2.5 sm:p-3 bg-slate-50/70 rounded-xl border border-slate-200/80 text-xs tabular-nums">
+          <div className="col-span-2 sm:col-span-1 flex items-center justify-between sm:block pb-2 sm:pb-0 border-b sm:border-b-0 border-slate-200/70">
+            <span className="text-[11px] text-slate-600 sm:text-slate-500 font-medium sm:font-normal block">
+              متوسط الصرف الشهري
+            </span>
+            <div className="sm:mt-1">
+              <MoneyDisplay
+                amount={spendingSummary.averageMonthlySpending}
+                size="sm"
+                variant="teal"
+              />
+            </div>
+          </div>
+
+          <div className="pt-0.5 sm:pt-0 sm:border-r border-slate-200/70 sm:pr-3">
+            <span className="text-[11px] text-slate-500 block">
+              منصرف الدورة الحالية ({spendingSummary.latestShortLabel || 'نوفمبر'})
+            </span>
+            <div className="mt-1">
+              <MoneyDisplay
+                amount={spendingSummary.latestDisbursed}
+                size="sm"
+                variant="neutral"
+              />
+            </div>
+          </div>
+
+          <div className="pt-0.5 sm:pt-0 border-r border-slate-200/70 pr-2.5 sm:pr-3">
+            <span className="text-[11px] text-slate-500 block">
+              معدل التغير الشهري
+            </span>
+            <span className="text-xs sm:text-sm font-bold text-slate-900 mt-1 block">
+              {spendingSummary.monthlyChangePercent > 0
+                ? `+${spendingSummary.monthlyChangePercent}%`
+                : `${spendingSummary.monthlyChangePercent}%`}
+            </span>
+          </div>
+        </div>
       </div>
 
       {/* Chart Card 2: Completed Cases & Field Research Statistics (إحصائيات الحالات المنجزة) */}
@@ -706,10 +713,10 @@ export function DashboardAnalyticsCharts() {
                 </span>
                 <div className="min-w-0">
                   <h3 className="text-[13px] sm:text-sm font-bold text-slate-900 tracking-tight leading-snug">
-                    كفاءة البحث الميداني ومعدلات الاعتماد
+                    أداء البحث الميداني
                   </h3>
                   <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 leading-relaxed">
-                    متابعة إنجاز الباحثين وتوثيق الزيارات مقارنة بالحالات قيد التدقيق.
+                    متابعة الزيارات واعتماد الحالات
                   </p>
                 </div>
               </div>
@@ -762,44 +769,6 @@ export function DashboardAnalyticsCharts() {
               >
                 حسب المنطقة
               </button>
-            </div>
-          </div>
-
-          {/* Calm KPI Summary Strip: 2-col stacked on mobile (hero span-2 + 2 cols), 3-col on sm+ */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5 p-2.5 sm:p-3 bg-slate-50/70 rounded-xl border border-slate-200/80 text-xs tabular-nums">
-            <div className="col-span-2 sm:col-span-1 flex items-center justify-between sm:block pb-2 sm:pb-0 border-b sm:border-b-0 border-slate-200/70">
-              <span className="text-[11px] text-slate-600 sm:text-slate-500 font-medium sm:font-normal block">
-                الملفات المعتمدة
-              </span>
-              <span className="text-xs sm:text-sm font-bold text-[#005756] sm:mt-1 block">
-                {casesCompletionSummary.completedCount} من{' '}
-                {casesCompletionSummary.totalActiveCount} أسرة
-              </span>
-            </div>
-
-            <div className="pt-0.5 sm:pt-0">
-              <span className="text-[11px] text-slate-500 block">
-                نسبة الحسم والاعتماد
-              </span>
-              <span className="text-xs sm:text-sm font-bold text-slate-900 mt-1 block">
-                {casesCompletionSummary.rate}%
-              </span>
-            </div>
-
-            <div className="pt-0.5 sm:pt-0 border-r sm:border-r-0 border-slate-200/70 pr-2.5 sm:pr-0">
-              <span className="text-[11px] text-slate-500 block">
-                الزيارات الميدانية الموثقة
-              </span>
-              <span className="text-xs sm:text-sm font-bold text-slate-900 mt-1 block">
-                {casesCompletionSummary.totalVisitsCount === 1
-                  ? 'زيارة واحدة'
-                  : casesCompletionSummary.totalVisitsCount === 2
-                  ? 'زيارتان'
-                  : casesCompletionSummary.totalVisitsCount >= 3 &&
-                    casesCompletionSummary.totalVisitsCount <= 10
-                  ? `${casesCompletionSummary.totalVisitsCount} زيارات`
-                  : `${casesCompletionSummary.totalVisitsCount} زيارة`}
-              </span>
             </div>
           </div>
 
@@ -856,7 +825,9 @@ export function DashboardAnalyticsCharts() {
                 />
                 <XAxis
                   dataKey="shortName"
-                  interval={0}
+                  interval="preserveStartEnd"
+                  minTickGap={18}
+                  padding={{ left: 8, right: 8 }}
                   tick={{ fill: '#64748b', fontSize: 10 }}
                   axisLine={{ stroke: '#e2e8f0' }}
                   tickLine={false}
@@ -871,7 +842,7 @@ export function DashboardAnalyticsCharts() {
                 />
                 <Tooltip
                   content={<CasesCustomTooltip />}
-                  cursor={{ fill: '#f8fafc' }}
+                  cursor={{ fill: 'rgba(0, 87, 86, 0.05)' }}
                 />
                 <Bar
                   dataKey="completedCases"
@@ -899,6 +870,44 @@ export function DashboardAnalyticsCharts() {
           ) : (
             <div className="w-full h-full rounded-xl bg-slate-50 border border-slate-100" />
           )}
+        </div>
+
+        {/* Bottom 3-Metric Summary Strip: 2-col stacked on mobile, 3-col divided on sm+ */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5 p-2.5 sm:p-3 bg-slate-50/70 rounded-xl border border-slate-200/80 text-xs tabular-nums">
+          <div className="col-span-2 sm:col-span-1 flex items-center justify-between sm:block pb-2 sm:pb-0 border-b sm:border-b-0 border-slate-200/70">
+            <span className="text-[11px] text-slate-600 sm:text-slate-500 font-medium sm:font-normal block">
+              الملفات المعتمدة
+            </span>
+            <span className="text-xs sm:text-sm font-bold text-[#005756] sm:mt-1 block">
+              {casesCompletionSummary.completedCount} من{' '}
+              {casesCompletionSummary.totalActiveCount} أسرة
+            </span>
+          </div>
+
+          <div className="pt-0.5 sm:pt-0 sm:border-r border-slate-200/70 sm:pr-3">
+            <span className="text-[11px] text-slate-500 block">
+              نسبة الحسم والاعتماد
+            </span>
+            <span className="text-xs sm:text-sm font-bold text-slate-900 mt-1 block">
+              {casesCompletionSummary.rate}%
+            </span>
+          </div>
+
+          <div className="pt-0.5 sm:pt-0 border-r border-slate-200/70 pr-2.5 sm:pr-3">
+            <span className="text-[11px] text-slate-500 block">
+              الزيارات الميدانية الموثقة
+            </span>
+            <span className="text-xs sm:text-sm font-bold text-slate-900 mt-1 block">
+              {casesCompletionSummary.totalVisitsCount === 1
+                ? 'زيارة واحدة'
+                : casesCompletionSummary.totalVisitsCount === 2
+                ? 'زيارتان'
+                : casesCompletionSummary.totalVisitsCount >= 3 &&
+                  casesCompletionSummary.totalVisitsCount <= 10
+                ? `${casesCompletionSummary.totalVisitsCount} زيارات`
+                : `${casesCompletionSummary.totalVisitsCount} زيارة`}
+            </span>
+          </div>
         </div>
       </div>
     </div>

@@ -172,7 +172,7 @@ export function QuickFieldDeliveryModal({
   const modalJSX = (
     <div
       id="quick-delivery-modal-root"
-      className="fixed inset-0 h-dvh z-60 bg-slate-900/80 backdrop-blur-xs flex flex-col overflow-hidden print:p-0 print:bg-white print:overflow-visible print:static print:inset-auto print:block print:w-full print:h-auto"
+      className="fixed inset-0 h-dvh z-[70] bg-slate-900/80 backdrop-blur-xs flex flex-col overflow-hidden print:p-0 print:bg-white print:overflow-visible print:static print:inset-auto print:block print:w-full print:h-auto"
       dir="rtl"
     >
       {/* إعدادات الطباعة A4 Portrait مع عمودين متجاورين لتوفير الورق */}

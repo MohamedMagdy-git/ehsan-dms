@@ -14,7 +14,7 @@ export const ROLE_CARD_CONFIGS: Record<AppUserRole, RoleCardConfig> = {
     badgeStyle: 'bg-slate-100 text-slate-600 border-slate-200/80',
     borderColor: 'border-slate-200/80',
     imageSrc:
-      'https://res.cloudinary.com/dlakn3n2r/image/upload/v1791915895/Gemini_Generated_Image_wj70ilwj70ilwj7067.webp',
+      'https://res.cloudinary.com/dlakn3n2r/image/upload/t_ehsan_img/ehsan_Image_wj70ilwj70ilwj7067.webp',
     Icon: Scale,
     quotes: [
       {

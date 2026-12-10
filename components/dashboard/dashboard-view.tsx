@@ -21,6 +21,8 @@ import { RoleInspirationalCard } from '@/components/common/role-inspirational-ca
 import { MoneyDisplay } from '@/components/common/money-display';
 import { CASE_STATUS_META, normalizeCaseStatus } from '@/lib/case-status';
 import { DashboardAnalyticsCharts } from '@/components/dashboard/dashboard-analytics-charts';
+import { CumulativeFamilySupportCard } from '@/components/dashboard/cumulative-family-support-card';
+import { ModalPortal } from '@/components/ui/modal-portal';
 
 function describeDonutSector(
   cx: number,
@@ -126,7 +128,6 @@ export function DashboardView() {
   const [isApprovingCycle, setIsApprovingCycle] = useState(false);
   const approveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cancelApproveBtnRef = useRef<HTMLButtonElement | null>(null);
-  const [hoveredBarIndex, setHoveredBarIndex] = useState<number | null>(null);
   const [hoveredSliceIndex, setHoveredSliceIndex] = useState<number | null>(null);
   const prefersReducedMotion = useReducedMotion();
   const sectionTransition = prefersReducedMotion
@@ -168,59 +169,13 @@ export function DashboardView() {
     ? Math.round((activePrioritySlice.value / totalPriorityCases) * 100)
     : 0;
 
-  // Cases comparison: Monthly Deficit vs Approved Support (strictly bound to dashboardCycle)
-  const caseComparisonData = cases
-    .filter((c) => {
-      const canonical = normalizeCaseStatus(c.status, c.isVisitOverdue);
-      return canonical === 'approved' || canonical === 'needs_update';
-    })
-    .slice(0, 6)
-    .map((c) => {
-      const allocItem = dashboardCycle?.items.find((i) => i.caseId === c.id);
-      const proposed = allocItem
-        ? allocItem.approvedAmount > 0
-          ? allocItem.approvedAmount
-          : allocItem.proposedAmount
-        : 0;
-      const gap = c.financials.netFinancialGap;
-      const coverage = gap > 0 ? Math.min(100, Math.round((proposed / gap) * 100)) : 100;
-      return {
-        id: c.id,
-        code: c.code,
-        district: c.district,
-        name: c.fullName.split(' ')[0] + ' ' + (c.fullName.split(' ')[1] || ''),
-        fullName: c.fullName,
-        gap,
-        proposed,
-        coverage,
-      };
-    });
-
-  const maxComparisonVal = Math.max(
-    ...caseComparisonData.map((d) => Math.max(d.gap, d.proposed)),
-    3500
-  );
-  const hoveredComparisonItem =
-    hoveredBarIndex !== null ? caseComparisonData[hoveredBarIndex] : null;
-
-  // Calculate coverage percentage of active assessed need and compliance suspended metrics
+  // Calculate coverage percentage of active assessed need
   const activeEligibleItems = (dashboardCycle?.items || []).filter(
     (item) => !item.isExcluded && !item.isVisitOverdue
-  );
-  const overdueSuspendedItems = (dashboardCycle?.items || []).filter(
-    (item) => !item.isExcluded && item.isVisitOverdue
   );
 
   const totalAssessedNeed = activeEligibleItems.reduce((sum, item) => sum + item.financialGap, 0);
   const totalAllocated = dashboardCycle?.summary.totalAllocated ?? 0;
-  const overdueSuspendedNeed =
-    dashboardCycle?.summary.totalOverdueSuspendedNeed ??
-    overdueSuspendedItems.reduce(
-      (sum, item) => sum + Math.max(0, item.financialGap - (item.approvedAmount || 0)),
-      0
-    );
-  const overdueSuspendedCount =
-    dashboardCycle?.summary.overdueSuspendedCasesCount ?? overdueSuspendedItems.length;
 
   const coveragePercentage =
     totalAssessedNeed > 0 ? Math.min(100, Math.round((totalAllocated / totalAssessedNeed) * 100)) : 100;
@@ -421,10 +376,10 @@ export function DashboardView() {
             <div>
               <div className="flex items-center justify-between gap-1">
                 <span className="text-xs font-semibold text-slate-700 tracking-tight">
-                  إجمالي التبرعات المتاحة
+                  إجمالي التبرعات المستلمة
                 </span>
                 <InfoTooltip
-                  title="إجمالي التبرعات المتاحة"
+                  title="إجمالي التبرعات المستلمة"
                   badge="دخلت الخزينة"
                   badgeColor="slate"
                   icon="help"
@@ -442,7 +397,7 @@ export function DashboardView() {
               <MoneyDisplay amount={metrics.receivedDonationsTotal} size="lg" variant="neutral" />
               <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-500 tabular-nums">
                 <span>مودعة بالكامل</span>
-                <span className="text-slate-700 font-semibold">سيولة إجمالية</span>
+                <span className="text-slate-700 font-semibold">إجمالي تراكمي</span>
               </div>
             </div>
           </div>
@@ -1046,190 +1001,8 @@ export function DashboardView() {
 
       {/* 6. Interactive Visual Analytics Charts Grid (الرسوم البيانية التفاعلية) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Chart 1: Monthly Deficit vs Approved Support (2 cols) */}
-        <div className="lg:col-span-2 p-5 md:p-6 bg-white rounded-xl border border-slate-200/80 shadow-none space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <h3 className="text-sm font-bold text-slate-900 tracking-tight">
-                مقارنة العجز الشهري مقابل المبلغ المعتمد
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                نسبة تغطية الدعم المعتمد للعجز الفعلي لكل أسرة
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setActiveSection('allocation')}
-              className="text-xs text-[#005756] font-semibold hover:underline flex items-center gap-1 self-start sm:self-auto cursor-pointer"
-            >
-              <span>فتح التخصيص</span>
-              <ChevronLeft size={14} />
-            </button>
-          </div>
-
-          {/* Legend + Fixed-Height Interactive Hover Readout Strip (Zero Layout Shift) */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
-            <div className="flex items-center gap-4 text-xs font-medium text-slate-600 shrink-0">
-              <span className="flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-xs bg-slate-300 inline-block" />
-                العجز الشهري
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-xs bg-[#005756] inline-block" />
-                المبلغ المعتمد
-              </span>
-            </div>
-
-            <div
-              aria-live="polite"
-              suppressHydrationWarning
-              className={`h-7 px-2.5 rounded-lg border text-[11px] flex items-center gap-2 whitespace-nowrap overflow-hidden tabular-nums pointer-events-none select-none transition-opacity duration-150 ${
-                hoveredComparisonItem
-                  ? 'opacity-100 visible bg-slate-50 border-slate-200/80 text-slate-700'
-                  : 'opacity-0 invisible bg-slate-50 border-transparent text-transparent'
-              }`}
-            >
-              {hoveredComparisonItem ? (
-                <>
-                  <span className="font-bold text-slate-900 truncate max-w-[140px]">
-                    {hoveredComparisonItem.fullName}
-                  </span>
-                  <span className="text-slate-400">·</span>
-                  <span>
-                    العجز:{' '}
-                    <strong className="text-slate-800">
-                      {hoveredComparisonItem.gap.toLocaleString('en-US')} ج.م
-                    </strong>
-                  </span>
-                  <span className="text-slate-400">·</span>
-                  <span>
-                    المعتمد:{' '}
-                    <strong className="text-[#005756]">
-                      {hoveredComparisonItem.proposed.toLocaleString('en-US')} ج.م
-                    </strong>
-                  </span>
-                  <span className="text-slate-400">·</span>
-                  <span className="font-bold text-[#005756]">
-                    {hoveredComparisonItem.coverage}%
-                  </span>
-                </>
-              ) : (
-                <span aria-hidden="true">-</span>
-              )}
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            {caseComparisonData.map((item, idx) => {
-              const gapPercent = Math.min(100, Math.round((item.gap / maxComparisonVal) * 100));
-              const proposedPercent = Math.min(
-                100,
-                Math.round((item.proposed / maxComparisonVal) * 100)
-              );
-              const isHovered = hoveredBarIndex === idx;
-              const isDimmed = hoveredBarIndex !== null && !isHovered;
-
-              return (
-                <div
-                  key={item.id}
-                  tabIndex={0}
-                  onMouseEnter={() => setHoveredBarIndex(idx)}
-                  onMouseLeave={() => setHoveredBarIndex(null)}
-                  onFocus={() => setHoveredBarIndex(idx)}
-                  onBlur={() => setHoveredBarIndex(null)}
-                  onClick={() => setSelectedCaseId(item.id)}
-                  className={`relative p-2 -mx-2 rounded-xl border transition-all duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-teal-700 ${
-                    isHovered
-                      ? 'bg-slate-50/90 border-slate-200/80'
-                      : 'border-transparent hover:bg-slate-50/60'
-                  } ${isDimmed ? 'opacity-55' : 'opacity-100'}`}
-                >
-                  {/* Floating Hover Tooltip */}
-                  {isHovered && (
-                    <div
-                      className="hidden sm:flex items-center gap-3 absolute left-3 -top-8 z-20 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] shadow-md pointer-events-none select-none whitespace-nowrap tabular-nums"
-                      suppressHydrationWarning
-                    >
-                      <span className="font-bold">{item.fullName}</span>
-                      <span className="text-slate-400">|</span>
-                      <span>العجز: {item.gap.toLocaleString('en-US')} ج.م</span>
-                      <span>المعتمد: {item.proposed.toLocaleString('en-US')} ج.م</span>
-                      <span className="text-teal-300 font-bold">({item.coverage}%)</span>
-                    </div>
-                  )}
-
-                  <div className="flex items-center justify-between text-xs mb-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-semibold text-slate-800 tracking-tight">{item.name}</span>
-                      <span className="text-[11px] text-slate-400 hidden sm:inline">
-                        {item.district}
-                      </span>
-                    </div>
-                    <div className="text-[11px] text-slate-500 flex items-center gap-1.5 tabular-nums">
-                      <span className="flex items-center gap-1">
-                        <span>معتمد:</span>
-                        <MoneyDisplay amount={item.proposed} size="xs" variant="teal" />
-                      </span>
-                      <span>/</span>
-                      <span className="flex items-center gap-1">
-                        <span>العجز:</span>
-                        <MoneyDisplay amount={item.gap} size="xs" variant="neutral" />
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col gap-1">
-                    {/* Monthly Deficit bar */}
-                    <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-slate-300 rounded-full transition-all duration-300"
-                        style={{ width: `${gapPercent}%` }}
-                      />
-                    </div>
-                    {/* Approved Support bar */}
-                    <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-[#005756] rounded-full transition-all duration-300"
-                        style={{ width: `${proposedPercent}%` }}
-                      />
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="p-3 bg-slate-50/70 rounded-xl text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2 border border-slate-200/80">
-            <span className="flex items-center gap-1.5">
-              <span>إجمالي العجز للأسر الجاهزة للصرف:</span>
-              <MoneyDisplay
-                amount={dashboardCycle?.summary.totalAssessedNeed ?? 0}
-                size="xs"
-                variant="neutral"
-              />
-            </span>
-            <span className="tabular-nums">
-              نسبة التغطية المعتمدة:{' '}
-              <strong className="text-[#005756] font-bold">
-                {coveragePercentage}% {coveragePercentage >= 100 ? '(تغطية كاملة)' : ''}
-              </strong>
-            </span>
-          </div>
-
-          {overdueSuspendedCount > 0 && (
-            <div className="p-3 bg-white rounded-xl text-xs text-slate-600 border border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
-              <span suppressHydrationWarning>
-                <strong className="text-rose-600">موقوفة للمتابعة:</strong> توجد{' '}
-                {overdueSuspendedCount} {overdueSuspendedCount === 1 ? 'حالة' : 'حالات'} بمبلغ
-                موقوف ({overdueSuspendedNeed.toLocaleString('en-US')} ج.م) لحين تحديث الزيارة
-                الميدانية.
-              </span>
-              <span className="text-[11px] font-medium text-slate-500 shrink-0">
-                لا تُخصم من المتاح في الخزنة
-              </span>
-            </div>
-          )}
-        </div>
+        {/* Chart 1: Cumulative Household Support Across Approved Cycles (2 cols) */}
+        <CumulativeFamilySupportCard />
 
         {/* Chart 2: Interactive Priority Breakdown Donut (1 col) */}
         <div className="p-5 md:p-6 bg-white rounded-xl border border-slate-200/80 shadow-none space-y-4 flex flex-col justify-between">
@@ -1520,13 +1293,14 @@ export function DashboardView() {
 
       {/* Modal 1: Unified Monthly Donations Summary Modal */}
       {showDonationBreakdownModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="donation-breakdown-modal-title"
-          className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150"
-          onClick={() => setShowDonationBreakdownModal(false)}
-        >
+        <ModalPortal>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="donation-breakdown-modal-title"
+            className="fixed inset-0 z-[60] bg-slate-950/40 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150"
+            onClick={() => setShowDonationBreakdownModal(false)}
+          >
           <div
             className="bg-white rounded-2xl max-w-2xl w-full border border-slate-200/80 shadow-lg overflow-hidden flex flex-col max-h-[90vh] text-right"
             onClick={(e) => e.stopPropagation()}
@@ -1616,18 +1390,20 @@ export function DashboardView() {
                 فتح سجل التبرعات
               </button>
             </div>
+            </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
 
       {/* Modal 2: Families Status & Distribution Modal */}
       {showFamiliesStatusModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200"
-          onClick={() => setShowFamiliesStatusModal(false)}
-        >
+        <ModalPortal>
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="fixed inset-0 z-[60] bg-slate-950/40 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200"
+            onClick={() => setShowFamiliesStatusModal(false)}
+          >
           <div
             className="bg-white rounded-2xl max-w-3xl w-full border border-slate-200 shadow-xl overflow-hidden flex flex-col max-h-[90vh] text-right"
             onClick={(e) => e.stopPropagation()}
@@ -1798,24 +1574,26 @@ export function DashboardView() {
                 عرض سجل الحالات
               </button>
             </div>
+            </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
 
       {/* Modal 3: Quick Cycle Approval Confirmation Modal */}
       {isQuickApproveModalOpen && dashboardCycle && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="quick-approve-modal-title"
-          aria-describedby="quick-approve-modal-desc"
-          className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150"
-          onClick={() => {
-            if (!isApprovingCycle) {
-              setIsQuickApproveModalOpen(false);
-            }
-          }}
-        >
+        <ModalPortal>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="quick-approve-modal-title"
+            aria-describedby="quick-approve-modal-desc"
+            className="fixed inset-0 z-[60] bg-slate-950/40 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150"
+            onClick={() => {
+              if (!isApprovingCycle) {
+                setIsQuickApproveModalOpen(false);
+              }
+            }}
+          >
           <div
             className="bg-white rounded-2xl max-w-lg w-full border border-slate-200/80 shadow-lg overflow-hidden flex flex-col max-h-[90vh] text-right"
             onClick={(e) => e.stopPropagation()}
@@ -1943,19 +1721,21 @@ export function DashboardView() {
                 </button>
               </div>
             </div>
+            </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
 
       {/* Modal 4: Operational Decisions & Audit Log Modal */}
       {showAuditLogModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="audit-log-modal-title"
-          className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150"
-          onClick={() => setShowAuditLogModal(false)}
-        >
+        <ModalPortal>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="audit-log-modal-title"
+            className="fixed inset-0 z-[60] bg-slate-950/40 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150"
+            onClick={() => setShowAuditLogModal(false)}
+          >
           <div
             className="bg-white rounded-2xl max-w-2xl w-full border border-slate-200 overflow-hidden flex flex-col max-h-[85vh] text-right"
             onClick={(e) => e.stopPropagation()}
@@ -2052,8 +1832,9 @@ export function DashboardView() {
                 إغلاق
               </button>
             </div>
+            </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
     </>
   );

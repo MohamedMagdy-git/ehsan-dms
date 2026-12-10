@@ -4,6 +4,8 @@ import React, { useState, useSyncExternalStore } from 'react';
 import { Download, X, Share2, PlusSquare } from 'lucide-react';
 import { usePWAInstall } from '@/hooks/use-pwa-install';
 import { IhsanLogo } from '@/components/ui/ihsan-logo';
+import { ModalPortal } from '@/components/ui/modal-portal';
+import { CollapsedSidebarTooltip } from './collapsed-sidebar-tooltip';
 
 const STORAGE_KEY = 'ehsan_pwa_install_dismissed';
 
@@ -84,68 +86,71 @@ export function PWAInstallWidget({ collapsed = false }: PWAInstallWidgetProps) {
   if (collapsed) {
     return (
       <div className="mx-auto my-2 shrink-0 flex justify-center">
-        <button
-          type="button"
-          onClick={handleInstallClick}
-          className="w-11 h-11 rounded-xl bg-white/10 border border-white/15 text-white hover:bg-white/15 active:scale-95 transition-all flex items-center justify-center cursor-pointer group"
-          title="تثبيت تطبيق إحسان"
-          aria-label="تثبيت تطبيق إحسان"
-        >
-          <IhsanLogo variant="white" className="w-5 h-5" />
-        </button>
+        <CollapsedSidebarTooltip enabled={collapsed} label="تثبيت تطبيق إحسان">
+          <button
+            type="button"
+            onClick={handleInstallClick}
+            className="w-11 h-11 rounded-xl bg-white/10 border border-white/15 text-white hover:bg-white/15 active:scale-95 transition-all flex items-center justify-center cursor-pointer group"
+            aria-label="تثبيت تطبيق إحسان"
+          >
+            <IhsanLogo variant="white" className="w-5 h-5" />
+          </button>
+        </CollapsedSidebarTooltip>
 
         {/* iOS Instruction Modal */}
         {showIOSModal && (
-          <div
-            className="fixed inset-0 z-70 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-sm font-sans text-right"
-            dir="rtl"
-            onClick={() => setShowIOSModal(false)}
-          >
+          <ModalPortal>
             <div
-              className="bg-white text-slate-900 rounded-2xl max-w-sm w-full overflow-hidden shadow-xl border border-slate-200 animate-in zoom-in-95 duration-150"
-              onClick={(e) => e.stopPropagation()}
+              className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-sm font-sans text-right"
+              dir="rtl"
+              onClick={() => setShowIOSModal(false)}
             >
-              <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3">
-                <div>
-                  <h3 className="font-bold text-lg text-slate-800">تثبيت تطبيق إحسان</h3>
-                  <p className="text-xs text-slate-500 mt-1">للتشغيل السريع على جهازك دون اتصال</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowIOSModal(false)}
-                  className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 rounded-lg transition-colors cursor-pointer"
-                  aria-label="إغلاق"
-                >
-                  <X size={20} />
-                </button>
-              </div>
-
-              <div className="p-6 space-y-2.5 text-xs">
-                <div className="flex items-center gap-3 p-2.5 bg-slate-50 rounded-xl border border-slate-200">
-                  <div className="w-7 h-7 rounded-lg bg-white border border-slate-200 text-slate-400 flex items-center justify-center shrink-0">
-                    <Share2 size={15} />
+              <div
+                className="bg-white text-slate-900 rounded-2xl max-w-sm w-full overflow-hidden shadow-xl border border-slate-200 animate-in zoom-in-95 duration-150"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3">
+                  <div>
+                    <h3 className="font-bold text-lg text-slate-800">تثبيت تطبيق إحسان</h3>
+                    <p className="text-xs text-slate-500 mt-1">للتشغيل السريع على جهازك دون اتصال</p>
                   </div>
-                  <span className="text-slate-700">1. اضغط على زر المشاركة (Share) في المتصفح</span>
+                  <button
+                    type="button"
+                    onClick={() => setShowIOSModal(false)}
+                    className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 rounded-lg transition-colors cursor-pointer"
+                    aria-label="إغلاق"
+                  >
+                    <X size={20} />
+                  </button>
                 </div>
-                <div className="flex items-center gap-3 p-2.5 bg-slate-50 rounded-xl border border-slate-200">
-                  <div className="w-7 h-7 rounded-lg bg-white border border-slate-200 text-slate-400 flex items-center justify-center shrink-0">
-                    <PlusSquare size={15} />
-                  </div>
-                  <span className="text-slate-700">2. اختر «إضافة إلى الشاشة الرئيسية» (Add to Home Screen)</span>
-                </div>
-              </div>
 
-              <div className="px-6 py-4 bg-slate-50 border-t border-slate-200">
-                <button
-                  type="button"
-                  onClick={() => setShowIOSModal(false)}
-                  className="w-full py-2.5 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white font-bold rounded-xl text-xs cursor-pointer transition-colors"
-                >
-                  فهمت ذلك
-                </button>
+                <div className="p-6 space-y-2.5 text-xs">
+                  <div className="flex items-center gap-3 p-2.5 bg-slate-50 rounded-xl border border-slate-200">
+                    <div className="w-7 h-7 rounded-lg bg-white border border-slate-200 text-slate-400 flex items-center justify-center shrink-0">
+                      <Share2 size={15} />
+                    </div>
+                    <span className="text-slate-700">1. اضغط على زر المشاركة (Share) في المتصفح</span>
+                  </div>
+                  <div className="flex items-center gap-3 p-2.5 bg-slate-50 rounded-xl border border-slate-200">
+                    <div className="w-7 h-7 rounded-lg bg-white border border-slate-200 text-slate-400 flex items-center justify-center shrink-0">
+                      <PlusSquare size={15} />
+                    </div>
+                    <span className="text-slate-700">2. اختر «إضافة إلى الشاشة الرئيسية» (Add to Home Screen)</span>
+                  </div>
+                </div>
+
+                <div className="px-6 py-4 bg-slate-50 border-t border-slate-200">
+                  <button
+                    type="button"
+                    onClick={() => setShowIOSModal(false)}
+                    className="w-full py-2.5 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white font-bold rounded-xl text-xs cursor-pointer transition-colors"
+                  >
+                    فهمت ذلك
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
+          </ModalPortal>
         )}
       </div>
     );
@@ -197,56 +202,58 @@ export function PWAInstallWidget({ collapsed = false }: PWAInstallWidgetProps) {
 
       {/* Guided Instruction Modal (for iOS Safari or manual installation) */}
       {showIOSModal && (
-        <div
-          className="fixed inset-0 z-70 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-sm font-sans text-right"
-          dir="rtl"
-          onClick={() => setShowIOSModal(false)}
-        >
+        <ModalPortal>
           <div
-            className="bg-white text-slate-900 rounded-2xl max-w-sm w-full overflow-hidden shadow-xl border border-slate-200 animate-in zoom-in-95 duration-150"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-sm font-sans text-right"
+            dir="rtl"
+            onClick={() => setShowIOSModal(false)}
           >
-            <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3">
-              <div>
-                <h3 className="font-bold text-lg text-slate-800">تثبيت تطبيق إحسان</h3>
-                <p className="text-xs text-slate-500 mt-1">للتشغيل السريع على جهازك دون اتصال</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowIOSModal(false)}
-                className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 rounded-lg transition-colors cursor-pointer"
-                aria-label="إغلاق"
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            <div className="p-6 space-y-2.5 text-xs">
-              <div className="flex items-center gap-3 p-2.5 bg-slate-50 rounded-xl border border-slate-200">
-                <div className="w-7 h-7 rounded-lg bg-white border border-slate-200 text-slate-400 flex items-center justify-center shrink-0">
-                  <Share2 size={15} />
+            <div
+              className="bg-white text-slate-900 rounded-2xl max-w-sm w-full overflow-hidden shadow-xl border border-slate-200 animate-in zoom-in-95 duration-150"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-3">
+                <div>
+                  <h3 className="font-bold text-lg text-slate-800">تثبيت تطبيق إحسان</h3>
+                  <p className="text-xs text-slate-500 mt-1">للتشغيل السريع على جهازك دون اتصال</p>
                 </div>
-                <span className="text-slate-700">1. اضغط على زر المشاركة (Share) في المتصفح</span>
+                <button
+                  type="button"
+                  onClick={() => setShowIOSModal(false)}
+                  className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 rounded-lg transition-colors cursor-pointer"
+                  aria-label="إغلاق"
+                >
+                  <X size={20} />
+                </button>
               </div>
-              <div className="flex items-center gap-3 p-2.5 bg-slate-50 rounded-xl border border-slate-200">
-                <div className="w-7 h-7 rounded-lg bg-white border border-slate-200 text-slate-400 flex items-center justify-center shrink-0">
-                  <PlusSquare size={15} />
-                </div>
-                <span className="text-slate-700">2. اختر «إضافة إلى الشاشة الرئيسية» (Add to Home Screen)</span>
-              </div>
-            </div>
 
-            <div className="px-6 py-4 bg-slate-50 border-t border-slate-200">
-              <button
-                type="button"
-                onClick={() => setShowIOSModal(false)}
-                className="w-full py-2.5 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white font-bold rounded-xl text-xs cursor-pointer transition-colors"
-              >
-                فهمت ذلك
-              </button>
+              <div className="p-6 space-y-2.5 text-xs">
+                <div className="flex items-center gap-3 p-2.5 bg-slate-50 rounded-xl border border-slate-200">
+                  <div className="w-7 h-7 rounded-lg bg-white border border-slate-200 text-slate-400 flex items-center justify-center shrink-0">
+                    <Share2 size={15} />
+                  </div>
+                  <span className="text-slate-700">1. اضغط على زر المشاركة (Share) في المتصفح</span>
+                </div>
+                <div className="flex items-center gap-3 p-2.5 bg-slate-50 rounded-xl border border-slate-200">
+                  <div className="w-7 h-7 rounded-lg bg-white border border-slate-200 text-slate-400 flex items-center justify-center shrink-0">
+                    <PlusSquare size={15} />
+                  </div>
+                  <span className="text-slate-700">2. اختر «إضافة إلى الشاشة الرئيسية» (Add to Home Screen)</span>
+                </div>
+              </div>
+
+              <div className="px-6 py-4 bg-slate-50 border-t border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => setShowIOSModal(false)}
+                  className="w-full py-2.5 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white font-bold rounded-xl text-xs cursor-pointer transition-colors"
+                >
+                  فهمت ذلك
+                </button>
+              </div>
             </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
     </>
   );

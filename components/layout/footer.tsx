@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useApp } from '@/context/app-context';
 import { RotateCcw, CheckCircle2, AlertTriangle, X } from 'lucide-react';
+import { ModalPortal } from '@/components/ui/modal-portal';
 
 export function Footer() {
   const { resetToSeedData } = useApp();
@@ -63,10 +64,11 @@ export function Footer() {
 
       {/* Confirmation Dialog Modal */}
       {showConfirmModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-sm animate-in fade-in duration-150"
-          onClick={() => setShowConfirmModal(false)}
-        >
+        <ModalPortal>
+          <div
+            className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-sm animate-in fade-in duration-150"
+            onClick={() => setShowConfirmModal(false)}
+          >
           <div
             className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden text-right animate-in zoom-in-95 duration-150"
             role="dialog"
@@ -129,8 +131,9 @@ export function Footer() {
                 <span>نعم، إعادة الضبط الآن</span>
               </button>
             </div>
+            </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
     </>
   );

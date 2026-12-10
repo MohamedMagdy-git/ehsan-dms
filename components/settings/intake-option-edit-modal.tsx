@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import type { IntakeOptionActionResult } from '@/context/slices/use-intake-options-actions';
+import { ModalPortal } from '@/components/ui/modal-portal';
 
 export interface EditableIntakeOptionTarget {
   kind: 'need_reason' | 'referral_source';
@@ -56,10 +57,11 @@ export function IntakeOptionEditModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
-      onClick={onClose}
-    >
+    <ModalPortal>
+      <div
+        className="fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+        onClick={onClose}
+      >
       <div
         className="bg-white rounded-xl shadow-xl border border-slate-200/80 w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150"
         onClick={(e) => e.stopPropagation()}
@@ -147,7 +149,8 @@ export function IntakeOptionEditModal({
             </button>
           </div>
         </form>
+        </div>
       </div>
-    </div>
+    </ModalPortal>
   );
 }

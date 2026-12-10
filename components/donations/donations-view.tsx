@@ -96,10 +96,34 @@ export function DonationsView({ onOpenNewDonation }: DonationsViewProps) {
         </button>
       </div>
 
-      {/* Top KPI Cards (3 Unified Calm White Cards) */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {/* Card 1: Received in Treasury */}
-        <div className="p-4 bg-white rounded-xl border border-slate-200/80 shadow-none flex flex-col justify-between hover:border-slate-300 transition-colors">
+      {/* Top KPI Cards (4 Unified Calm White Cards) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Card 1: Available Treasury Balance (Received - Approved Disbursed) */}
+        <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-none flex flex-col justify-between hover:border-slate-300 transition-colors">
+          <div>
+            <span className="text-xs font-semibold text-slate-700 block">
+              الرصيد المتاح بالخزينة
+            </span>
+            <span className="text-[11px] text-slate-500 block mt-0.5">
+              السيولة المتاحة حالياً
+            </span>
+          </div>
+          <div className="mt-3">
+            <MoneyDisplay
+              amount={metrics.netTreasuryBalance}
+              size="xl"
+              variant="teal"
+              numberClassName="text-[#005756]"
+            />
+            <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+              <span className="text-[#005756] font-semibold">جاهز للصرف</span>
+              <span>بعد خصم المنصرف</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Card 2: Received in Treasury */}
+        <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-none flex flex-col justify-between hover:border-slate-300 transition-colors">
           <div>
             <span className="text-xs font-semibold text-slate-700 block">
               المستلم بالخزينة
@@ -113,6 +137,7 @@ export function DonationsView({ onOpenNewDonation }: DonationsViewProps) {
               amount={metrics.receivedDonationsTotal}
               size="xl"
               variant="neutral"
+              numberClassName="text-slate-800"
             />
             <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
               <span>حالة السيولة</span>
@@ -121,8 +146,8 @@ export function DonationsView({ onOpenNewDonation }: DonationsViewProps) {
           </div>
         </div>
 
-        {/* Card 2: Pledged Pending Collection */}
-        <div className="p-4 bg-white rounded-xl border border-slate-200/80 shadow-none flex flex-col justify-between hover:border-slate-300 transition-colors">
+        {/* Card 3: Pledged Pending Collection */}
+        <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-none flex flex-col justify-between hover:border-slate-300 transition-colors">
           <div>
             <span className="text-xs font-semibold text-slate-700 block">
               تعهدات قيد التحصيل
@@ -136,6 +161,7 @@ export function DonationsView({ onOpenNewDonation }: DonationsViewProps) {
               amount={metrics.pledgedDonationsTotal}
               size="xl"
               variant="neutral"
+              numberClassName="text-slate-800"
             />
             <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
               <span>الإدراج بالصرف</span>
@@ -144,8 +170,8 @@ export function DonationsView({ onOpenNewDonation }: DonationsViewProps) {
           </div>
         </div>
 
-        {/* Card 3: Total Recorded Transactions */}
-        <div className="p-4 bg-white rounded-xl border border-slate-200/80 shadow-none flex flex-col justify-between hover:border-slate-300 transition-colors">
+        {/* Card 4: Total Recorded Transactions */}
+        <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-none flex flex-col justify-between hover:border-slate-300 transition-colors">
           <div>
             <span className="text-xs font-semibold text-slate-700 block">
               عدد حركات التبرع
@@ -156,7 +182,7 @@ export function DonationsView({ onOpenNewDonation }: DonationsViewProps) {
           </div>
           <div className="mt-3">
             <div className="flex items-baseline gap-1.5 tabular-nums">
-              <span className="text-2xl font-bold tracking-tight text-slate-900">
+              <span className="text-2xl font-bold tracking-tight text-slate-800">
                 {donations.length}
               </span>
               <span className="text-xs text-slate-500 font-normal">حركة</span>

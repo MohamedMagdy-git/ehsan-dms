@@ -7,6 +7,7 @@ import { X, AlertCircle } from 'lucide-react';
 import { DonationChannel } from '@/types';
 import { AmountInput } from '@/components/common/amount-input';
 import { CustomSelect, CustomSelectOption } from '@/components/ui/custom-select';
+import { ModalPortal } from '@/components/ui/modal-portal';
 
 const PAYMENT_CHANNEL_OPTIONS: CustomSelectOption[] = [
   { value: 'bank_transfer', label: 'تحويل بنكي' },
@@ -87,12 +88,13 @@ export function NewDonationModal({ isOpen, onClose }: NewDonationModalProps) {
     'w-full px-3 py-2 bg-white border border-slate-200/80 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[var(--brand-primary)] focus:ring-2 focus:ring-[var(--brand-primary)] transition-colors';
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200"
-      onClick={handleClose}
-    >
+    <ModalPortal>
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200"
+        onClick={handleClose}
+      >
       <div
         className="bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden border border-slate-200 text-right"
         onClick={(e) => e.stopPropagation()}
@@ -232,6 +234,7 @@ export function NewDonationModal({ isOpen, onClose }: NewDonationModalProps) {
           </div>
         </form>
       </div>
-    </div>
+      </div>
+    </ModalPortal>
   );
 }

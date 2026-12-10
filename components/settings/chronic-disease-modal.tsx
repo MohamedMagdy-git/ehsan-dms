@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import { ChronicDiseaseConfig } from '@/types';
 import { AmountInput } from '@/components/common/amount-input';
+import { ModalPortal } from '@/components/ui/modal-portal';
 
 interface ChronicDiseaseModalProps {
   isOpen: boolean;
@@ -43,10 +44,11 @@ export function ChronicDiseaseModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
-      onClick={onClose}
-    >
+    <ModalPortal>
+      <div
+        className="fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+        onClick={onClose}
+      >
       <div
         className="bg-white rounded-xl shadow-xl border border-slate-200/80 w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150"
         onClick={(e) => e.stopPropagation()}
@@ -138,7 +140,8 @@ export function ChronicDiseaseModal({
             </button>
           </div>
         </form>
+        </div>
       </div>
-    </div>
+    </ModalPortal>
   );
 }

@@ -117,7 +117,7 @@ export function CustodyPrintModal({
   const modalJSX = (
     <div
       id="custody-modal-root"
-      className="fixed inset-0 h-dvh z-50 bg-slate-900/80 backdrop-blur-xs flex flex-col overflow-hidden print:p-0 print:bg-white print:overflow-visible print:static print:inset-auto print:block print:w-full print:h-auto"
+      className="fixed inset-0 h-dvh z-[60] bg-slate-900/80 backdrop-blur-xs flex flex-col overflow-hidden print:p-0 print:bg-white print:overflow-visible print:static print:inset-auto print:block print:w-full print:h-auto"
       dir="rtl"
     >
       {/* Dynamic Print Style per tab (Landscape for Ledger, Portrait for Slips) */}

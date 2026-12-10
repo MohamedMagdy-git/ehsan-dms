@@ -4,6 +4,7 @@ import React from 'react';
 import { Camera, X } from 'lucide-react';
 import { BeneficiaryCase } from '@/types';
 import { CustomSelect } from '@/components/ui/custom-select';
+import { ModalPortal } from '@/components/ui/modal-portal';
 
 interface QuickVisitModalProps {
   isOpen: boolean;
@@ -47,7 +48,8 @@ export function QuickVisitModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+    <ModalPortal>
+      <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden border border-slate-200/80">
         <div className="px-6 py-4 bg-slate-50 border-b border-slate-200/80 flex items-center justify-between">
           <div>
@@ -158,7 +160,8 @@ export function QuickVisitModal({
             </button>
           </div>
         </form>
+        </div>
       </div>
-    </div>
+    </ModalPortal>
   );
 }

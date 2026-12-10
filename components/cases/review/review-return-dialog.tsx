@@ -4,6 +4,7 @@ import React from 'react';
 import { X, FileCheck, RotateCcw } from 'lucide-react';
 import type { BeneficiaryCase, UnifiedMobileSurveyData } from '@/types';
 import type { SurveyCompletenessResult } from '@/lib/survey-completeness';
+import { ModalPortal } from '@/components/ui/modal-portal';
 
 interface ReviewReturnDialogProps {
   caseItem: BeneficiaryCase;
@@ -35,7 +36,8 @@ export function ReviewReturnDialog({
   return (
     <>
       {previewDocument && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4">
+        <ModalPortal>
+          <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4">
           <div className="bg-white rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-xl border border-slate-200">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <span className="font-bold text-sm text-slate-900">{previewDocument.title}</span>
@@ -60,15 +62,17 @@ export function ReviewReturnDialog({
             >
               إغلاق المعاينة
             </button>
+            </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
 
       {isOpen && (
-        <div
-          className="fixed inset-0 z-70 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs font-sans"
-          dir="rtl"
-        >
+        <ModalPortal>
+          <div
+            className="fixed inset-0 z-[75] flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs font-sans"
+            dir="rtl"
+          >
           <div
             className="w-full max-w-lg bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden flex flex-col"
             onClick={(e) => e.stopPropagation()}
@@ -166,8 +170,9 @@ export function ReviewReturnDialog({
                 <span>تأكيد الإعادة لاستكمال البيانات</span>
               </button>
             </div>
+            </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
     </>
   );

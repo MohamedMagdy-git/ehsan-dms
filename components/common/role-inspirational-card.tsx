@@ -37,12 +37,15 @@ function RoleCardVisual({
   const [imageFailed, setImageFailed] = React.useState(false);
 
   return (
-    <div className="relative w-full h-full min-h-[220px] md:min-h-[240px] flex items-center justify-center overflow-hidden select-none bg-[var(--brand-sidebar)]">
+    <div className="relative w-full aspect-[6/5] md:aspect-auto md:h-full md:min-h-[240px] flex items-center justify-center overflow-hidden select-none bg-[var(--brand-sidebar)]">
       {!imageFailed ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={imageSrc}
           alt={caption}
+          width={600}
+          height={500}
+          decoding="async"
           className="w-full h-full object-cover object-center transition-transform duration-500 hover:scale-105"
           referrerPolicy="no-referrer"
           onError={() => setImageFailed(true)}

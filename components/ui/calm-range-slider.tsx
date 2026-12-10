@@ -16,6 +16,9 @@ interface CalmRangeSliderProps {
 
 function snapToStep(raw: number, min: number, max: number, step: number): number {
   const clamped = Math.min(max, Math.max(min, raw));
+  if (max <= min) return min;
+  if (clamped >= max - step * 0.15) return max;
+  if (clamped <= min + step * 0.15) return min;
   const stepped = Math.round((clamped - min) / step) * step + min;
   return Math.min(max, Math.max(min, stepped));
 }

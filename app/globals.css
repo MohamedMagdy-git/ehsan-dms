@@ -66,6 +66,32 @@
 .tabular-nums { font-variant-numeric: tabular-nums; }
 * { -webkit-tap-highlight-color: transparent; }
 
+/* Remove browser focus ring and dark tap highlight on Recharts SVGs */
+.recharts-wrapper,
+.recharts-wrapper *,
+.recharts-surface,
+.recharts-wrapper svg,
+.recharts-wrapper svg *,
+.recharts-wrapper:focus,
+.recharts-wrapper *:focus,
+.recharts-surface:focus,
+.recharts-wrapper svg:focus,
+.recharts-wrapper svg *:focus,
+.recharts-wrapper:focus-visible,
+.recharts-wrapper *:focus-visible,
+.recharts-surface:focus-visible,
+.recharts-wrapper svg:focus-visible,
+.recharts-wrapper svg *:focus-visible,
+.recharts-wrapper:active,
+.recharts-wrapper *:active,
+.recharts-surface:active,
+.recharts-wrapper svg:active,
+.recharts-wrapper svg *:active {
+  outline: none !important;
+  box-shadow: none !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+
 /* Subtle brand highlight for jump-to-missing-field focus */
 .survey-field-focus-highlight {
   outline: 2px solid color-mix(in srgb, var(--brand-primary) 55%, transparent);

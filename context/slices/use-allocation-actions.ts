@@ -328,6 +328,7 @@ export function useAllocationActions({
       exceptionalDistributionMode?: ExceptionalDistributionMode;
       flatAmountPerCase?: number;
       totalBudget?: number;
+      preserveManualEdits?: boolean;
     }
   ) => {
     setAllocations((prev) => {
@@ -377,7 +378,9 @@ export function useAllocationActions({
             updates.exceptionalDistributionMode !== current.exceptionalDistributionMode) ||
           (updates.flatAmountPerCase !== undefined &&
             updates.flatAmountPerCase !== current.flatAmountPerCase) ||
-          (updates.totalBudget !== undefined && updates.totalBudget !== current.totalBudget));
+          (!updates.preserveManualEdits &&
+            updates.totalBudget !== undefined &&
+            updates.totalBudget !== current.totalBudget));
 
       if (shouldRecompute) {
         const preservedDirectDeductions = current.items.filter((item) =>
@@ -432,6 +435,12 @@ export function useAllocationActions({
             ? { exceptionalDistributionMode: newExceptionalMode }
             : {}),
           ...(updates.flatAmountPerCase !== undefined ? { flatAmountPerCase: newFlatAmount } : {}),
+          ...(updates.totalBudget !== undefined
+            ? {
+                totalBudget: newTotalBudget,
+                summary: calculateWaterfallSummary(current.items, newTotalBudget),
+              }
+            : {}),
         },
       };
     });

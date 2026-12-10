@@ -20,6 +20,7 @@ import {
 } from '@/lib/case-status';
 import { AmountInput } from '@/components/common/amount-input';
 import { MoneyDisplay } from '@/components/common/money-display';
+import { ModalPortal } from '@/components/ui/modal-portal';
 
 interface NewAllocationCycleModalProps {
   isOpen: boolean;
@@ -203,14 +204,15 @@ export function NewAllocationCycleModal({
   };
 
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <div
-          className="fixed inset-0 z-60 flex items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="new-cycle-modal-title"
-        >
+    <ModalPortal>
+      <AnimatePresence>
+        {isOpen && (
+          <div
+            className="fixed inset-0 z-[60] flex items-center justify-center p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="new-cycle-modal-title"
+          >
           {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
@@ -568,8 +570,9 @@ export function NewAllocationCycleModal({
               </div>
             </form>
           </motion.div>
-        </div>
-      )}
-    </AnimatePresence>
+          </div>
+        )}
+      </AnimatePresence>
+    </ModalPortal>
   );
 }

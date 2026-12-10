@@ -251,7 +251,7 @@ export function InfoTooltip({
                 ? { top: `${coords.top}px`, left: `${coords.left}px` }
                 : { top: '-9999px', left: '-9999px', visibility: 'hidden' }
             }
-            className={`fixed z-70 w-max ${maxWidthClass} max-w-[calc(100vw-24px)] pointer-events-auto transition-opacity duration-150 ${
+            className={`fixed z-[95] w-max ${maxWidthClass} max-w-[calc(100vw-24px)] pointer-events-auto transition-opacity duration-150 ${
               coords ? 'opacity-100' : 'opacity-0'
             }`}
             role="tooltip"

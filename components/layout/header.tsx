@@ -4,6 +4,7 @@ import React from 'react';
 import { useApp } from '@/context/app-context';
 import { Menu, Plus } from 'lucide-react';
 import { NetworkStatusBadge } from '@/components/common/network-status-badge';
+import { IhsanLogo } from '@/components/ui/ihsan-logo';
 import { getSectionMeta } from '@/lib/navigation-config';
 
 interface HeaderProps {
@@ -21,7 +22,13 @@ export function Header({
   title,
   subtitle,
 }: HeaderProps) {
-  const { activeSection, triggerSync, isSyncing } = useApp();
+  const {
+    activeSection,
+    setActiveSection,
+    currentSessionProfile,
+    triggerSync,
+    isSyncing,
+  } = useApp();
 
   const sectionMeta = getSectionMeta(activeSection, 'admin');
   const desktopTitle = title || sectionMeta.headerTitle;
@@ -61,10 +68,22 @@ export function Header({
         </div>
       </div>
 
-      {/* Zone 2 & 3: Status & Quick Actions */}
+      {/* Zone 2 & 3: Status, Desktop Quick Actions & Mobile Brand Home Button */}
       <div className="flex items-center gap-2 sm:gap-3 shrink-0">
         {/* Live Network & Offline Sync Status */}
         <NetworkStatusBadge onTriggerSync={triggerSync} isSyncing={isSyncing} />
+
+        {/* Mobile Compact Brand Logo (Icon-only, far left in RTL) */}
+        <button
+          type="button"
+          onClick={() =>
+            setActiveSection(currentSessionProfile?.defaultTab || 'dashboard')
+          }
+          aria-label="الصفحة الرئيسية"
+          className="md:hidden w-9 h-9 flex items-center justify-center rounded-xl hover:bg-slate-100/80 active:scale-95 transition-transform cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/35"
+        >
+          <IhsanLogo variant="colored" className="w-7 h-7" />
+        </button>
 
         {/* Quick Contextual Actions (Desktop / Tablet >= md; mobile uses BottomNav + button) */}
         <div className="hidden md:flex items-center gap-2 shrink-0">

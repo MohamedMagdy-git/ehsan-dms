@@ -3,6 +3,7 @@
 import React from 'react';
 import { DoorOpen } from 'lucide-react';
 import { useAuth } from '@/context/auth-context';
+import { CollapsedSidebarTooltip } from './collapsed-sidebar-tooltip';
 
 export interface SidebarProfileCardProps {
   collapsed: boolean;
@@ -27,28 +28,33 @@ export function SidebarProfileCard({
         <div
           className="w-11 mx-auto py-1.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)] flex flex-col items-center gap-2"
           aria-label="أحمد الجزار - مدير المنظومة"
-          title="أحمد الجزار - مدير المنظومة"
         >
-          <div className="relative w-8 h-8 rounded-full bg-white/15 border border-white/15 text-white flex items-center justify-center font-bold text-xs shrink-0">
-            <span>أ</span>
-            <span
-              title={isOnline ? 'متصل بالإنترنت' : 'غير متصل بالإنترنت'}
-              aria-label={isOnline ? 'متصل بالإنترنت' : 'غير متصل بالإنترنت'}
-              className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full transition-colors duration-200 ${
-                isOnline ? 'bg-emerald-400' : 'bg-amber-400 animate-pulse'
-              }`}
-            />
-          </div>
-
-          <button
-            type="button"
-            onClick={logout}
-            title="تسجيل الخروج"
-            aria-label="تسجيل الخروج"
-            className="w-9 h-9 rounded-full bg-transparent border border-transparent text-white/80 hover:bg-white/15 hover:backdrop-blur-md hover:border-white/20 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 transition-all duration-200 flex items-center justify-center cursor-pointer shrink-0"
+          <CollapsedSidebarTooltip
+            enabled={collapsed}
+            label="أحمد الجزار"
+            badge="مدير المنظومة"
           >
-            <DoorOpen className="w-[18px] h-[18px]" />
-          </button>
+            <div className="relative w-8 h-8 rounded-full bg-white/15 border border-white/15 text-white flex items-center justify-center font-bold text-xs shrink-0">
+              <span>أ</span>
+              <span
+                aria-label={isOnline ? 'متصل بالإنترنت' : 'غير متصل بالإنترنت'}
+                className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full transition-colors duration-200 ${
+                  isOnline ? 'bg-emerald-400' : 'bg-amber-400 animate-pulse'
+                }`}
+              />
+            </div>
+          </CollapsedSidebarTooltip>
+
+          <CollapsedSidebarTooltip enabled={collapsed} label="تسجيل الخروج">
+            <button
+              type="button"
+              onClick={logout}
+              aria-label="تسجيل الخروج"
+              className="w-9 h-9 rounded-full bg-transparent border border-transparent text-white/80 hover:bg-white/15 hover:backdrop-blur-md hover:border-white/20 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 transition-all duration-200 flex items-center justify-center cursor-pointer shrink-0"
+            >
+              <DoorOpen className="w-[18px] h-[18px]" />
+            </button>
+          </CollapsedSidebarTooltip>
         </div>
       ) : (
         <div

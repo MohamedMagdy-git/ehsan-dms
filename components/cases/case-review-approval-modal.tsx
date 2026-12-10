@@ -16,6 +16,7 @@ import { ReviewModalSummaryTab } from './review/review-modal-summary-tab';
 import { ReviewModalDialogs } from './review/review-modal-dialogs';
 import { buildReviewCaseDerivedData } from './review/review-modal-helpers';
 import { useReviewSheet } from './review/use-review-sheet';
+import { ModalPortal } from '@/components/ui/modal-portal';
 
 interface CaseReviewApprovalModalProps {
   caseItem: BeneficiaryCase | null;
@@ -101,14 +102,15 @@ export function CaseReviewApprovalModal({
   };
 
   return (
-    <MotionConfig reducedMotion="user">
-      <div
-        onClick={(e) => {
-          if (e.target === e.currentTarget) sheet.requestClose();
-        }}
-        className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/75 backdrop-blur-xs font-sans"
-        dir="rtl"
-      >
+    <ModalPortal>
+      <MotionConfig reducedMotion="user">
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget) sheet.requestClose();
+          }}
+          className="fixed inset-0 z-[65] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/75 backdrop-blur-xs font-sans"
+          dir="rtl"
+        >
         <motion.div
           key={caseItem.id}
           initial={false}
@@ -217,8 +219,9 @@ export function CaseReviewApprovalModal({
           onConfirmReturn={handleConfirmReturn}
           onConfirmReject={handleConfirmReject}
         />
-        </motion.div>
-      </div>
-    </MotionConfig>
+          </motion.div>
+        </div>
+      </MotionConfig>
+    </ModalPortal>
   );
 }

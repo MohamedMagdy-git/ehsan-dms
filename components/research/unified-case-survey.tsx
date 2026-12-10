@@ -25,6 +25,7 @@ import { SurveyVoiceProvider } from './case-study/hooks/survey-voice-context';
 import { useCaseStudyVoice } from './case-study/hooks/use-case-study-voice';
 import { useSurveyPersistence } from './case-study/hooks/use-survey-persistence';
 import { useFieldFocusJump } from './case-study/hooks/use-field-focus-jump';
+import { ModalPortal } from '@/components/ui/modal-portal';
 
 export interface UnifiedCaseSurveyProps {
   mode: UnifiedSurveyMode;
@@ -84,11 +85,12 @@ export function UnifiedCaseSurvey({
     SURVEY_STEP_ITEMS.find((s) => s.id === state.currentStep) || SURVEY_STEP_ITEMS[0];
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-0 sm:p-4 select-none"
-      dir="rtl"
-      onClick={(e) => e.stopPropagation()}
-    >
+    <ModalPortal>
+      <div
+        className="fixed inset-0 z-[65] flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-0 sm:p-4 select-none"
+        dir="rtl"
+        onClick={(e) => e.stopPropagation()}
+      >
       <div
         className="relative w-full max-w-5xl h-[100dvh] sm:h-[92vh] sm:max-h-[880px] bg-white sm:rounded-2xl shadow-xl overflow-hidden flex flex-col border border-slate-200"
         onClick={(e) => e.stopPropagation()}
@@ -235,7 +237,8 @@ export function UnifiedCaseSurvey({
           onContinueEditing={() => state.setShowCloseConfirm(false)}
           onDiscardDraftAndClose={state.handleDiscardDraftAndClose}
         />
+        </div>
       </div>
-    </div>
+    </ModalPortal>
   );
 }
