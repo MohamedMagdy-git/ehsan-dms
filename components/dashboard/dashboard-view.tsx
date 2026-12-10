@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import dynamic from 'next/dynamic';
 import { motion, useReducedMotion } from 'motion/react';
 import { useApp } from '@/context/app-context';
 import {
@@ -20,10 +21,31 @@ import { InfoTooltip } from '@/components/common/info-tooltip';
 import { RoleInspirationalCard } from '@/components/common/role-inspirational-card';
 import { MoneyDisplay } from '@/components/common/money-display';
 import { CASE_STATUS_META, normalizeCaseStatus } from '@/lib/case-status';
-import { DashboardAnalyticsCharts } from '@/components/dashboard/dashboard-analytics-charts';
 import { CumulativeFamilySupportCard } from '@/components/dashboard/cumulative-family-support-card';
-import { QuickFieldDeliveryModal } from '@/components/reports/quick-field-delivery-modal';
 import { ModalPortal } from '@/components/ui/modal-portal';
+import { InlinePanelLoader, ModalChunkLoader } from '@/components/common/dynamic-chunk-loader';
+
+const DashboardAnalyticsCharts = dynamic(
+  () =>
+    import('@/components/dashboard/dashboard-analytics-charts').then(
+      (m) => m.DashboardAnalyticsCharts
+    ),
+  {
+    ssr: false,
+    loading: () => <InlinePanelLoader />,
+  }
+);
+
+const QuickFieldDeliveryModal = dynamic(
+  () =>
+    import('@/components/reports/quick-field-delivery-modal').then(
+      (m) => m.QuickFieldDeliveryModal
+    ),
+  {
+    ssr: false,
+    loading: () => <ModalChunkLoader />,
+  }
+);
 
 function describeDonutSector(
   cx: number,

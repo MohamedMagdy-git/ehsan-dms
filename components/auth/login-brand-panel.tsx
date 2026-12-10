@@ -1,6 +1,7 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import { Banknote, FileSearch, Scale } from 'lucide-react';
 import { IhsanLogo } from '@/components/ui/ihsan-logo';
 
@@ -13,22 +14,27 @@ interface OperationalPillar {
 const OPERATIONAL_PILLARS: OperationalPillar[] = [
   {
     id: 'field-audit',
-    text: 'إدارة الحالات واستخراج كشوفات النزول الميداني للباحث',
+    text: 'فحص حالة كل أسرة ميدانياً للتأكد من احتياجها الفعلي واستحقاقها للدعم',
     icon: FileSearch,
   },
   {
     id: 'smart-scoring',
-    text: 'حساب آلي لنسبة العجز المالي ودرجة الأولوية',
+    text: 'حساب العجز الشهري وترتيب الأولوية لدعم الإدارة في قرار الاعتماد',
     icon: Scale,
   },
   {
     id: 'transparent-cycles',
-    text: 'تنظيم كشوفات الصرف ومتابعة الميزانية الشهرية',
+    text: 'إدارة الخزينة وتوزيع الميزانية وإصدار كشوف الصرف للباحثين',
     icon: Banknote,
   },
 ];
 
+const ENTRANCE_EASE = [0.22, 1, 0.36, 1] as const;
+
 export function LoginBrandPanel() {
+  const prefersReducedMotion = useReducedMotion();
+  const [scaleHoverCount, setScaleHoverCount] = useState(0);
+
   return (
     <aside
       aria-label="الهوية المؤسسية لمنظومة إحسان"
@@ -53,7 +59,16 @@ export function LoginBrandPanel() {
       />
 
       {/* Top Brand Mark */}
-      <div className="relative z-10 inline-flex w-fit items-center gap-3.5 overflow-hidden rounded-xl px-2.5 py-1.5 -mx-2.5 -my-1.5">
+      <motion.div
+        initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={
+          prefersReducedMotion
+            ? { duration: 0 }
+            : { duration: 0.36, delay: 0.04, ease: ENTRANCE_EASE }
+        }
+        className="relative z-10 inline-flex w-fit items-center gap-3.5 overflow-hidden rounded-xl px-2.5 py-1.5 -mx-2.5 -my-1.5 motion-reduce:transition-none motion-reduce:transform-none"
+      >
         <span
           aria-hidden="true"
           className="pointer-events-none absolute -inset-y-2 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/25 to-transparent brand-light-sweep-periodic motion-reduce:hidden motion-reduce:animate-none"
@@ -67,35 +82,78 @@ export function LoginBrandPanel() {
             كفالة ودعم الأسر
           </span>
         </div>
-      </div>
+      </motion.div>
 
       {/* Central Headline & Floating Glass Card */}
       <div className="relative z-10 max-w-lg my-auto py-10 space-y-8">
-        <div className="space-y-3">
+        <motion.div
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={
+            prefersReducedMotion
+              ? { duration: 0 }
+              : { duration: 0.38, delay: 0.12, ease: ENTRANCE_EASE }
+          }
+          className="space-y-3 motion-reduce:transition-none motion-reduce:transform-none"
+        >
           <h2 className="text-3xl xl:text-[34px] font-bold text-white leading-[1.38] tracking-tight [text-wrap:balance]">
-            إدارة وتخصيص المساعدات بدقة وعدالة
+            حوكمة المساعدات ورعاية الأسر المستحقة
           </h2>
           <p className="text-sm text-white/70 leading-relaxed max-w-md">
-            منظومة ذكية لمتابعة الأبحاث الميدانية وتخصيص المساعدات الشهرية لمستحقيها.
+            منظومة متكاملة تربط الباحثين الميدانيين بالإدارة لفحص الحالات بدقة، وضمان وصول كل مساعدة إلى مستحقها الفعلي.
           </p>
-        </div>
+        </motion.div>
 
         {/* Floating Glass Card */}
-        <div className="rounded-2xl bg-white/[0.06] backdrop-blur-md border border-white/12 shadow-[0_24px_48px_-14px_rgba(0,0,0,0.35)] divide-y divide-white/10">
-          {OPERATIONAL_PILLARS.map((pillar) => {
+        <div className="rounded-2xl bg-white/[0.06] backdrop-blur-md border border-white/12 shadow-[0_24px_48px_-14px_rgba(0,0,0,0.35)] divide-y divide-white/10 overflow-hidden">
+          {OPERATIONAL_PILLARS.map((pillar, idx) => {
             const Icon = pillar.icon;
+            const isBalanceCard = pillar.id === 'smart-scoring';
+
             return (
-              <div
+              <motion.div
                 key={pillar.id}
-                className="px-5 py-4 flex items-center gap-3.5"
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={
+                  prefersReducedMotion
+                    ? { duration: 0 }
+                    : { duration: 0.34, delay: 0.2 + idx * 0.09, ease: ENTRANCE_EASE }
+                }
+                onMouseEnter={
+                  isBalanceCard && !prefersReducedMotion
+                    ? () => setScaleHoverCount((count) => count + 1)
+                    : undefined
+                }
+                className="group px-5 py-4 flex items-center gap-3.5 transition-colors duration-200 hover:bg-white/[0.03] motion-reduce:transition-none motion-reduce:transform-none"
               >
-                <div className="w-9 h-9 rounded-xl bg-white/[0.08] border border-white/10 flex items-center justify-center shrink-0">
-                  <Icon size={18} className="text-teal-200" />
+                <div className="w-9 h-9 rounded-xl bg-white/[0.08] border border-white/10 group-hover:bg-white/[0.15] group-hover:border-white/25 transition-colors duration-200 motion-reduce:transition-none flex items-center justify-center shrink-0">
+                  {isBalanceCard ? (
+                    <motion.span
+                      key={scaleHoverCount}
+                      initial={scaleHoverCount > 0 && !prefersReducedMotion ? { rotate: 0 } : false}
+                      animate={
+                        scaleHoverCount > 0 && !prefersReducedMotion
+                          ? { rotate: [0, -6, 4, 0] }
+                          : { rotate: 0 }
+                      }
+                      transition={
+                        scaleHoverCount > 0 && !prefersReducedMotion
+                          ? { duration: 0.55, times: [0, 0.36, 0.72, 1], ease: 'easeInOut' }
+                          : { duration: 0 }
+                      }
+                      className="inline-flex items-center justify-center motion-reduce:transition-none motion-reduce:transform-none"
+                    >
+                      <Icon size={18} className="text-teal-200" />
+                    </motion.span>
+                  ) : (
+                    <Icon size={18} className="text-teal-200" />
+                  )}
                 </div>
                 <p className="text-sm font-medium text-white/95 leading-snug">
                   {pillar.text}
                 </p>
-              </div>
+              </motion.div>
             );
           })}
         </div>

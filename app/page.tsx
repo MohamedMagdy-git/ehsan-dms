@@ -7,35 +7,70 @@ import { AppProvider, useApp } from '@/context/app-context';
 import { LoginView } from '@/components/auth/login-view';
 import { Sidebar } from '@/components/layout/sidebar';
 import { Header } from '@/components/layout/header';
-import { DashboardView } from '@/components/dashboard/dashboard-view';
-import { CasesView } from '@/components/cases/cases-view';
-import { ResearchView } from '@/components/research/research-view';
-import { ResearcherProfileView } from '@/components/research/researcher-profile-view';
-import { ResearcherGuideView } from '@/components/research/guide/researcher-guide-view';
-import { DonationsView } from '@/components/donations/donations-view';
-import { AllocationView } from '@/components/allocation/allocation-view';
-import { DonorPortalView } from '@/components/donor-portal/donor-portal-view';
-import { ReportsView } from '@/components/reports/reports-view';
-import { SettingsView } from '@/components/settings/settings-view';
 import { GlobalConnectivityBanner } from '@/components/common/global-connectivity-banner';
-import { BrandedSplash } from '@/components/common/branded-splash';
+import PageLoading from './loading';
 import { Footer } from '@/components/layout/footer';
 import { MobileBottomNav } from '@/components/layout/mobile-bottom-nav';
 
+import { DashboardView } from '@/components/dashboard/dashboard-view';
+import { ModalChunkLoader } from '@/components/common/dynamic-chunk-loader';
+
+const CasesView = dynamic(
+  () => import('@/components/cases/cases-view').then((m) => m.CasesView),
+  { ssr: false, loading: () => <PageLoading fullScreen={false} /> }
+);
+const ResearchView = dynamic(
+  () => import('@/components/research/research-view').then((m) => m.ResearchView),
+  { ssr: false, loading: () => <PageLoading fullScreen={false} /> }
+);
+const ResearcherProfileView = dynamic(
+  () => import('@/components/research/researcher-profile-view').then((m) => m.ResearcherProfileView),
+  { ssr: false, loading: () => <PageLoading fullScreen={false} /> }
+);
+const ResearcherGuideView = dynamic(
+  () => import('@/components/research/guide/researcher-guide-view').then((m) => m.ResearcherGuideView),
+  { ssr: false, loading: () => <PageLoading fullScreen={false} /> }
+);
+const DonationsView = dynamic(
+  () => import('@/components/donations/donations-view').then((m) => m.DonationsView),
+  { ssr: false, loading: () => <PageLoading fullScreen={false} /> }
+);
+const AllocationView = dynamic(
+  () => import('@/components/allocation/allocation-view').then((m) => m.AllocationView),
+  { ssr: false, loading: () => <PageLoading fullScreen={false} /> }
+);
+const DonorPortalView = dynamic(
+  () => import('@/components/donor-portal/donor-portal-view').then((m) => m.DonorPortalView),
+  { ssr: false, loading: () => <PageLoading fullScreen={false} /> }
+);
+const ReportsView = dynamic(
+  () => import('@/components/reports/reports-view').then((m) => m.ReportsView),
+  { ssr: false, loading: () => <PageLoading fullScreen={false} /> }
+);
+const SettingsView = dynamic(
+  () => import('@/components/settings/settings-view').then((m) => m.SettingsView),
+  { ssr: false, loading: () => <PageLoading fullScreen={false} /> }
+);
+
 const CaseDetailsModal = dynamic(
-  () => import('@/components/cases/case-details-modal').then((m) => m.CaseDetailsModal)
+  () => import('@/components/cases/case-details-modal').then((m) => m.CaseDetailsModal),
+  { ssr: false, loading: () => <ModalChunkLoader /> }
 );
 const EditCaseModal = dynamic(
-  () => import('@/components/cases/edit-case-modal').then((m) => m.EditCaseModal)
+  () => import('@/components/cases/edit-case-modal').then((m) => m.EditCaseModal),
+  { ssr: false, loading: () => <ModalChunkLoader /> }
 );
 const NewCaseModal = dynamic(
-  () => import('@/components/cases/new-case-modal').then((m) => m.NewCaseModal)
+  () => import('@/components/cases/new-case-modal').then((m) => m.NewCaseModal),
+  { ssr: false, loading: () => <ModalChunkLoader /> }
 );
 const NewDonationModal = dynamic(
-  () => import('@/components/donations/new-donation-modal').then((m) => m.NewDonationModal)
+  () => import('@/components/donations/new-donation-modal').then((m) => m.NewDonationModal),
+  { ssr: false, loading: () => <ModalChunkLoader /> }
 );
 const CaseStudyModal = dynamic(
-  () => import('@/components/research/case-study-modal').then((m) => m.CaseStudyModal)
+  () => import('@/components/research/case-study-modal').then((m) => m.CaseStudyModal),
+  { ssr: false, loading: () => <ModalChunkLoader /> }
 );
 
 function MainApp() {
@@ -74,8 +109,10 @@ function MainApp() {
     }
   }, [effectiveSection]);
 
-  // Silent background preloading of modal chunks after first paint so opening modals feels instant
+  // Silent background preloading of modal chunks in production only so dev server isn't saturated
   useEffect(() => {
+    if (process.env.NODE_ENV !== 'production') return;
+
     const preloadModals = () => {
       void import('@/components/cases/case-details-modal');
       void import('@/components/cases/edit-case-modal');
@@ -186,7 +223,7 @@ function AuthGate() {
   const { isAuthenticated, isAuthReady } = useAuth();
 
   if (!isAuthReady) {
-    return <BrandedSplash fullScreen />;
+    return <PageLoading />;
   }
 
   if (!isAuthenticated) {
