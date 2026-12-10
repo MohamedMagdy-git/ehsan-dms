@@ -3,6 +3,7 @@
 import React from 'react';
 import { Search } from 'lucide-react';
 import { CustomSelect } from '@/components/ui/custom-select';
+import { IhsanCheckbox } from '@/components/ui/ihsan-checkbox';
 import { CANONICAL_CASE_STATUS_OPTIONS } from '@/lib/case-status';
 import { UNIFIED_PRIORITY_FILTER_OPTIONS } from '@/services/scoring-engine';
 
@@ -99,17 +100,13 @@ export function CasesFilterBar({
             />
           </div>
 
-          <label className="flex items-center gap-2 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={overdueOnly}
-              onChange={(e) => onOverdueOnlyChange(e.target.checked)}
-              className="w-3.5 h-3.5 rounded-sm border-slate-300 accent-[var(--brand-primary)] focus:ring-[var(--brand-primary)] cursor-pointer"
-            />
-            <span className={overdueOnly ? 'font-semibold text-amber-700' : 'font-medium text-slate-600'}>
-              تحديث البيانات فقط (تجاوزت {updateIntervalDays} يوم)
-            </span>
-          </label>
+          <IhsanCheckbox
+            size="sm"
+            checked={overdueOnly}
+            onChange={(e) => onOverdueOnlyChange(e.target.checked)}
+            label={`تحديث البيانات فقط (تجاوزت ${updateIntervalDays} يوم)`}
+            labelClassName={overdueOnly ? 'text-xs font-semibold text-amber-700' : 'text-xs font-medium text-slate-600'}
+          />
         </div>
 
         {hasActiveFilters && (

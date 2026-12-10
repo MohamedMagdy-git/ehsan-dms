@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Check, FileText, MapPin, Minus, Plus, Upload } from 'lucide-react';
+import { IhsanCheckboxMark } from '@/components/ui/ihsan-checkbox';
 import { Question } from '@/lib/researcher/intake-engine';
 
 export interface QuestionFieldProps {
@@ -121,14 +122,18 @@ export function QuestionField({ question, value, onChange }: QuestionFieldProps)
               }`}
             >
               <span className="text-sm font-semibold">{opt}</span>
-              <span
-                aria-hidden="true"
-                className={`w-5 h-5 ${isSingle ? 'rounded-full' : 'rounded-md'} border flex items-center justify-center shrink-0 transition-colors ${
-                  active ? 'bg-[#005756] border-[#005756] text-white' : 'border-slate-300 bg-white'
-                }`}
-              >
-                {active && <Check size={12} strokeWidth={2.6} />}
-              </span>
+              {isSingle ? (
+                <span
+                  aria-hidden="true"
+                  className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
+                    active ? 'bg-[#005756] border-[#005756] text-white' : 'border-slate-300 bg-white'
+                  }`}
+                >
+                  {active && <Check size={12} strokeWidth={2.6} />}
+                </span>
+              ) : (
+                <IhsanCheckboxMark checked={active} size="md" />
+              )}
             </button>
           );
         })}

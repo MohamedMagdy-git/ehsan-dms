@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { Check, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
+import { IhsanCheckboxMark } from '@/components/ui/ihsan-checkbox';
 import type {
   MonthlyExpenseKind,
   SurveySection2Breadwinner,
@@ -120,14 +121,7 @@ export function Step5ExpensesCards({
                     </span>
                   </div>
                 </div>
-                <span
-                  aria-hidden="true"
-                  className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
-                    isSelected ? 'bg-[#005756] border-[#005756] text-white' : 'bg-white border-slate-300 text-transparent'
-                  }`}
-                >
-                  <Check size={13} strokeWidth={2.5} />
-                </span>
+                <IhsanCheckboxMark checked={isSelected} size="md" />
               </button>
 
               {(isSelected || showRentSync || showMedicalSync) && (

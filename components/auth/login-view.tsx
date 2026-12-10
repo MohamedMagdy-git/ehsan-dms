@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { AlertCircle, Eye, EyeOff, Info, Loader2, Lock, User, X } from 'lucide-react';
+import { IhsanCheckbox } from '@/components/ui/ihsan-checkbox';
 import { IhsanLogo } from '@/components/ui/ihsan-logo';
 import { useAuth } from '@/context/auth-context';
 import { useToast } from '@/context/toast-context';
@@ -179,15 +180,14 @@ export function LoginView() {
 
               {/* Remember Me & Forgot Password Row */}
               <div className="flex items-center justify-between gap-2 pt-0.5">
-                <label className="inline-flex items-center gap-2 cursor-pointer select-none min-h-[36px]">
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
-                    className="w-4 h-4 rounded border-slate-300 text-[#005756] accent-[#005756] focus:ring-2 focus:ring-[#005756]/25 cursor-pointer"
-                  />
-                  <span className="text-xs font-medium text-slate-600">تذكر بياناتي</span>
-                </label>
+                <IhsanCheckbox
+                  size="sm"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                  label="تذكر بياناتي"
+                  containerClassName="min-h-[36px]"
+                  labelClassName="text-xs font-medium text-slate-600"
+                />
 
                 <button
                   type="button"

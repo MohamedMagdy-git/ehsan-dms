@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { Check, X } from 'lucide-react';
+import { X } from 'lucide-react';
+import { IhsanCheckboxMark } from '@/components/ui/ihsan-checkbox';
 
 export interface SelectableCardProps {
   id: string;
@@ -100,16 +101,7 @@ export function SelectableCard({
             {checked && <span className="w-2.5 h-2.5 rounded-full bg-[#005756]" />}
           </span>
         ) : (
-          <span
-            aria-hidden="true"
-            className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
-              checked
-                ? 'bg-[#005756] border-[#005756] text-white'
-                : 'bg-white border-slate-300 text-transparent'
-            }`}
-          >
-            <Check size={13} strokeWidth={2.5} />
-          </span>
+          <IhsanCheckboxMark checked={checked} disabled={disabled} size="md" />
         )}
       </div>
     </label>

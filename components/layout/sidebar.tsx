@@ -69,7 +69,7 @@ export function Sidebar({
       >
         {/* Brand Header */}
         <div
-          className={`h-16 flex items-center border-b border-white/10 shrink-0 ${
+          className={`h-16 flex items-center shrink-0 ${
             collapsed ? 'justify-center px-2' : 'justify-between px-4'
           }`}
         >
