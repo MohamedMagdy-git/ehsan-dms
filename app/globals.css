@@ -210,19 +210,37 @@
   width: 1.5em;
   height: 1.5em;
   border-radius: 38%;
-  background: rgba(255, 255, 255, 0.75);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.92), rgba(248, 250, 252, 0.78));
   backdrop-filter: blur(16px) saturate(180%);
   -webkit-backdrop-filter: blur(16px) saturate(180%);
-  border: 1px solid rgba(148, 163, 184, 0.75);
+  border: 1px solid rgba(203, 213, 225, 0.85);
   box-shadow:
-    inset 0 1px 2px rgba(255, 255, 255, 0.9),
-    inset 0 -1px 2px rgba(15, 23, 42, 0.06);
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    inset 0 1px 2px rgba(255, 255, 255, 0.95),
+    inset 0 -1px 2px rgba(148, 163, 184, 0.08);
   transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ihsan-checkbox__mark::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.36) 0%,
+    rgba(255, 255, 255, 0.08) 40%,
+    transparent 62%
+  );
+  opacity: 0;
+  transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
 }
 
 .ihsan-checkbox__mark::after {
   content: "";
   position: absolute;
+  z-index: 1;
   width: 0.34em;
   height: 0.62em;
   border-right: 0.16em solid #FFFFFF;
@@ -233,35 +251,59 @@
   transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.ihsan-checkbox:not([data-disabled="true"]):hover .ihsan-checkbox__mark,
-label:hover .ihsan-checkbox__mark[data-interactive="true"]:not([data-disabled="true"]),
-button:hover .ihsan-checkbox__mark[data-interactive="true"]:not([data-disabled="true"]) {
+.ihsan-checkbox:not([data-disabled="true"]):hover .ihsan-checkbox__input:not(:checked) + .ihsan-checkbox__mark,
+label:hover .ihsan-checkbox__mark[data-interactive="true"][data-checked="false"]:not([data-disabled="true"]),
+button:hover .ihsan-checkbox__mark[data-interactive="true"][data-checked="false"]:not([data-disabled="true"]) {
   transform: translateY(-1px);
-  border-color: rgba(0, 87, 86, 0.45);
+  border-color: rgba(0, 87, 86, 0.35);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(240, 247, 247, 0.88));
+  box-shadow:
+    0 2px 6px rgba(0, 87, 86, 0.08),
+    inset 0 1px 2px rgba(255, 255, 255, 0.95);
 }
 
 .ihsan-checkbox__input:focus-visible + .ihsan-checkbox__mark {
-  outline: 2px solid #005756;
+  outline: 2px solid rgba(0, 87, 86, 0.55);
   outline-offset: 2px;
 }
 
 .ihsan-checkbox__input:checked + .ihsan-checkbox__mark,
 .ihsan-checkbox__mark[data-checked="true"] {
-  background: linear-gradient(145deg, #005756 0%, #004746 55%, #121E22 100%);
-  border-color: transparent;
+  background: radial-gradient(
+    circle at center,
+    rgba(0, 87, 86, 0.96) 0%,
+    rgba(0, 87, 86, 0.86) 36%,
+    rgba(0, 87, 86, 0.42) 64%,
+    rgba(0, 87, 86, 0.14) 86%,
+    rgba(255, 255, 255, 0.22) 100%
+  );
+  border-color: rgba(0, 87, 86, 0.26);
   box-shadow:
-    0 8px 20px rgba(0, 87, 86, 0.35),
-    0 3px 8px rgba(0, 87, 86, 0.18),
-    inset 0 1.5px 3px rgba(255, 255, 255, 0.55),
-    inset 0 -2px 5px rgba(255, 255, 255, 0.25);
+    0 4px 12px rgba(0, 87, 86, 0.14),
+    0 1px 3px rgba(0, 87, 86, 0.08),
+    inset 0 1px 2px rgba(255, 255, 255, 0.68),
+    inset 0 -1px 2.5px rgba(0, 87, 86, 0.08);
   transform: scale(1.12);
 }
 
 .ihsan-checkbox:not([data-disabled="true"]):hover .ihsan-checkbox__input:checked + .ihsan-checkbox__mark,
 label:hover .ihsan-checkbox__mark[data-checked="true"][data-interactive="true"]:not([data-disabled="true"]),
 button:hover .ihsan-checkbox__mark[data-checked="true"][data-interactive="true"]:not([data-disabled="true"]) {
+  background: radial-gradient(
+    circle at center,
+    rgba(0, 87, 86, 0.98) 0%,
+    rgba(0, 87, 86, 0.88) 38%,
+    rgba(0, 87, 86, 0.46) 66%,
+    rgba(0, 87, 86, 0.16) 88%,
+    rgba(255, 255, 255, 0.28) 100%
+  );
+  border-color: rgba(0, 87, 86, 0.34);
+  box-shadow:
+    0 5px 14px rgba(0, 87, 86, 0.2),
+    0 2px 5px rgba(0, 87, 86, 0.1),
+    inset 0 1px 2.5px rgba(255, 255, 255, 0.72),
+    inset 0 -1px 3px rgba(0, 87, 86, 0.1);
   transform: scale(1.12) translateY(-1px);
-  border-color: transparent;
 }
 
 .ihsan-checkbox:not([data-disabled="true"]):active .ihsan-checkbox__mark,
@@ -271,15 +313,33 @@ button:not(:disabled):active .ihsan-checkbox__mark[data-interactive="true"]:not(
   transition: transform 0.15s ease-out;
 }
 
+.ihsan-checkbox__input:checked + .ihsan-checkbox__mark::before,
+.ihsan-checkbox__mark[data-checked="true"]::before {
+  opacity: 1;
+}
+
 .ihsan-checkbox__input:checked + .ihsan-checkbox__mark::after,
 .ihsan-checkbox__mark[data-checked="true"]::after {
   transform: translateY(-0.04em) rotate(45deg) scale(1);
   opacity: 1;
+  filter:
+    drop-shadow(0 0 2.5px rgba(255, 255, 255, 0.95))
+    drop-shadow(0 0 5.5px rgba(255, 255, 255, 0.5));
+}
+
+.ihsan-checkbox:not([data-disabled="true"]):hover .ihsan-checkbox__input:checked + .ihsan-checkbox__mark::after,
+label:hover .ihsan-checkbox__mark[data-checked="true"][data-interactive="true"]:not([data-disabled="true"])::after,
+button:hover .ihsan-checkbox__mark[data-checked="true"][data-interactive="true"]:not([data-disabled="true"])::after {
+  opacity: 1;
+  filter:
+    drop-shadow(0 0 3.5px rgba(255, 255, 255, 0.98))
+    drop-shadow(0 0 7px rgba(255, 255, 255, 0.58));
 }
 
 @media (prefers-reduced-motion: reduce) {
   .survey-field-focus-highlight { transition: none; }
   .ihsan-checkbox__mark,
+  .ihsan-checkbox__mark::before,
   .ihsan-checkbox__mark::after {
     transition: none;
   }
