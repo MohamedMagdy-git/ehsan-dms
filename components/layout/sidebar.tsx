@@ -9,7 +9,7 @@ import { useOnlineStatus } from '@/hooks/use-online-status';
 import { IhsanLogo } from '@/components/ui/ihsan-logo';
 import { PWAInstallWidget } from './pwa-install-widget';
 import { buildAdminNavGroups } from './sidebar-nav-data';
-import { SidebarMobileProfileCard } from './sidebar-profile-card';
+import { SidebarProfileCard } from './sidebar-profile-card';
 
 interface SidebarProps {
   collapsed: boolean;
@@ -219,8 +219,8 @@ export function Sidebar({
         {/* Custom PWA Install Widget */}
         <PWAInstallWidget collapsed={collapsed} />
 
-        {/* Mobile Drawer Footer Static Admin Profile Card */}
-        <SidebarMobileProfileCard collapsed={collapsed} isOnline={isOnline} />
+        {/* Sidebar Footer Account & Logout Glass Card */}
+        <SidebarProfileCard collapsed={collapsed} isOnline={isOnline} />
       </aside>
     </>
   );

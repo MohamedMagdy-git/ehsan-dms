@@ -1,39 +1,72 @@
 'use client';
 
 import React from 'react';
-import { LogOut } from 'lucide-react';
+import { DoorOpen } from 'lucide-react';
 import { useAuth } from '@/context/auth-context';
 
-export interface SidebarMobileProfileCardProps {
+export interface SidebarProfileCardProps {
   collapsed: boolean;
   isOnline: boolean;
 }
 
-export function SidebarMobileProfileCard({
+export function SidebarProfileCard({
   collapsed,
   isOnline,
-}: SidebarMobileProfileCardProps) {
+}: SidebarProfileCardProps) {
   const { logout } = useAuth();
 
   return (
-    <div className="mt-auto lg:hidden border-t border-white/10 bg-white/[0.04] px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom,0px))] shrink-0">
-      <div
-        className="flex items-center justify-between gap-2.5 py-1"
-        aria-label="أحمد الجزار - مدير المنظومة"
-      >
-        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+    <div
+      className={`mt-auto shrink-0 pt-2 ${
+        collapsed
+          ? 'px-2 pb-3'
+          : 'px-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))]'
+      }`}
+    >
+      {collapsed ? (
+        <div
+          className="w-11 mx-auto py-1.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)] flex flex-col items-center gap-2"
+          aria-label="أحمد الجزار - مدير المنظومة"
+          title="أحمد الجزار - مدير المنظومة"
+        >
           <div className="relative w-8 h-8 rounded-full bg-white/15 border border-white/15 text-white flex items-center justify-center font-bold text-xs shrink-0">
             <span>أ</span>
             <span
               title={isOnline ? 'متصل بالإنترنت' : 'غير متصل بالإنترنت'}
               aria-label={isOnline ? 'متصل بالإنترنت' : 'غير متصل بالإنترنت'}
-              className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-[#121E22] transition-colors duration-200 ${
+              className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full transition-colors duration-200 ${
                 isOnline ? 'bg-emerald-400' : 'bg-amber-400 animate-pulse'
               }`}
             />
           </div>
 
-          {!collapsed && (
+          <button
+            type="button"
+            onClick={logout}
+            title="تسجيل الخروج"
+            aria-label="تسجيل الخروج"
+            className="w-9 h-9 rounded-full bg-transparent border border-transparent text-white/80 hover:bg-white/15 hover:backdrop-blur-md hover:border-white/20 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 transition-all duration-200 flex items-center justify-center cursor-pointer shrink-0"
+          >
+            <DoorOpen className="w-[18px] h-[18px]" />
+          </button>
+        </div>
+      ) : (
+        <div
+          className="flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)]"
+          aria-label="أحمد الجزار - مدير المنظومة"
+        >
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+            <div className="relative w-8 h-8 rounded-full bg-white/15 border border-white/15 text-white flex items-center justify-center font-bold text-xs shrink-0">
+              <span>أ</span>
+              <span
+                title={isOnline ? 'متصل بالإنترنت' : 'غير متصل بالإنترنت'}
+                aria-label={isOnline ? 'متصل بالإنترنت' : 'غير متصل بالإنترنت'}
+                className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full transition-colors duration-200 ${
+                  isOnline ? 'bg-emerald-400' : 'bg-amber-400 animate-pulse'
+                }`}
+              />
+            </div>
+
             <div className="flex flex-col justify-center text-right min-w-0 flex-1">
               <span className="text-xs font-semibold text-white leading-tight truncate">
                 أحمد الجزار
@@ -42,21 +75,22 @@ export function SidebarMobileProfileCard({
                 مدير المنظومة
               </span>
             </div>
-          )}
-        </div>
+          </div>
 
-        {!collapsed && (
           <button
             type="button"
             onClick={logout}
             title="تسجيل الخروج"
             aria-label="تسجيل الخروج"
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-white/65 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+            className="w-9 h-9 rounded-full bg-transparent border border-transparent text-white/80 hover:bg-white/15 hover:backdrop-blur-md hover:border-white/20 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 transition-all duration-200 flex items-center justify-center cursor-pointer shrink-0"
           >
-            <LogOut size={15} />
+            <DoorOpen className="w-[18px] h-[18px]" />
           </button>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }
+
+export { SidebarProfileCard as SidebarMobileProfileCard };
+export type { SidebarProfileCardProps as SidebarMobileProfileCardProps };

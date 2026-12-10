@@ -2,33 +2,9 @@
 
 import React from 'react';
 import { useApp } from '@/context/app-context';
-import { useAuth } from '@/context/auth-context';
-import { LogOut, Menu, Plus } from 'lucide-react';
-import { AppUserRole } from '@/types';
+import { Menu, Plus } from 'lucide-react';
 import { NetworkStatusBadge } from '@/components/common/network-status-badge';
 import { getSectionMeta } from '@/lib/navigation-config';
-import { useOnlineStatus } from '@/hooks/use-online-status';
-
-export interface ActiveUserProfile {
-  name: string;
-  role: string;
-  roleKey: AppUserRole;
-  avatarInitial: string;
-}
-
-const DEFAULT_EXECUTIVE_USER: ActiveUserProfile = {
-  name: 'أحمد الجزار',
-  role: 'مدير المنظومة',
-  roleKey: 'admin',
-  avatarInitial: 'أ',
-};
-
-export function getActiveUserProfile(
-  _role?: AppUserRole,
-  _sessionProfile?: { name: string; badgeLabel: string; avatarInitial?: string }
-): ActiveUserProfile {
-  return DEFAULT_EXECUTIVE_USER;
-}
 
 interface HeaderProps {
   onOpenMobile: () => void;
@@ -46,8 +22,6 @@ export function Header({
   subtitle,
 }: HeaderProps) {
   const { activeSection, triggerSync, isSyncing } = useApp();
-  const { logout } = useAuth();
-  const { isOnline } = useOnlineStatus();
 
   const sectionMeta = getSectionMeta(activeSection, 'admin');
   const desktopTitle = title || sectionMeta.headerTitle;
@@ -87,54 +61,10 @@ export function Header({
         </div>
       </div>
 
-      {/* Zone 2 & 3: Status, Static Admin Profile Badge & Quick Actions */}
+      {/* Zone 2 & 3: Status & Quick Actions */}
       <div className="flex items-center gap-2 sm:gap-3 shrink-0">
         {/* Live Network & Offline Sync Status */}
         <NetworkStatusBadge onTriggerSync={triggerSync} isSyncing={isSyncing} />
-
-        {/* Desktop Static Admin Profile Badge (Hidden on mobile/tablet) */}
-        <div
-          aria-label={`${DEFAULT_EXECUTIVE_USER.name} - ${DEFAULT_EXECUTIVE_USER.role}`}
-          className="hidden lg:flex items-center gap-2.5 bg-slate-50 border border-slate-200 rounded-full pl-3.5 pr-2 py-1.5 shrink-0"
-        >
-          {/* Avatar Circle with Live Network Status Dot */}
-          <div className="relative w-9 h-9 rounded-full bg-[var(--brand-primary)] text-white flex items-center justify-center font-bold text-sm shrink-0">
-            <span>{DEFAULT_EXECUTIVE_USER.avatarInitial}</span>
-            <span
-              title={isOnline ? 'متصل بالإنترنت' : 'غير متصل بالإنترنت'}
-              aria-label={isOnline ? 'متصل بالإنترنت' : 'غير متصل بالإنترنت'}
-              className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full ring-2 ring-white transition-colors duration-200 ${
-                isOnline ? 'bg-emerald-500' : 'bg-amber-500 animate-pulse'
-              }`}
-            />
-          </div>
-
-          {/* Name & Role (Calm Vertical Stack) */}
-          <div className="flex flex-col justify-center text-right min-w-0">
-            <span className="text-sm font-semibold text-slate-800 leading-tight whitespace-nowrap">
-              {DEFAULT_EXECUTIVE_USER.name}
-            </span>
-            <span className="text-xs text-slate-500 font-normal leading-tight mt-0.5 whitespace-nowrap">
-              {DEFAULT_EXECUTIVE_USER.role}
-            </span>
-          </div>
-
-          <button
-            type="button"
-            onClick={logout}
-            title="تسجيل الخروج"
-            aria-label="تسجيل الخروج"
-            className="mr-1 p-1.5 rounded-full text-slate-400 hover:text-rose-600 hover:bg-rose-50/80 transition-colors cursor-pointer shrink-0"
-          >
-            <LogOut size={15} />
-          </button>
-        </div>
-
-        {/* Subtle Vertical Divider before Operational Actions (Desktop) */}
-        <div
-          className="hidden lg:block h-7 w-px bg-slate-200/80 shrink-0"
-          aria-hidden="true"
-        />
 
         {/* Quick Contextual Actions (Desktop / Tablet >= md; mobile uses BottomNav + button) */}
         <div className="hidden md:flex items-center gap-2 shrink-0">
