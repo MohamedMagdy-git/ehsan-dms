@@ -158,6 +158,17 @@
   animation: ehsan-metallic-sweep 0.9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
+.brand-splash-shimmer-white {
+  background-size: 240% 100%;
+  background-position: 180% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  will-change: background-position;
+  background-image: linear-gradient(110deg, rgba(255, 255, 255, 0.88) 32%, #ffffff 45%, #ccfbf1 50%, #ffffff 55%, rgba(255, 255, 255, 0.88) 68%);
+  animation: ehsan-metallic-sweep 1.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
 .brand-hover-shimmer {
   color: #ffffff;
 }
@@ -384,6 +395,7 @@ button:hover .ihsan-checkbox__mark[data-checked="true"][data-interactive="true"]
     background-clip: border-box;
     color: var(--brand-primary);
   }
+  .brand-splash-shimmer-white,
   .brand-hover-shimmer,
   .group:hover .brand-hover-shimmer {
     animation: none;
