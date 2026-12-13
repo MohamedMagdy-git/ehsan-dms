@@ -1,7 +1,13 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
-import { ToastAction, ToastItem, ToastVariant, ToastViewport } from '@/components/common/toast-viewport';
+import dynamic from 'next/dynamic';
+import type { ToastAction, ToastItem, ToastVariant } from '@/components/common/toast-viewport';
+
+const ToastViewport = dynamic(
+  () => import('@/components/common/toast-viewport').then((m) => m.ToastViewport),
+  { ssr: false }
+);
 
 export interface ToastOptions {
   title: string;
@@ -90,7 +96,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <ToastViewport toasts={toasts} onDismiss={dismissToast} />
+      {toasts.length > 0 && <ToastViewport toasts={toasts} onDismiss={dismissToast} />}
     </ToastContext.Provider>
   );
 }

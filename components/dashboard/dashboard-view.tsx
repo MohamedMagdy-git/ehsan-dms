@@ -22,6 +22,7 @@ import { RoleInspirationalCard } from '@/components/common/role-inspirational-ca
 import { MoneyDisplay } from '@/components/common/money-display';
 import { CASE_STATUS_META, normalizeCaseStatus } from '@/lib/case-status';
 import { CumulativeFamilySupportCard } from '@/components/dashboard/cumulative-family-support-card';
+import { TreasuryOverviewCards } from '@/components/dashboard/treasury-overview-cards';
 import { ModalPortal } from '@/components/ui/modal-portal';
 import { InlinePanelLoader, ModalChunkLoader } from '@/components/common/dynamic-chunk-loader';
 
@@ -141,6 +142,7 @@ export function DashboardView() {
     setSelectedCaseId,
     openCaseDetails,
     setIsNewCaseModalOpen,
+    setIsNewDonationModalOpen,
     auditLogs,
   } = useApp();
 
@@ -327,200 +329,19 @@ export function DashboardView() {
         {/* Inspirational Quranic Guidance Card tailored to current role */}
       <RoleInspirationalCard />
 
-      {/* 2. Treasury KPIs Grid (4 Unified Calm Cards) */}
-      <div>
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <div className="flex items-center gap-2">
-            <h2 className="text-sm font-bold text-slate-900">موقف الخزينة العام</h2>
-            <span className="text-xs text-slate-400 font-medium">· بالجنيه المصري (ج.م)</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setShowDonationBreakdownModal(true)}
-            className="text-xs text-[#005756] font-semibold hover:underline flex items-center gap-1 cursor-pointer"
-          >
-            <span>عرض سجل التبرعات</span>
-            <ChevronLeft size={14} />
-          </button>
-        </div>
-
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          {/* Card 1: Total Received Donations */}
-          <div className="p-4 bg-white rounded-xl border border-slate-200/80 shadow-none flex flex-col justify-between hover:border-slate-300 transition-colors">
-            <div>
-              <div className="flex items-center justify-between gap-1">
-                <span className="text-xs font-semibold text-slate-700 tracking-tight">
-                  إجمالي التبرعات المستلمة
-                </span>
-                <InfoTooltip
-                  title="إجمالي التبرعات المستلمة"
-                  badge="دخلت الخزينة"
-                  badgeColor="slate"
-                  icon="help"
-                  iconSize={13}
-                  content={
-                    <p suppressHydrationWarning>
-                      إجمالي كل التبرعات المستلمة فعلياً في الخزينة الموحدة ({metrics.receivedDonationsTotal.toLocaleString('en-US')} ج.م) قبل خصم الدورات الشهرية المعتمدة.
-                    </p>
-                  }
-                />
-              </div>
-              <span className="text-[11px] text-slate-500 block mt-0.5">دخلت الخزينة فعلياً</span>
-            </div>
-            <div className="mt-3">
-              <MoneyDisplay amount={metrics.receivedDonationsTotal} size="lg" variant="neutral" />
-              <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-500 tabular-nums">
-                <span>مودعة بالكامل</span>
-                <span className="text-slate-700 font-semibold">إجمالي تراكمي</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Card 2: Latest Active / Approved Cycle */}
-          <div className="p-4 bg-white rounded-xl border border-slate-200/80 shadow-none flex flex-col justify-between hover:border-slate-300 transition-colors">
-            <div>
-              <div className="flex items-center justify-between gap-1">
-                <span className="text-xs font-semibold text-slate-700 tracking-tight">
-                  {isAllocationApproved ? 'أحدث دورة معتمدة' : 'المعتمد للصرف'}
-                </span>
-                <InfoTooltip
-                  title={isAllocationApproved ? 'أحدث دورة معتمدة' : 'المعتمد للصرف'}
-                  badge={isAllocationApproved ? 'معتمدة' : 'جاهزة للاعتماد'}
-                  badgeColor="slate"
-                  icon="help"
-                  iconSize={13}
-                  content={
-                    <div className="space-y-1.5 text-xs" suppressHydrationWarning>
-                      <p>
-                        إجمالي المساعدات في «{dashboardCycleTitle}» ({metrics.approvedAssistanceTotal.toLocaleString('en-US')} ج.م) لصالح {fundedFamiliesCount} أسر.
-                      </p>
-                      {metrics.approvedCyclesCount > 1 && (
-                        <p className="text-slate-300 pt-1 border-t border-slate-700">
-                          إجمالي جميع الدورات المعتمدة ({metrics.approvedCyclesCount} دورات): {metrics.approvedCyclesDisbursedTotal.toLocaleString('en-US')} ج.م.
-                        </p>
-                      )}
-                      <p className="text-slate-400 text-[11px]">
-                        لا تتأثر هذه البطاقة بالمسودات المفتوحة قيد الإعداد في شاشة التوزيع.
-                      </p>
-                    </div>
-                  }
-                />
-              </div>
-              <span className="text-[11px] text-slate-500 block mt-0.5 truncate" title={dashboardCycleTitle}>
-                {dashboardCycleTitle}
-              </span>
-            </div>
-            <div className="mt-3">
-              <MoneyDisplay amount={metrics.approvedAssistanceTotal} size="lg" variant="neutral" />
-              <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-500 tabular-nums">
-                <span>الأسر المستفيدة</span>
-                <span className="text-slate-700 font-semibold">{fundedFamiliesCount} أسر</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Card 3: Actually Disbursed (Cumulative Approved Monthly Cycles Only - Phase 1) */}
-          <div className="p-4 bg-white rounded-xl border border-slate-200/80 shadow-none flex flex-col justify-between hover:border-slate-300 transition-colors">
-            <div>
-              <div className="flex items-center justify-between gap-1">
-                <span className="text-xs font-semibold text-slate-700 tracking-tight">
-                  تم صرفه فعلياً
-                </span>
-                <InfoTooltip
-                  title="تفصيل إجمالي ما تم صرفه فعلياً"
-                  badge="تراكمي معتمد"
-                  badgeColor="teal"
-                  icon="help"
-                  iconSize={13}
-                  content={
-                    <div className="space-y-1.5 text-xs tabular-nums" suppressHydrationWarning>
-                      <p>
-                        إجمالي المبالغ الخارجة فعلياً من الخزينة الموحدة عبر الدورات الشهرية المعتمدة فقط:
-                      </p>
-                      <div className="bg-slate-800 p-2 rounded-lg space-y-1 text-[11px] text-slate-200">
-                        <div className="flex items-center justify-between gap-3">
-                          <span>الدورات الشهرية المعتمدة ({metrics.approvedCyclesCount}):</span>
-                          <strong className="tabular-nums">{metrics.approvedCyclesDisbursedTotal.toLocaleString('en-US')} ج.م</strong>
-                        </div>
-                      </div>
-                      <p className="text-[11px] text-slate-400">
-                        تُخصم الدورات المعتمدة فقط من الخزينة، ولا تُحتسب أي مسودات مفتوحة قيد الإعداد.
-                      </p>
-                    </div>
-                  }
-                />
-              </div>
-              <span className="text-[11px] text-slate-500 block mt-0.5 truncate">
-                {metrics.approvedCyclesCount > 0
-                  ? `${metrics.approvedCyclesCount} ${metrics.approvedCyclesCount === 1 ? 'دورة شهرية معتمدة' : 'دورات شهرية معتمدة'}`
-                  : 'لم تُعتمد دورات صرف بعد'}
-              </span>
-            </div>
-            <div className="mt-3">
-              <MoneyDisplay amount={metrics.disbursedAssistanceTotal} size="lg" variant="neutral" />
-              <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] tabular-nums">
-                <span className="text-slate-500">الحالة</span>
-                <span
-                  className={`font-semibold ${
-                    metrics.disbursedAssistanceTotal > 0 ? 'text-[#005756]' : 'text-slate-700'
-                  }`}
-                >
-                  {metrics.approvedCyclesCount > 0
-                    ? `${metrics.approvedCyclesCount} ${metrics.approvedCyclesCount === 1 ? 'دورة معتمدة' : 'دورات معتمدة'}`
-                    : 'بانتظار الاعتماد'}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Card 4: Remaining in Treasury (Received Donations - All Actual Disbursements) */}
-          <div className="p-4 bg-white rounded-xl border border-slate-200/80 shadow-none flex flex-col justify-between hover:border-slate-300 transition-colors">
-            <div>
-              <div className="flex items-center justify-between gap-1">
-                <span className="text-xs font-semibold text-slate-900 tracking-tight">
-                  المتبقي في الخزنة
-                </span>
-                <InfoTooltip
-                  title="المتبقي في الخزنة"
-                  badge="صافي الرصيد"
-                  badgeColor="teal"
-                  icon="help"
-                  iconSize={13}
-                  content={
-                    <div className="space-y-1.5 text-xs">
-                      <p className="font-semibold text-slate-200">المعادلة المحاسبية:</p>
-                      <div className="bg-slate-800 p-2 rounded-lg tabular-nums text-[11px] text-slate-200" suppressHydrationWarning>
-                        إجمالي التبرعات ({metrics.receivedDonationsTotal.toLocaleString('en-US')}) - الدورات المعتمدة ({metrics.approvedCyclesDisbursedTotal.toLocaleString('en-US')}) = {metrics.netTreasuryBalance.toLocaleString('en-US')} ج.م
-                      </div>
-                      <p>
-                        الرصيد الفعلي المتاح للتوزيع والصرف في الخزينة الموحدة بعد خصم الدورات الشهرية المعتمدة فقط (دون خصم المسودات غير المعتمدة).
-                      </p>
-                    </div>
-                  }
-                />
-              </div>
-              <span className="text-[11px] text-slate-500 block mt-0.5">متاح للتوزيع والصرف</span>
-            </div>
-            <div className="mt-3">
-              <MoneyDisplay
-                amount={metrics.netTreasuryBalance}
-                size="lg"
-                variant={metrics.netTreasuryBalance >= 0 ? 'teal' : 'rose'}
-              />
-              <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] tabular-nums">
-                <span className="text-slate-500">موقف السيولة</span>
-                <span
-                  className={`font-bold ${
-                    metrics.netTreasuryBalance >= 0 ? 'text-[#005756]' : 'text-rose-600'
-                  }`}
-                >
-                  {metrics.netTreasuryBalance >= 0 ? 'جاهزة للصرف' : 'يوجد عجز'}
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+      {/* 2. Treasury KPIs Grid (Hero Card + 3 Unified Calm Cards) */}
+      <TreasuryOverviewCards
+        receivedDonationsTotal={metrics.receivedDonationsTotal}
+        approvedAssistanceTotal={metrics.approvedAssistanceTotal}
+        disbursedAssistanceTotal={metrics.disbursedAssistanceTotal}
+        netTreasuryBalance={metrics.netTreasuryBalance}
+        approvedCyclesCount={metrics.approvedCyclesCount}
+        isAllocationApproved={isAllocationApproved}
+        dashboardCycleTitle={dashboardCycleTitle}
+        fundedFamiliesCount={fundedFamiliesCount}
+        onOpenDonationBreakdown={() => setShowDonationBreakdownModal(true)}
+        onOpenNewDonation={() => setIsNewDonationModalOpen(true)}
+      />
 
       {/* 3. Family Status & Beneficiary Pipeline (موقف الأسر هذا الشهر) */}
       <div className="p-5 bg-white rounded-xl border border-slate-200/80 shadow-none space-y-4">

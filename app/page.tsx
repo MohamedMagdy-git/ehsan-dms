@@ -4,16 +4,25 @@ import React, { useState, useEffect, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { AuthProvider, useAuth } from '@/context/auth-context';
 import { AppProvider, useApp } from '@/context/app-context';
-import { LoginView } from '@/components/auth/login-view';
-import { Sidebar } from '@/components/layout/sidebar';
 import { Header } from '@/components/layout/header';
 import { GlobalConnectivityBanner } from '@/components/common/global-connectivity-banner';
 import PageLoading from './loading';
 import { Footer } from '@/components/layout/footer';
 import { MobileBottomNav } from '@/components/layout/mobile-bottom-nav';
-
-import { DashboardView } from '@/components/dashboard/dashboard-view';
 import { ModalChunkLoader } from '@/components/common/dynamic-chunk-loader';
+
+const Sidebar = dynamic(
+  () => import('@/components/layout/sidebar').then((m) => m.Sidebar),
+  { ssr: false }
+);
+const LoginView = dynamic(
+  () => import('@/components/auth/login-view').then((m) => m.LoginView),
+  { ssr: false, loading: () => <PageLoading /> }
+);
+const DashboardView = dynamic(
+  () => import('@/components/dashboard/dashboard-view').then((m) => m.DashboardView),
+  { ssr: false, loading: () => <PageLoading fullScreen={false} /> }
+);
 
 const CasesView = dynamic(
   () => import('@/components/cases/cases-view').then((m) => m.CasesView),
