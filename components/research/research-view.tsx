@@ -8,6 +8,7 @@ import { useScopedData } from '@/hooks/use-scoped-data';
 import { useToast } from '@/context/toast-context';
 import { getDataUpdateIntervalDays, normalizeCaseStatus } from '@/lib/case-status';
 import { Clock, Plus, CheckCircle2, MapPin, UserPlus, AlertCircle } from 'lucide-react';
+import { CaseReviewApprovalModal } from '@/components/cases/case-review-approval-modal';
 import { FieldResearchTaskCard } from './field-research-task-card';
 import { QuickVisitModal } from './quick-visit-modal';
 import { ResearchReminderBanner } from './research-reminder-banner';
@@ -55,6 +56,8 @@ export function ResearchView() {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [showNewVisitModal, setShowNewVisitModal] = useState(false);
+  const [reviewCaseId, setReviewCaseId] = useState<string | null>(null);
+  const reviewCase = reviewCaseId ? cases.find((c) => c.id === reviewCaseId) ?? null : null;
   const [isReminderDismissed, setIsReminderDismissed] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     try {
@@ -150,6 +153,7 @@ export function ResearchView() {
             onOpenNotes={(id) => openCaseDetails(id, 'notes')}
             onOpenVisits={(id) => openCaseDetails(id, 'visits')}
             onStartSurvey={(id) => openFieldSurvey(id)}
+            onOpenReview={(id) => setReviewCaseId(id)}
           />
         ))}
       </div>
@@ -241,7 +245,14 @@ export function ResearchView() {
 
         {activeTab === 'all' && (
           <motion.div key="all" initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={sectionTransition}>
-            <ResearchVisitsArchive visits={filteredVisits} cases={cases} searchQuery={searchQuery} onSearchChange={setSearchQuery} onSelectCase={(id) => setSelectedCaseId(id)} />
+            <ResearchVisitsArchive
+              visits={filteredVisits}
+              cases={cases}
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
+              onSelectCase={(id) => setSelectedCaseId(id)}
+              onOpenReview={(id) => setReviewCaseId(id)}
+            />
           </motion.div>
         )}
       </motion.div>
@@ -265,6 +276,16 @@ export function ResearchView() {
         onClose={() => setShowNewVisitModal(false)}
         onSubmit={handleCreateVisit}
       />
+
+      {reviewCase && (
+        <CaseReviewApprovalModal
+          key={reviewCase.id}
+          caseItem={reviewCase}
+          isOpen={reviewCase !== null}
+          onSuccess={() => setReviewCaseId(null)}
+          onClose={() => setReviewCaseId(null)}
+        />
+      )}
     </>
   );
 }

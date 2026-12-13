@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Eye, FileText, MapPin, Search, Volume2 } from 'lucide-react';
+import { ClipboardCheck, FileText, MapPin, Search, Volume2 } from 'lucide-react';
 import { BeneficiaryCase, FieldVisit } from '@/types';
 import { CASE_STATUS_META, normalizeCaseStatus } from '@/lib/case-status';
 
@@ -22,6 +22,7 @@ interface ResearchVisitsArchiveProps {
   searchQuery: string;
   onSearchChange: (q: string) => void;
   onSelectCase: (caseId: string) => void;
+  onOpenReview: (caseId: string) => void;
 }
 
 export function ResearchVisitsArchive({
@@ -30,6 +31,7 @@ export function ResearchVisitsArchive({
   searchQuery,
   onSearchChange,
   onSelectCase,
+  onOpenReview,
 }: ResearchVisitsArchiveProps) {
   return (
     <div className="space-y-4">
@@ -56,11 +58,16 @@ export function ResearchVisitsArchive({
         <div className="space-y-3">
           {visits.map((v) => {
             const linkedCase = cases.find((c) => c.id === v.caseId);
-            const linkedStatusMeta = linkedCase
-              ? CASE_STATUS_META[
-                  normalizeCaseStatus(linkedCase.status, linkedCase.isVisitOverdue)
-                ]
+            const linkedCanonicalStatus = linkedCase
+              ? normalizeCaseStatus(linkedCase.status, linkedCase.isVisitOverdue)
               : null;
+            const linkedStatusMeta = linkedCanonicalStatus
+              ? CASE_STATUS_META[linkedCanonicalStatus]
+              : null;
+            const archiveReviewLabel =
+              linkedCanonicalStatus === 'pending_review'
+                ? 'مراجعة واعتماد'
+                : 'مراجعة الاستمارة';
 
             return (
               <div
@@ -131,19 +138,30 @@ export function ResearchVisitsArchive({
                   </div>
                 )}
 
-                <div className="text-xs bg-slate-50/80 p-3 rounded-lg border border-slate-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="text-xs bg-slate-50/80 p-3 rounded-lg border border-slate-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                   <span className="text-slate-600 whitespace-pre-line leading-relaxed">
                     <strong className="text-slate-800 font-semibold">توصية الباحث:</strong>{' '}
                     {v.recommendedChanges}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => onSelectCase(v.caseId)}
-                    className="text-xs font-semibold text-[var(--brand-primary)] hover:underline flex items-center gap-1 shrink-0 self-end sm:self-center cursor-pointer"
-                  >
-                    <span>فتح الملف</span>
-                    <Eye size={13} />
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0 self-end sm:self-center">
+                    {linkedCase && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenReview(linkedCase.id)}
+                        className="border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-400 text-xs font-medium rounded-xl px-3 py-2 inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+                      >
+                        <ClipboardCheck className="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true" />
+                        <span>{archiveReviewLabel}</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => onSelectCase(v.caseId)}
+                      className="text-slate-500 hover:text-slate-800 hover:bg-slate-100/80 text-xs font-medium rounded-xl px-2.5 py-2 transition-colors whitespace-nowrap cursor-pointer"
+                    >
+                      عرض الملف
+                    </button>
+                  </div>
                 </div>
               </div>
             );

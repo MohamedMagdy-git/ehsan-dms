@@ -3,7 +3,7 @@
 import React from 'react';
 import { BeneficiaryCase } from '@/types';
 import { CASE_STATUS_META } from '@/lib/case-status';
-import { MapPin, MessageSquare, History, Calendar, Wallet, Users } from 'lucide-react';
+import { ClipboardCheck, MapPin, MessageSquare, History, Calendar, Wallet, Users } from 'lucide-react';
 import {
   formatNotesCountLabel,
   getCasePrimaryCategoryTag,
@@ -21,6 +21,7 @@ export interface FieldResearchTaskCardProps {
   onOpenNotes: (caseId: string) => void;
   onOpenVisits?: (caseId: string) => void;
   onStartSurvey: (caseId: string) => void;
+  onOpenReview: (caseId: string) => void;
 }
 
 export function FieldResearchTaskCard({
@@ -32,6 +33,7 @@ export function FieldResearchTaskCard({
   onOpenNotes,
   onOpenVisits,
   onStartSurvey,
+  onOpenReview,
 }: FieldResearchTaskCardProps) {
   const estimatedNeed =
     c.financials?.estimatedAssistanceNeed ||
@@ -53,6 +55,9 @@ export function FieldResearchTaskCard({
       : variant === 'overdue'
         ? 'تحديث الزيارة'
         : 'ابدأ بحث حالة';
+
+  const reviewCtaLabel =
+    variant === 'revision' ? 'مراجعة النواقص' : 'مراجعة الاستمارة';
 
   const revisionInstruction =
     variant === 'revision'
@@ -203,7 +208,7 @@ export function FieldResearchTaskCard({
         </div>
       </div>
 
-      <div className="pt-3.5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="pt-3.5 border-t border-slate-100 flex flex-col gap-3">
         <div className="flex items-center gap-2 min-w-0">
           <span
             className="w-6 h-6 rounded-full bg-slate-100 border border-slate-200/80 text-slate-700 font-bold text-[11px] flex items-center justify-center shrink-0 select-none"
@@ -217,21 +222,31 @@ export function FieldResearchTaskCard({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
-          <button
-            type="button"
-            onClick={() => onOpenDetails(c.id)}
-            className="px-3.5 h-9 bg-slate-100 hover:bg-slate-200/80 text-slate-700 font-semibold rounded-xl transition-colors text-xs whitespace-nowrap cursor-pointer"
-          >
-            عرض الملف
-          </button>
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => onStartSurvey(c.id)}
-            className="px-3.5 h-9 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white font-semibold rounded-xl transition-colors inline-flex items-center gap-1.5 text-xs whitespace-nowrap cursor-pointer"
+            className="px-3.5 py-2 bg-[#005756] hover:bg-[#004746] text-white font-semibold rounded-xl transition-colors inline-flex items-center gap-1.5 text-xs whitespace-nowrap cursor-pointer"
           >
-            <MapPin size={13} className="shrink-0" />
+            <MapPin size={13} className="shrink-0" aria-hidden="true" />
             <span>{primaryCtaLabel}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onOpenReview(c.id)}
+            className="border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-400 text-xs font-medium rounded-xl px-3 py-2 inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer"
+          >
+            <ClipboardCheck className="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true" />
+            <span>{reviewCtaLabel}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onOpenDetails(c.id)}
+            className="text-slate-500 hover:text-slate-800 hover:bg-slate-100/80 text-xs font-medium rounded-xl px-2.5 py-2 transition-colors whitespace-nowrap cursor-pointer"
+          >
+            عرض الملف
           </button>
         </div>
       </div>
