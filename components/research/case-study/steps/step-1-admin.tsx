@@ -11,6 +11,7 @@ import { CalmFileUploader } from '@/components/ui/calm-file-uploader';
 import type { EditCaseMetaFields, UnifiedSurveyMode } from '../types';
 import { toSingleAttachmentFiles } from './attachment-helpers';
 import { Step1EditMetaCard } from './step-1-edit-meta-card';
+import { VoiceDictationField } from './voice-dictation-field';
 import {
   Step1NeedReasonsGrid,
   type NeedReasonCardOption,
@@ -175,24 +176,23 @@ export function Step1Admin({
             />
           </div>
 
-          <div className="space-y-1">
-            <label className="block text-xs font-bold text-slate-700">
-              تفاصيل إضافية عن مصدر الترشيح{' '}
-              <span className="text-slate-400 font-normal">(إن وجدت)</span>
-            </label>
-            <input
-              type="text"
+          <div className="md:col-span-2">
+            <VoiceDictationField
+              fieldKey="step1_referralMethod"
+              fieldId="field-s1-referral-details"
+              label="تفاصيل طريقة الوصول للحالة (مصدر الترشيح)"
+              multiline
+              rows={3}
               value={section1.referralMethod}
-              onChange={(e) => onChange({ ...section1, referralMethod: e.target.value })}
-              placeholder="اختر من الأزرار أو اكتب مصدر الترشيح..."
-              className="w-full h-10 px-3 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-[var(--brand-primary)]"
+              onChange={(val) => onChange({ ...section1, referralMethod: val })}
+              placeholder="اختر من الخيارات أدناه أو اكتب وتحدث بكيفية الوصول للحالة..."
             />
           </div>
         </div>
 
         <div id="field-s1-referral-method" className="pt-2 border-t border-slate-100">
           <QuickOptionChips
-            label="طريقة وصول الحالة (مصدر الترشيح)"
+            label="خيارات سريعة لطريقة وصول الحالة"
             required
             helperText="اختر مصدراً"
             options={referralSourceChips}

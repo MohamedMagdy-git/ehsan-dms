@@ -45,6 +45,7 @@ export interface CaseStudyReport {
     latitude: number;
     longitude: number;
     accuracy?: number;
+    capturedAt?: string;
     mapsUrl?: string;
   };
   familyMembers: CaseStudyFamilyMember[];

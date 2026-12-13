@@ -1,5 +1,6 @@
 import type { UnifiedMobileSurveyData } from '@/types';
 import type { SurveyStepNumber } from '@/lib/survey-constants';
+import { validateEgyptianPhone, validateStudyNationalId } from './study-validation';
 
 export function isSectionStepValid(
   stepIndex: number,
@@ -25,8 +26,15 @@ export function isSectionStepValid(
       if (!survey.section2.fullName.trim()) {
         return { valid: false, message: 'يرجى إدخال اسم عائل الأسرة' };
       }
-      if (!survey.section2.phone.trim()) {
-        return { valid: false, message: 'يرجى إدخال رقم التليفون للتواصل' };
+      const phoneCheck = validateEgyptianPhone(survey.section2.phone);
+      if (!phoneCheck.isValid) {
+        return { valid: false, message: phoneCheck.errorMessage };
+      }
+      if (survey.section2.nationalId.trim()) {
+        const nidCheck = validateStudyNationalId(survey.section2.nationalId);
+        if (!nidCheck.isValid) {
+          return { valid: false, message: nidCheck.errorMessage };
+        }
       }
       if (survey.section2.age === null) {
         return { valid: false, message: 'يرجى إدخال سن عائل الأسرة أو الرقم القومي' };
@@ -105,7 +113,7 @@ export function isSectionStepValid(
         return { valid: false, message: 'يرجى كتابة وصف الاحتياج' };
       }
       if (!survey.section6.caseSummaryDescription.trim()) {
-        return { valid: false, message: 'يرجى كتابة ملخص وصف الحالة قبل الحفظ' };
+        return { valid: false, message: 'يرجى كتابة ملخص وصف الحالة قبل الإرسال' };
       }
       if (survey.section6.priorityRating === null) {
         return { valid: false, message: 'يرجى تحديد تصنيف أولوية الحالة' };

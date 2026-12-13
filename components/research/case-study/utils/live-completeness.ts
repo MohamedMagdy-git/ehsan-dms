@@ -5,6 +5,7 @@ import {
   type SurveyCompletenessResult,
   type SurveySectionId,
 } from '@/lib/survey-completeness';
+import { UNIFIED_SURVEY_SECTIONS } from '@/lib/survey-constants';
 import type { SurveyStepNumber } from '../types';
 
 function mapRatingToPriority(rating?: number | null): PriorityLevel | undefined {
@@ -23,9 +24,8 @@ export function getStepNumberForSectionId(sectionId: SurveySectionId): SurveySte
 }
 
 export function getShortStepTitle(stepNumber: SurveyStepNumber): string {
-  const full = SURVEY_SECTIONS.find((s) => s.order === stepNumber)?.title || '';
-  const idx = full.indexOf(':');
-  return idx >= 0 ? full.slice(idx + 1).trim() : full;
+  const match = UNIFIED_SURVEY_SECTIONS.find((s) => s.id === stepNumber);
+  return match?.shortTitle || '';
 }
 
 export interface MissingSurveyEntry {

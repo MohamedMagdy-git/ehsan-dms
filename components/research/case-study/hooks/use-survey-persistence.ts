@@ -5,14 +5,27 @@ import { useAuth } from '@/context/auth-context';
 import { useApp } from '@/context/app-context';
 import { useToast } from '@/context/toast-context';
 import type { BeneficiaryCase, UnifiedMobileSurveyData } from '@/types';
-import { SURVEY_TERM_LABELS, type SurveyStepNumber } from '@/lib/survey-constants';
-import { TOTAL_QUESTIONS, type EditCaseMetaFields, type SubmittedSummaryData, type UnifiedSurveyMode } from '../types';
-import { computeSurveyMedicalAndGap, isSurveySectionCompleted } from '../utils/validation';
+import type { SurveyStepNumber } from '@/lib/survey-constants';
+import { useFieldOfflineTools } from '@/hooks/use-field-offline-tools';
+import {
+  TOTAL_QUESTIONS,
+  type EditCaseMetaFields,
+  type SubmittedSummaryData,
+  type UnifiedSurveyMode,
+} from '../types';
+import { isSectionStepValid, isSurveySectionCompleted } from '../utils/validation';
+import {
+  computeLiveStudyEvaluation,
+  findDuplicateCaseByNationalId,
+} from '../utils/study-validation';
 import { computeLiveSurveyCompleteness } from '../utils/live-completeness';
 import { createEmptySurveyInitialState } from '../utils/empty-survey';
-import { hydrateMobileSurveyFromCase } from '../utils/report-builder';
-import { computeInitialVisitedSteps, deriveEditMetaFromCase, formatTimeArabic, loadSurveyDraft, removeSurveyDraft, writeSurveyDraft } from '../utils/survey-draft-storage';
-import { useSurveyGps } from './use-survey-gps';
+import {
+  computeInitialVisitedSteps,
+  deriveEditMetaFromCase,
+  resolveInitialSurveyState,
+} from '../utils/survey-draft-storage';
+import { useStudyDraft } from './use-study-draft';
 import { useSurveyWindowEvents } from './use-survey-window-events';
 import { useSurveySubmit } from './use-survey-submit';
 
@@ -32,9 +45,27 @@ export interface UseSurveyPersistenceOptions {
 }
 
 export function useSurveyPersistence(opts: UseSurveyPersistenceOptions) {
-  const { mode, isOpen, targetCase, onClose, fullAudioUrl, fullAudioDuration, setFullAudioUrl, setFullAudioDuration, setIsPlayingAudio, stopVoiceDictation } = opts;
+  const {
+    mode,
+    isOpen,
+    targetCase,
+    onClose,
+    fullAudioUrl,
+    fullAudioDuration,
+    setFullAudioUrl,
+    setFullAudioDuration,
+    setIsPlayingAudio,
+    stopVoiceDictation,
+  } = opts;
   const { user: authUser } = useAuth();
-  const { submitCaseStudyReport, updateCase, currentSessionProfile, setActiveSection } = useApp();
+  const {
+    cases,
+    scoringConfig,
+    submitCaseStudyReport,
+    updateCase,
+    currentSessionProfile,
+    setActiveSection,
+  } = useApp();
   const { showToast: triggerToast, toast } = useToast();
 
   const isEditMode = mode === 'edit';
@@ -44,8 +75,6 @@ export function useSurveyPersistence(opts: UseSurveyPersistenceOptions) {
   const [visitedSteps, setVisitedSteps] = useState<Set<number>>(() => new Set([1]));
   const [isSuccessSubmitted, setIsSuccessSubmitted] = useState(false);
   const [submittedSummary, setSubmittedSummary] = useState<SubmittedSummaryData | null>(null);
-  const [hasDraftAvailable, setHasDraftAvailable] = useState(false);
-  const [lastSavedTime, setLastSavedTime] = useState<string | null>(null);
   const [showCloseConfirm, setShowCloseConfirm] = useState(false);
   const [showIncompleteSubmitModal, setShowIncompleteSubmitModal] = useState(false);
   const [adminRevisionNote, setAdminRevisionNote] = useState<string | null>(null);
@@ -53,9 +82,10 @@ export function useSurveyPersistence(opts: UseSurveyPersistenceOptions) {
   const [mobileSurvey, setMobileSurvey] = useState<UnifiedMobileSurveyData>(() =>
     createEmptySurveyInitialState()
   );
-  const [editMeta, setEditMeta] = useState<EditCaseMetaFields>(() => deriveEditMetaFromCase(targetCase));
+  const [editMeta, setEditMeta] = useState<EditCaseMetaFields>(() =>
+    deriveEditMetaFromCase(targetCase)
+  );
 
-  const isDraftInitializedRef = useRef(false);
   const targetCaseRef = useRef(targetCase);
   const profileNameRef = useRef(currentSessionProfile.name);
   const authUserRef = useRef(authUser);
@@ -65,31 +95,34 @@ export function useSurveyPersistence(opts: UseSurveyPersistenceOptions) {
   useEffect(() => { authUserRef.current = authUser; }, [authUser]);
 
   const showToast = useCallback(
-    (message: string) => triggerToast({ title: message, variant: message.startsWith('تم') ? 'success' : 'info' }),
+    (message: string) =>
+      triggerToast({ title: message, variant: message.startsWith('تم') ? 'success' : 'info' }),
     [triggerToast]
   );
 
-  const { isCapturingGps, handleCaptureGps, handleClearGps } = useSurveyGps(setMobileSurvey, showToast);
+  const draft = useStudyDraft({
+    caseId: targetCaseId,
+    enabled: !isEditMode && isOpen && !isSuccessSubmitted,
+    currentStep,
+    visitedSteps,
+    mobileSurvey,
+  });
 
-  const saveDraftNow = useCallback(() => {
-    if (isEditMode || !isOpen || isSuccessSubmitted || !isDraftInitializedRef.current) return null;
-    const saved = writeSurveyDraft({
-      caseId: targetCaseId,
-      currentStep,
-      visitedSteps: Array.from(visitedSteps),
-      mobileSurvey,
-    });
-    if (saved) setLastSavedTime(saved);
-    return saved;
-  }, [isEditMode, isOpen, isSuccessSubmitted, targetCaseId, currentStep, visitedSteps, mobileSurvey]);
+  const saveDraftNowRef = useRef(draft.saveDraftNow);
+  useEffect(() => { saveDraftNowRef.current = draft.saveDraftNow; }, [draft.saveDraftNow]);
 
-  const saveDraftNowRef = useRef(saveDraftNow);
-  useEffect(() => { saveDraftNowRef.current = saveDraftNow; }, [saveDraftNow]);
+  const fieldTools = useFieldOfflineTools({
+    setMobileSurvey,
+    showToast,
+    onSyncReport: submitCaseStudyReport,
+  });
+
+  const { readSavedDraft, markRestoredFromDraft, setDraftInitialized, resetDraftMeta } = draft;
 
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     if (!isOpen) {
-      isDraftInitializedRef.current = false;
+      resetDraftMeta();
       setIsSuccessSubmitted(false);
       setSubmittedSummary(null);
       setShowCloseConfirm(false);
@@ -98,74 +131,71 @@ export function useSurveyPersistence(opts: UseSurveyPersistenceOptions) {
       return;
     }
 
-    isDraftInitializedRef.current = false;
+    resetDraftMeta();
     setShowCloseConfirm(false);
     setShowIncompleteSubmitModal(false);
-    setCurrentStep(1);
-    setHasDraftAvailable(false);
-    setLastSavedTime(null);
-    setFullAudioUrl(null);
-    setFullAudioDuration(0);
     setIsPlayingAudio(false);
 
-    const activeCase = targetCaseRef.current;
-    const defaultManager =
-      authUserRef.current.role === 'researcher'
-        ? authUserRef.current.name
-        : activeCase?.assignedResearcher || profileNameRef.current || SURVEY_TERM_LABELS.defaultManagerName;
+    const restoredDraft = !isEditMode ? readSavedDraft() : null;
+    const resolved = resolveInitialSurveyState({
+      mode,
+      activeCase: targetCaseRef.current,
+      restoredDraft,
+      authRole: authUserRef.current.role,
+      authName: authUserRef.current.name,
+      profileName: profileNameRef.current,
+    });
 
-    const restoredDraft = !isEditMode ? loadSurveyDraft(targetCaseId) : null;
-    let initialSurvey: UnifiedMobileSurveyData;
-    let initialStep = 1;
-
+    setMobileSurvey(resolved.initialSurvey);
+    setCurrentStep(resolved.initialStep);
+    if (resolved.editMeta) setEditMeta(resolved.editMeta);
+    setFullAudioUrl(resolved.audioUrl);
+    setFullAudioDuration(resolved.audioDuration);
     if (restoredDraft) {
-      initialSurvey = restoredDraft.mobileSurvey;
-      initialStep = restoredDraft.currentQuestion || 1;
-      setMobileSurvey(initialSurvey);
-      setCurrentStep(initialStep);
-      setLastSavedTime(formatTimeArabic(restoredDraft.savedAt));
-      toast.info(`تم استرجاع مسودة البحث الميداني تلقائياً (القسم ${initialStep} من ${TOTAL_QUESTIONS})`);
-    } else if (mode !== 'create' && activeCase) {
-      initialSurvey = hydrateMobileSurveyFromCase(activeCase, defaultManager);
-      setMobileSurvey(initialSurvey);
-      setEditMeta(deriveEditMetaFromCase(activeCase));
-      if (activeCase.voiceNoteUrl) {
-        setFullAudioUrl(activeCase.voiceNoteUrl);
-        if (activeCase.voiceNoteDuration) setFullAudioDuration(activeCase.voiceNoteDuration);
-      }
-    } else {
-      initialSurvey = createEmptySurveyInitialState();
-      setMobileSurvey(initialSurvey);
-      setEditMeta(deriveEditMetaFromCase(null));
+      markRestoredFromDraft(restoredDraft.updatedAt || restoredDraft.savedAt);
     }
 
     setVisitedSteps(
       computeInitialVisitedSteps({
         isEditMode,
-        survey: initialSurvey,
+        survey: resolved.initialSurvey,
         sectionIds: ALL_STEP_IDS,
         isCompletedFn: isSurveySectionCompleted,
         restoredVisited: restoredDraft?.visitedSteps,
-        restoredCurrentStep: initialStep,
+        restoredCurrentStep: resolved.initialStep,
       })
     );
 
-    const revText =
-      activeCase?.status === 'needs_revision'
-        ? activeCase.adminRevisionNote?.trim() || activeCase.notes?.split('\n\n')[0]?.trim() || ''
-        : '';
-    setAdminRevisionNote(revText || null);
-    setIsRevisionBannerExpanded(Boolean(revText));
+    setAdminRevisionNote(resolved.adminRevisionNote);
+    setIsRevisionBannerExpanded(Boolean(resolved.adminRevisionNote));
 
-    const rafId = window.requestAnimationFrame(() => { isDraftInitializedRef.current = true; });
+    const rafId = window.requestAnimationFrame(() => setDraftInitialized(true));
     return () => window.cancelAnimationFrame(rafId);
-  }, [isOpen, mode, isEditMode, targetCaseId, setFullAudioDuration, setFullAudioUrl, setIsPlayingAudio, stopVoiceDictation, toast]);
-
-  useEffect(() => { saveDraftNow(); }, [saveDraftNow]);
+  }, [
+    isOpen,
+    mode,
+    isEditMode,
+    targetCaseId,
+    readSavedDraft,
+    markRestoredFromDraft,
+    setDraftInitialized,
+    resetDraftMeta,
+    setFullAudioDuration,
+    setFullAudioUrl,
+    setIsPlayingAudio,
+    stopVoiceDictation,
+  ]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   useSurveyWindowEvents({
-    isOpen, isSuccessSubmitted, isEditMode, showIncompleteSubmitModal,
-    setShowIncompleteSubmitModal, setShowCloseConfirm, saveDraftNowRef, onClose,
+    isOpen,
+    isSuccessSubmitted,
+    isEditMode,
+    showIncompleteSubmitModal,
+    setShowIncompleteSubmitModal,
+    setShowCloseConfirm,
+    saveDraftNowRef,
+    onClose,
   });
 
   const liveCompleteness = useMemo(
@@ -173,39 +203,142 @@ export function useSurveyPersistence(opts: UseSurveyPersistenceOptions) {
     [mobileSurvey, targetCase]
   );
 
-  const goToStep = useCallback((step: number) => {
+  const liveEvaluation = useMemo(
+    () => computeLiveStudyEvaluation(mobileSurvey, scoringConfig),
+    [mobileSurvey, scoringConfig]
+  );
+
+  const duplicateNationalIdMatch = useMemo(
+    () => findDuplicateCaseByNationalId(mobileSurvey.section2.nationalId, cases, targetCaseId),
+    [mobileSurvey.section2.nationalId, cases, targetCaseId]
+  );
+
+  const currentStepValidation = useMemo(
+    () => isSectionStepValid(currentStep, mobileSurvey),
+    [currentStep, mobileSurvey]
+  );
+
+  const goToStep = useCallback(
+    (step: number) => {
+      stopVoiceDictation();
+      const target = Math.min(TOTAL_QUESTIONS, Math.max(1, step));
+      setVisitedSteps((prev) => {
+        const next = new Set(prev);
+        next.add(currentStep);
+        next.add(target);
+        return next;
+      });
+      setCurrentStep(target);
+    },
+    [currentStep, stopVoiceDictation]
+  );
+
+  const handleResetDraftAndStartFresh = useCallback(() => {
     stopVoiceDictation();
-    const target = Math.min(TOTAL_QUESTIONS, Math.max(1, step));
-    setVisitedSteps((prev) => {
-      const next = new Set(prev);
-      next.add(currentStep);
-      next.add(target);
-      return next;
-    });
-    setCurrentStep(target);
-  }, [currentStep, stopVoiceDictation]);
+    draft.clearDraft(true);
+    setMobileSurvey(createEmptySurveyInitialState());
+    setEditMeta(deriveEditMetaFromCase(null));
+    setCurrentStep(1);
+    setVisitedSteps(new Set([1]));
+    setFullAudioUrl(null);
+    setFullAudioDuration(0);
+    setIsPlayingAudio(false);
+    toast.info('تم حذف المسودة والبدء من جديد');
+  }, [
+    stopVoiceDictation,
+    draft,
+    setFullAudioUrl,
+    setFullAudioDuration,
+    setIsPlayingAudio,
+    toast,
+  ]);
 
   const { handleSaveDraft, executeSurveySubmit, handleFinalSubmit } = useSurveySubmit({
-    isEditMode, targetCase, targetCaseId, currentStep, mobileSurvey, editMeta,
-    fullAudioUrl, fullAudioDuration, liveCompleteness, saveDraftNow, goToStep,
-    showToast, toastInfo: toast.info, toastSuccess: toast.success, updateCase,
-    submitCaseStudyReport, setShowIncompleteSubmitModal, setSubmittedSummary,
-    setIsSuccessSubmitted, onClose,
+    isEditMode,
+    targetCase,
+    targetCaseId,
+    currentStep,
+    mobileSurvey,
+    editMeta,
+    fullAudioUrl,
+    fullAudioDuration,
+    liveCompleteness,
+    duplicateNationalIdMatch,
+    saveDraftNow: draft.saveDraftNow,
+    clearDraft: draft.clearDraft,
+    queueOfflineReport: fieldTools.queueOfflineReport,
+    goToStep,
+    showToast,
+    toastInfo: toast.info,
+    toastSuccess: toast.success,
+    updateCase,
+    submitCaseStudyReport,
+    setShowIncompleteSubmitModal,
+    setSubmittedSummary,
+    setIsSuccessSubmitted,
+    onClose,
   });
 
-  const { netFinancialGap } = computeSurveyMedicalAndGap(mobileSurvey);
-
   return {
-    currentStep, visitedSteps, goToStep, mobileSurvey, setMobileSurvey, editMeta,
-    updateEditMeta: (u: Partial<EditCaseMetaFields>) => setEditMeta((prev) => ({ ...prev, ...u })),
-    isSuccessSubmitted, submittedSummary, hasDraftAvailable, setHasDraftAvailable,
-    lastSavedTime, showCloseConfirm, setShowCloseConfirm, showIncompleteSubmitModal, setShowIncompleteSubmitModal,
-    isCapturingGps, adminRevisionNote, isRevisionBannerExpanded, setIsRevisionBannerExpanded,
-    netFinancialGap, liveCompleteness, showToast, handleCaptureGps, handleClearGps,
-    handleSaveDraft, handleFinalSubmit, executeSurveySubmit,
-    handleRequestClose: () => { if (isSuccessSubmitted || isEditMode) { onClose(); return; } saveDraftNow(); setShowCloseConfirm(true); },
-    handleConfirmSaveAndClose: () => { saveDraftNow(); setShowCloseConfirm(false); toast.info(`تم حفظ مسودة البحث في القسم ${currentStep} بنجاح`); onClose(); },
-    handleDiscardDraftAndClose: () => { removeSurveyDraft(targetCaseId); setShowCloseConfirm(false); isDraftInitializedRef.current = false; onClose(); },
-    handleFinishAndNavigate: () => { onClose(); setActiveSection(authUser.role === 'researcher' ? 'research' : 'cases'); },
+    currentStep,
+    visitedSteps,
+    goToStep,
+    mobileSurvey,
+    setMobileSurvey,
+    editMeta,
+    updateEditMeta: (u: Partial<EditCaseMetaFields>) =>
+      setEditMeta((prev) => ({ ...prev, ...u })),
+    isSuccessSubmitted,
+    submittedSummary,
+    hasRestoredDraftBanner: draft.hasRestoredDraftBanner,
+    restoredDraftTime: draft.restoredDraftTime,
+    dismissRestoredBanner: draft.dismissRestoredBanner,
+    handleResetDraftAndStartFresh,
+    lastSavedTime: draft.lastSavedTime,
+    showCloseConfirm,
+    setShowCloseConfirm,
+    showIncompleteSubmitModal,
+    setShowIncompleteSubmitModal,
+    isOnline: fieldTools.isOnline,
+    isCapturingGps: fieldTools.isCapturingGps,
+    gpsError: fieldTools.gpsError,
+    adminRevisionNote,
+    isRevisionBannerExpanded,
+    setIsRevisionBannerExpanded,
+    netFinancialGap: liveEvaluation.netFinancialGap,
+    liveEvaluation,
+    duplicateNationalIdMatch,
+    liveCompleteness,
+    currentStepValidation,
+    showToast,
+    handleCaptureGps: fieldTools.handleCaptureGps,
+    handleClearGps: fieldTools.handleClearGps,
+    handleSaveDraft,
+    handleFinalSubmit,
+    executeSurveySubmit,
+    handleRequestClose: () => {
+      if (isSuccessSubmitted || isEditMode) {
+        onClose();
+        return;
+      }
+      draft.saveDraftNow();
+      setShowCloseConfirm(true);
+    },
+    handleConfirmSaveAndClose: () => {
+      draft.saveDraftNow();
+      setShowCloseConfirm(false);
+      toast.info(`تم حفظ مسودة البحث في الخطوة ${currentStep} بنجاح`);
+      onClose();
+    },
+    handleDiscardDraftAndClose: () => {
+      draft.clearDraft(true);
+      draft.setDraftInitialized(false);
+      setShowCloseConfirm(false);
+      onClose();
+    },
+    handleFinishAndNavigate: () => {
+      onClose();
+      setActiveSection(authUser.role === 'researcher' ? 'research' : 'cases');
+    },
   };
 }

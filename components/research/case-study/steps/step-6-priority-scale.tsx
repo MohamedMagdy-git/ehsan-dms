@@ -3,12 +3,13 @@
 import React, { useState } from 'react';
 import { Check, Sparkles } from 'lucide-react';
 import type { SurveyPriorityRating } from '@/types';
-import { PRIORITY_RATING_OPTIONS, SURVEY_TERM_LABELS } from '@/lib/survey-constants';
+import { PRIORITY_RATING_OPTIONS } from '@/lib/survey-constants';
 
 interface Step6PriorityScaleProps {
   priorityRating: SurveyPriorityRating | null;
   suggestedPriority: SurveyPriorityRating;
-  needReasons: string[];
+  suggestedScore?: number;
+  needReasons?: string[];
   onChange: (rating: SurveyPriorityRating) => void;
 }
 
@@ -23,7 +24,7 @@ const SELECTED_SEMANTIC_CLASSES: Record<SurveyPriorityRating, string> = {
 export function Step6PriorityScale({
   priorityRating,
   suggestedPriority,
-  needReasons,
+  suggestedScore,
   onChange,
 }: Step6PriorityScaleProps) {
   const [appliedViaButton, setAppliedViaButton] = useState(false);
@@ -55,9 +56,17 @@ export function Step6PriorityScale({
             تصنيف أولوية الحالة (من 1 إلى 5)
           </label>
           <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
-            استرشاداً بأسباب الاحتياج ({needReasons.join(' · ') || 'غير محدد'}) و
-            {SURVEY_TERM_LABELS.monthlyDeficit}، التصنيف المقترح هو (
+            بناءً على قواعد التقييم والعجز الشهري، التصنيف المقترح هو (
             <span className="font-bold text-slate-700 tabular-nums">{suggestedPriority}</span>)
+            {typeof suggestedScore === 'number' && (
+              <>
+                {' '}
+                · النقاط:{' '}
+                <span className="font-bold text-[#005756] tabular-nums">
+                  {suggestedScore} / 100
+                </span>
+              </>
+            )}
           </p>
         </div>
 

@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
 import { CheckCircle2, Info, AlertTriangle, AlertCircle, X, ArrowLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -101,17 +100,12 @@ function ToastCard({ item, onDismiss }: ToastCardProps) {
   const Icon = meta.icon;
 
   return (
-    <motion.div
-      layout
+    <div
       role={meta.role}
       aria-live={item.variant === 'error' ? 'assertive' : 'polite'}
-      initial={{ opacity: 0, y: -12, scale: 0.97 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, x: -20, scale: 0.96 }}
-      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      className="pointer-events-auto w-full bg-white border border-slate-200/90 rounded-xl shadow-lg px-3.5 py-3 flex items-start gap-3 text-right"
+      className="pointer-events-auto w-full bg-white border border-slate-200/90 rounded-xl shadow-lg px-3.5 py-3 flex items-start gap-3 text-right animate-in fade-in slide-in-from-top-2 duration-200 ease-out motion-reduce:animate-none"
     >
       <span
         className={cn(
@@ -156,7 +150,7 @@ function ToastCard({ item, onDismiss }: ToastCardProps) {
       >
         <X size={14} />
       </button>
-    </motion.div>
+    </div>
   );
 }
 
@@ -166,17 +160,17 @@ interface ToastViewportProps {
 }
 
 export function ToastViewport({ toasts, onDismiss }: ToastViewportProps) {
+  if (toasts.length === 0) return null;
+
   return (
     <div
       dir="rtl"
       aria-label="الإشعارات السريعة"
       className="fixed top-4 left-4 right-4 sm:right-auto sm:w-[380px] z-[110] flex flex-col gap-2 pointer-events-none"
     >
-      <AnimatePresence mode="popLayout" initial={false}>
-        {toasts.map((item) => (
-          <ToastCard key={item.id} item={item} onDismiss={onDismiss} />
-        ))}
-      </AnimatePresence>
+      {toasts.map((item) => (
+        <ToastCard key={item.id} item={item} onDismiss={onDismiss} />
+      ))}
     </div>
   );
 }

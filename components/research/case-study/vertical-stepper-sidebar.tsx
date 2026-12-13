@@ -6,12 +6,13 @@ import { SURVEY_TERM_LABELS } from '@/lib/survey-constants';
 import { CalmStepIndicator } from '@/components/ui/calm-step-indicator';
 import { SURVEY_STEP_ITEMS, type SurveyStepNumber } from './types';
 import { isSurveySectionCompleted } from './utils/validation';
+import type { LiveStudyEvaluation } from './utils/study-validation';
 
 interface VerticalStepperSidebarProps {
   currentStep: number;
   visitedSteps: Set<number>;
   survey: UnifiedMobileSurveyData;
-  netFinancialGap: number;
+  liveEvaluation: LiveStudyEvaluation;
   onSelectStep: (step: SurveyStepNumber) => void;
 }
 
@@ -19,7 +20,7 @@ export function VerticalStepperSidebar({
   currentStep,
   visitedSteps,
   survey,
-  netFinancialGap,
+  liveEvaluation,
   onSelectStep,
 }: VerticalStepperSidebarProps) {
   const isStepVerifiedComplete = (stepId: SurveyStepNumber) =>
@@ -71,16 +72,30 @@ export function VerticalStepperSidebar({
         </nav>
       </div>
 
-      {currentStep >= 5 && (
-        <div className="hidden lg:block p-3 rounded-xl bg-white border border-slate-200 space-y-1">
+      <div className="hidden lg:block p-3 rounded-xl bg-white border border-slate-200 space-y-2.5">
+        <div className="space-y-0.5">
           <span className="text-[11px] text-slate-500 block">
             {SURVEY_TERM_LABELS.monthlyDeficit}
           </span>
           <span className="text-sm font-bold text-[#005756] tabular-nums block">
-            {netFinancialGap.toLocaleString('en-US')} ج.م / شهرياً
+            {liveEvaluation.netFinancialGap.toLocaleString('en-US')} ج.م / شهرياً
           </span>
         </div>
-      )}
+
+        <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+          <span className="text-[11px] text-slate-500">الأولوية المبدئية</span>
+          <span className="text-xs font-bold text-slate-800 tabular-nums">
+            {liveEvaluation.totalScore} / 100
+          </span>
+        </div>
+
+        <div>
+          <span className={liveEvaluation.priorityMeta.badgeClassName}>
+            <span className={liveEvaluation.priorityMeta.dotClassName} />
+            <span>{liveEvaluation.priorityMeta.badgeText}</span>
+          </span>
+        </div>
+      </div>
     </aside>
   );
 }

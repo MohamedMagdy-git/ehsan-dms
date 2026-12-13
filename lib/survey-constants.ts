@@ -27,6 +27,7 @@ export interface SurveySectionStepMeta {
   shortTitle: string;
   fullTitle: string;
   subtitle: string;
+  isOptional?: boolean;
 }
 
 /**
@@ -35,39 +36,41 @@ export interface SurveySectionStepMeta {
 export const UNIFIED_SURVEY_SECTIONS: SurveySectionStepMeta[] = [
   {
     id: 1,
-    shortTitle: 'أسباب الاحتياج والبيانات الإدارية',
+    shortTitle: 'أسباب الاحتياج',
     fullTitle: 'أسباب الاحتياج والبيانات الإدارية',
     subtitle: 'أسباب طلب الدعم، الباحث المسؤول، وطريقة وصول الحالة',
   },
   {
     id: 2,
-    shortTitle: 'بيانات عائل الأسرة',
+    shortTitle: 'عائل الأسرة',
     fullTitle: 'بيانات عائل الأسرة',
     subtitle: 'الهوية، الرقم القومي، الحالة الاجتماعية، التعليم، العمل، والحالة الصحية',
   },
   {
     id: 3,
-    shortTitle: 'بيانات الأبناء',
+    shortTitle: 'الأبناء',
     fullTitle: 'بيانات الأبناء',
     subtitle: 'بيانات الأبناء المقيمين، المرحلة التعليمية، العمل، والحالة الصحية',
+    isOptional: true,
   },
   {
     id: 4,
-    shortTitle: 'أفراد آخرون مقيمون',
+    shortTitle: 'أفراد مقيمون',
     fullTitle: 'أفراد آخرون مقيمون مع الأسرة',
     subtitle: 'الوالدان أو الأقارب المقيمون مع الأسرة وحالتهم الاجتماعية والصحية',
+    isOptional: true,
   },
   {
     id: 5,
-    shortTitle: 'السكن والدخل والالتزامات',
+    shortTitle: 'السكن والمالية',
     fullTitle: 'السكن والدخل والالتزامات والأملاك',
-    subtitle: 'العنوان، الموقع الجغرافي، السكن، مصادر الدخل، الاغتراب، والديون',
+    subtitle: 'العنوان، الموقع الجغرافي (GPS)، السكن، مصادر الدخل، الالتزامات، والديون',
   },
   {
     id: 6,
-    shortTitle: 'التقييم ونظام الصرف',
+    shortTitle: 'التقييم والاعتماد',
     fullTitle: 'التقييم ونظام الصرف والأولوية',
-    subtitle: 'نوع المساعدة، نظام الصرف، العجز الشهري المحسوب، وتصنيف الأولوية',
+    subtitle: 'نوع المساعدة، العجز الشهري المحسوب، وتصنيف الأولوية قبل الإرسال',
   },
 ];
 
@@ -211,11 +214,11 @@ export const PRIORITY_RATING_OPTIONS: Array<{
   label: string;
   description: string;
 }> = [
-  { value: 1, label: '1 — مستقرة', description: 'احتياج بسيط أو دعم موسمي' },
-  { value: 2, label: '2 — منخفضة', description: 'الدخل قريب من المصروفات الأساسية' },
-  { value: 3, label: '3 — متوسطة', description: 'تحتاج متابعة ودعماً جزئياً' },
-  { value: 4, label: '4 — عاجلة', description: 'عجز شهري أو عبء علاجي واضح' },
-  { value: 5, label: '5 — حرجة جداً', description: 'تدخل فوري (أيتام أو مرض شديد أو عجز كلي)' },
+  { value: 1, label: '1 — مستقرة', description: 'وضعها مستقر، وممكن تحتاج دعم موسمي بسيط' },
+  { value: 2, label: '2 — منخفضة', description: 'دخلها قريب من مصاريفها الأساسية وبتحتاج مساندة خفيفة' },
+  { value: 3, label: '3 — متوسطة', description: 'محتاجة متابعة ودعم شهري جزئي' },
+  { value: 4, label: '4 — عاجلة', description: 'عندها عجز شهري واضح أو مصاريف علاج مستمرة' },
+  { value: 5, label: '5 — حرجة جداً', description: 'حالة طارئة محتاجة تدخل فوري (أيتام أو مرض شديد)' },
 ];
 
 export const SURVEY_TERM_LABELS = {

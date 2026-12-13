@@ -1,13 +1,14 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { ArrowUpDown, Filter, Inbox, Search } from 'lucide-react';
+import { ArrowUpDown, Check, Filter, Inbox, Search, X } from 'lucide-react';
 import { formatCaseCode } from '@/lib/case-code';
 import {
   CANONICAL_CASE_STATUS_OPTIONS,
   CanonicalCaseStatus,
   normalizeCaseStatus,
 } from '@/lib/case-status';
+import { getResearcherStatusTheme } from '@/lib/researcher/status-theme';
 import { CaseStatus, PriorityLevel } from '@/types/field-case';
 import { CaseCard } from './case-card';
 
@@ -83,6 +84,7 @@ export function CasesList({
   }, [cases, searchQuery, selectedStatus, sortByPriority]);
 
   const hasActiveFilters = selectedStatus !== null || searchQuery.trim().length > 0;
+  const selectedStatusTheme = selectedStatus ? getResearcherStatusTheme(selectedStatus) : null;
 
   return (
     <section
@@ -90,46 +92,39 @@ export function CasesList({
       aria-label="سجل الحالات الميدانية"
       className="flex-1 bg-[#F8FAFC] px-4 pt-4 pb-4 space-y-4"
     >
-      {/* Native Top Title Row */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <h1 className="text-slate-900 font-bold text-xl tracking-tight">سجل الحالات</h1>
-          <span className="bg-slate-100/80 border border-slate-200/70 text-slate-600 text-xs font-semibold px-2.5 py-0.5 rounded-full tabular-nums whitespace-nowrap">
-            {formatCasesCount(cases.length)}
-          </span>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setSortByPriority((prev) => !prev)}
-          aria-pressed={sortByPriority}
-          aria-label="تبديل الترتيب حسب الأولوية"
-          title={sortByPriority ? 'مرتب حسب الأعلى أولوية' : 'ترتيب حسب الأولوية'}
-          className={`w-9 h-9 rounded-xl border flex items-center justify-center transition-all duration-150 ease-out active:scale-95 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/25 ${
-            sortByPriority
-              ? 'bg-[#005756] text-white border-[#005756]'
-              : 'bg-white text-slate-600 border-slate-200/80 hover:bg-slate-50 hover:border-slate-300'
-          }`}
-        >
-          <ArrowUpDown size={16} aria-hidden="true" />
-        </button>
+      {/* Header Row with Tinted Glass Count Badge */}
+      <div className="flex items-center gap-2.5">
+        <h1 className="text-xl font-bold text-slate-800 tracking-tight">حالاتي</h1>
+        <span className="rounded-full bg-[#005756]/[0.08] backdrop-blur-md border border-[#005756]/25 ring-1 ring-inset ring-white/70 shadow-[0_1px_2px_rgba(0,87,86,0.06)] px-3 py-1 text-xs font-semibold text-[#005756] tabular-nums whitespace-nowrap">
+          {formatCasesCount(cases.length)}
+        </span>
       </div>
 
-      {/* Wide Mobile-Friendly Search Bar (44px) */}
-      <div className="relative">
-        <Search
-          size={17}
-          aria-hidden="true"
-          className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-        />
+      {/* Unified White Search Bar with Integrated Sort Toggle */}
+      <div className="rounded-2xl bg-white border border-slate-200/80 h-11 px-3 flex items-center gap-2 focus-within:border-[#005756] focus-within:ring-2 focus-within:ring-[#005756]/15 transition-all">
+        <Search size={16} className="text-slate-400 shrink-0" aria-hidden="true" />
         <input
           type="search"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="ابحث بالاسم أو رقم الحالة أو الموبايل..."
           aria-label="بحث في الحالات الميدانية"
-          className="w-full h-11 pr-10 pl-3.5 rounded-xl bg-white border border-slate-200/80 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/20 focus-visible:border-[#005756] transition-colors"
+          className="flex-1 min-w-0 bg-transparent text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none"
         />
+        <button
+          type="button"
+          onClick={() => setSortByPriority((prev) => !prev)}
+          aria-pressed={sortByPriority}
+          aria-label="ترتيب حسب الأولوية"
+          title={sortByPriority ? 'مرتب حسب الأعلى أولوية' : 'ترتيب حسب الأولوية'}
+          className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+            sortByPriority
+              ? 'bg-[#F0F7F7] text-[#005756]'
+              : 'text-slate-400 hover:text-slate-600 hover:bg-slate-50'
+          }`}
+        >
+          <ArrowUpDown size={15} aria-hidden="true" />
+        </button>
       </div>
 
       {/* Filter Controls Header */}
@@ -143,47 +138,71 @@ export function CasesList({
           <button
             type="button"
             onClick={() => setSelectedStatus(null)}
-            className="inline-flex items-center gap-1.5 min-h-[32px] px-2.5 rounded-lg bg-[#F0F7F7]/85 backdrop-blur-xs text-[#005756] border border-[#CCE0E0] text-xs font-semibold hover:bg-[#F0F7F7] transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1 min-h-[32px] px-2.5 rounded-lg bg-[#F0F7F7] text-[#005756] text-xs font-semibold hover:brightness-[0.97] active:scale-[0.97] transition-all duration-150 cursor-pointer whitespace-nowrap"
           >
-            <span>عرض الكل ({cases.length})</span>
+            <span>عرض الكل</span>
+            <X size={13} strokeWidth={2.4} aria-hidden="true" />
           </button>
         )}
       </div>
 
-      {/* 3-Column Calm Status Filter Grid (Shared Canonical Statuses) */}
+      {/* 3-Column Borderless Soft Pastel Status Filter Grid */}
       <div role="group" aria-label="فلاتر حالات البحث الميداني" className="grid grid-cols-3 gap-2">
         {CANONICAL_CASE_STATUS_OPTIONS.map((opt) => {
           const isActive = selectedStatus === opt.value;
+          const isDimmed = selectedStatus !== null && !isActive;
+          const theme = getResearcherStatusTheme(opt.value);
+          const StatusIcon = theme.icon;
           return (
             <button
               key={opt.value}
               type="button"
               aria-pressed={isActive}
               onClick={() => setSelectedStatus(isActive ? null : opt.value)}
-              className={`min-h-[58px] rounded-xl border p-2.5 text-right flex flex-col justify-between gap-1 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/25 ${
-                isActive
-                  ? 'bg-[#005756] text-white border-[#005756]'
-                  : 'bg-white border-slate-200/80 text-slate-700 hover:border-slate-300'
-              }`}
+              className={`relative overflow-hidden min-h-[60px] rounded-xl border-0 p-2.5 text-right flex flex-col justify-between cursor-pointer active:scale-[0.97] hover:brightness-[0.97] transition-all duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/25 ${theme.filterBg} ${
+                isActive ? `ring-2 ring-offset-1 ${theme.activeRing}` : ''
+              } ${isDimmed ? 'opacity-75 hover:opacity-95' : ''}`}
             >
-              <span
-                className={`tabular-nums text-base font-bold leading-none ${
-                  isActive ? 'text-white' : 'text-slate-900'
+              <div className="relative z-10 w-full flex-1 flex flex-col justify-between gap-1.5">
+                <div className="w-full flex items-center justify-between gap-1">
+                  <span className={`tabular-nums text-base font-bold leading-none ${theme.countText}`}>
+                    {statusCounts[opt.value]}
+                  </span>
+                  {isActive && (
+                    <Check
+                      size={13}
+                      strokeWidth={2.7}
+                      aria-hidden="true"
+                      className={`shrink-0 ${theme.labelText}`}
+                    />
+                  )}
+                </div>
+                <span className={`text-[11px] font-semibold leading-tight truncate w-full ${theme.labelText}`}>
+                  {opt.label}
+                </span>
+              </div>
+              <StatusIcon
+                strokeWidth={1.35}
+                aria-hidden="true"
+                className={`absolute w-11 h-11 pointer-events-none transition-all duration-300 ease-out ${theme.labelText} ${
+                  isActive
+                    ? 'bottom-1.5 left-1.5 scale-110 opacity-30'
+                    : '-bottom-2.5 -left-2.5 scale-90 opacity-15'
                 }`}
-              >
-                {statusCounts[opt.value]}
-              </span>
-              <span
-                className={`text-[11px] font-semibold leading-tight truncate w-full ${
-                  isActive ? 'text-white/90' : 'text-slate-600'
-                }`}
-              >
-                {opt.label}
-              </span>
+              />
             </button>
           );
         })}
       </div>
+
+      {selectedStatusTheme && (
+        <p
+          role="status"
+          className={`rounded-xl px-3.5 py-2 text-xs leading-relaxed ${selectedStatusTheme.cardBg} ${selectedStatusTheme.labelText}`}
+        >
+          {selectedStatusTheme.helperText}
+        </p>
+      )}
 
       {/* Cases List or Calm Empty State */}
       {filteredCases.length > 0 ? (

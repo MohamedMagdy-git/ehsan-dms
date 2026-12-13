@@ -34,7 +34,7 @@ export function Step6CompletenessCard({
                 تم استيفاء كافة بيانات ومتطلبات البحث الميداني بنجاح
               </p>
               <p className="text-xs text-slate-500 tabular-nums mt-0.5">
-                تم استيفاء {completeness.completedFields} من أصل {completeness.totalFields} بنداً مطلوباً
+                مكتمل {completeness.completedFields} من {completeness.totalFields} خطوة مطلوبة
               </p>
             </div>
           </div>
@@ -65,10 +65,10 @@ export function Step6CompletenessCard({
             <ClipboardList size={17} className="text-[#005756] shrink-0" />
             <div className="min-w-0">
               <h4 className="text-sm font-semibold text-slate-800 tabular-nums">
-                النواقص المتبقية ({missingEntries.length})
+                إيه ناقص؟ ({missingEntries.length})
               </h4>
               <p className="text-xs text-slate-500 tabular-nums">
-                تم استيفاء {completeness.completedFields} من أصل {completeness.totalFields} بنداً مطلوباً
+                مكتمل {completeness.completedFields} من {completeness.totalFields} خطوة مطلوبة
               </p>
             </div>
           </div>

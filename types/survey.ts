@@ -169,7 +169,12 @@ export interface SurveyExpatMemberEntry {
 
 export interface SurveySection5HousingFinancials {
   detailedAddress: string;
-  gpsLocation?: { lat: number; lng: number } | null;
+  gpsLocation?: {
+    lat: number;
+    lng: number;
+    accuracy?: number;
+    capturedAt?: string;
+  } | null;
   housingType: SurveyHousingType | '';
   monthlyRentAmount?: number;
   housingDescription: string;

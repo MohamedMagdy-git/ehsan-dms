@@ -4,8 +4,37 @@ import { useEffect } from 'react';
 
 export function ServiceWorkerRegister() {
   useEffect(() => {
-    if (typeof window === 'undefined' || !('serviceWorker' in navigator)) {
-      return;
+    if (typeof window === 'undefined') return;
+
+    const CHUNK_RELOAD_KEY = 'ehsan_chunk_reload_at';
+    const tryRecoverChunkError = (err: unknown) => {
+      const msg =
+        typeof err === 'string'
+          ? err
+          : err && typeof err === 'object'
+            ? `${(err as { name?: string }).name ?? ''} ${(err as { message?: string }).message ?? ''}`
+            : '';
+      if (!msg.includes('ChunkLoadError') && !msg.includes('Loading chunk')) return;
+      try {
+        const last = Number(window.sessionStorage.getItem(CHUNK_RELOAD_KEY) || '0');
+        if (Date.now() - last < 15000) return;
+        window.sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now()));
+      } catch {
+        // Ignore storage restrictions
+      }
+      window.location.reload();
+    };
+
+    const onWindowError = (event: ErrorEvent) => tryRecoverChunkError(event.error ?? event.message);
+    const onUnhandledRejection = (event: PromiseRejectionEvent) => tryRecoverChunkError(event.reason);
+    window.addEventListener('error', onWindowError);
+    window.addEventListener('unhandledrejection', onUnhandledRejection);
+
+    if (!('serviceWorker' in navigator)) {
+      return () => {
+        window.removeEventListener('error', onWindowError);
+        window.removeEventListener('unhandledrejection', onUnhandledRejection);
+      };
     }
 
     const hostname = window.location.hostname;
@@ -24,7 +53,20 @@ export function ServiceWorkerRegister() {
           });
         })
         .catch(() => {});
-      return;
+      if ('caches' in window) {
+        caches
+          .keys()
+          .then((keys) => {
+            keys.forEach((key) => {
+              caches.delete(key);
+            });
+          })
+          .catch(() => {});
+      }
+      return () => {
+        window.removeEventListener('error', onWindowError);
+        window.removeEventListener('unhandledrejection', onUnhandledRejection);
+      };
     }
 
     const handleLoad = () => {
@@ -48,7 +90,11 @@ export function ServiceWorkerRegister() {
     };
 
     window.addEventListener('load', handleLoad);
-    return () => window.removeEventListener('load', handleLoad);
+    return () => {
+      window.removeEventListener('load', handleLoad);
+      window.removeEventListener('error', onWindowError);
+      window.removeEventListener('unhandledrejection', onUnhandledRejection);
+    };
   }, []);
 
   return null;

@@ -99,6 +99,8 @@ export function buildCaseStudyReportFromMobileSurvey(params: {
       ? {
           latitude: section5.gpsLocation.lat,
           longitude: section5.gpsLocation.lng,
+          accuracy: section5.gpsLocation.accuracy,
+          capturedAt: section5.gpsLocation.capturedAt,
           mapsUrl: `https://www.google.com/maps?q=${section5.gpsLocation.lat},${section5.gpsLocation.lng}`,
         }
       : undefined,

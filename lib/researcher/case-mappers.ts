@@ -14,6 +14,22 @@ import {
 } from '@/types/field-case';
 import { Answers } from '@/lib/researcher/intake-engine';
 
+export interface ResearcherGpsPoint {
+  lat: number;
+  lng: number;
+  accuracy?: number;
+  capturedAt?: string;
+}
+
+export interface UploadedDocMeta {
+  name: string;
+  dataUrl?: string;
+  size?: number;
+  type?: string;
+}
+
+export type UploadedDocValue = string | UploadedDocMeta;
+
 const asStr = (v: unknown, fallback = ''): string =>
   typeof v === 'string' && v.trim() ? v.trim() : fallback;
 const asNum = (v: unknown, fallback = 0): number =>
@@ -21,8 +37,39 @@ const asNum = (v: unknown, fallback = 0): number =>
 const asArr = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
 
+export function extractDocName(entry: unknown): string | undefined {
+  if (typeof entry === 'string' && entry.trim()) return entry.trim();
+  if (entry && typeof entry === 'object' && 'name' in entry) {
+    const name = (entry as { name?: unknown }).name;
+    if (typeof name === 'string' && name.trim()) return name.trim();
+  }
+  return undefined;
+}
+
+export function parseGpsPoint(raw: unknown): ResearcherGpsPoint | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const obj = raw as Record<string, unknown>;
+  if (typeof obj.lat !== 'number' || typeof obj.lng !== 'number') return undefined;
+  return {
+    lat: obj.lat,
+    lng: obj.lng,
+    accuracy: typeof obj.accuracy === 'number' ? obj.accuracy : undefined,
+    capturedAt: typeof obj.capturedAt === 'string' ? obj.capturedAt : undefined,
+  };
+}
+
+function toRecordMap(val: unknown): Record<string, UploadedDocValue> {
+  if (!val || typeof val !== 'object' || Array.isArray(val)) return {};
+  return val as Record<string, UploadedDocValue>;
+}
+
 export function caseToAnswers(c: Case): Answers {
   const { head, children, otherMembers, housing, assessment } = c.form;
+  const headDocsMap: Record<string, string> = {};
+  if (head.documents.nationalIdFront) headDocsMap['صورة البطاقة (أمام)'] = head.documents.nationalIdFront;
+  if (head.documents.nationalIdBack) headDocsMap['صورة البطاقة (خلف)'] = head.documents.nationalIdBack;
+  if (head.documents.birthCertificate) headDocsMap['شهادة الميلاد'] = head.documents.birthCertificate;
+
   return {
     aid_reasons: assessment.reasons,
     referral_source: c.referralSource ?? '',
@@ -30,16 +77,26 @@ export function caseToAnswers(c: Case): Answers {
     head_nid: head.nationalId,
     head_phone: head.phone,
     head_marital: head.maritalStatus,
+    head_civil_doc: head.documents.civilDocument
+      ? { 'شهادة الوفاة أو قسيمة الطلاق': head.documents.civilDocument }
+      : undefined,
     head_education: head.education,
     head_work: head.workCapacity,
     head_job: head.currentJob,
+    head_docs: Object.keys(headDocsMap).length > 0 ? headDocsMap : undefined,
     head_ill: head.illness.hasIllness,
+    head_diseases: head.illness.diseaseTypes ?? [],
+    head_ill_desc: head.illness.description ?? '',
     head_ill_cost: head.illness.monthlyTreatmentCost ?? 0,
+    head_ill_coverage: head.illness.coverage ?? '',
     children_count: children.length,
     children_names: children.map((ch) => ch.name),
     other_count: otherMembers.length,
     other_names: otherMembers.map((m) => m.name),
     address: housing.address,
+    gps_location: housing.gpsCoordinates
+      ? { lat: housing.gpsCoordinates.lat, lng: housing.gpsCoordinates.lng }
+      : undefined,
     housing_type: housing.housingType,
     rent: housing.monthlyRent ?? 0,
     housing_desc: housing.housingDesc,
@@ -51,6 +108,7 @@ export function caseToAnswers(c: Case): Answers {
     debts: housing.monthlyDebts,
     debts_desc: housing.debtsDesc,
     assets: housing.assets,
+    assets_desc: housing.assetsDesc ?? '',
     aid_type: assessment.aidType,
     aid_freq: assessment.aidFrequency ?? AidFrequency.Monthly,
     requested_amount: assessment.requestedAmount ?? 0,
@@ -79,6 +137,13 @@ export function buildCaseRecord(
   );
   const reasons = asArr(answers.aid_reasons) as AidReason[];
   const assets = asArr(answers.assets) as AssetType[];
+  const gps = parseGpsPoint(answers.gps_location);
+  const headDocs = toRecordMap(answers.head_docs);
+  const civilDoc = toRecordMap(answers.head_civil_doc);
+  const headIllDocs = toRecordMap(answers.head_ill_docs);
+  const medicalDocNames = Object.values(headIllDocs)
+    .map(extractDocName)
+    .filter((n): n is string => Boolean(n));
 
   return {
     id: existing?.id ?? `case-${Date.now()}`,
@@ -115,14 +180,35 @@ export function buildCaseRecord(
         currentJob: asStr(answers.head_job, existing?.form.head.currentJob ?? ''),
         illness: {
           hasIllness: Boolean(answers.head_ill),
+          description: asStr(answers.head_ill_desc, existing?.form.head.illness.description ?? ''),
           monthlyTreatmentCost: asNum(answers.head_ill_cost),
+          medicalDocuments:
+            medicalDocNames.length > 0
+              ? medicalDocNames
+              : existing?.form.head.illness.medicalDocuments,
         },
-        documents: existing?.form.head.documents ?? {},
+        documents: {
+          nationalIdFront:
+            extractDocName(headDocs['صورة البطاقة (أمام)']) ??
+            existing?.form.head.documents.nationalIdFront,
+          nationalIdBack:
+            extractDocName(headDocs['صورة البطاقة (خلف)']) ??
+            existing?.form.head.documents.nationalIdBack,
+          birthCertificate:
+            extractDocName(headDocs['شهادة الميلاد']) ??
+            existing?.form.head.documents.birthCertificate,
+          civilDocument:
+            extractDocName(civilDoc['شهادة الوفاة أو قسيمة الطلاق']) ??
+            existing?.form.head.documents.civilDocument,
+        },
       },
       children: existing?.form.children ?? [],
       otherMembers: existing?.form.otherMembers ?? [],
       housing: {
         address: asStr(answers.address, existing?.form.housing.address ?? ''),
+        gpsCoordinates: gps
+          ? { lat: gps.lat, lng: gps.lng }
+          : existing?.form.housing.gpsCoordinates,
         housingType:
           (asStr(answers.housing_type) as HousingType) ||
           existing?.form.housing.housingType ||
@@ -138,6 +224,7 @@ export function buildCaseRecord(
           : (existing?.form.housing.monthlyDebts ?? 0),
         debtsDesc: asStr(answers.debts_desc, existing?.form.housing.debtsDesc ?? ''),
         assets: assets.length > 0 ? assets : (existing?.form.housing.assets ?? [AssetType.None]),
+        assetsDesc: asStr(answers.assets_desc, existing?.form.housing.assetsDesc ?? ''),
       },
       assessment: {
         reasons:

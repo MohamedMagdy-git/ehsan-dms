@@ -2,13 +2,14 @@
 
 import React from 'react';
 import type {
-  SurveyPriorityRating,
   SurveySection1AdminReasons,
   SurveySection6Evaluation,
 } from '@/types';
 import type { SurveyCompletenessResult } from '@/lib/survey-completeness';
 import type { SurveyStepNumber } from '../types';
+import type { LiveStudyEvaluation } from '../utils/study-validation';
 import { VoiceDictationField } from './voice-dictation-field';
+import { Step5FinancialSummaryCard } from './step-5-financial-summary-card';
 import { Step6CompletenessCard } from './step-6-completeness-card';
 import { Step6PriorityScale } from './step-6-priority-scale';
 import { Step6SupportCards } from './step-6-support-cards';
@@ -17,7 +18,7 @@ export interface Step6AssessmentProps {
   section6: SurveySection6Evaluation;
   onChange: (next: SurveySection6Evaluation) => void;
   section1: SurveySection1AdminReasons;
-  netFinancialGap: number;
+  liveEvaluation: LiveStudyEvaluation;
   completeness: SurveyCompletenessResult;
   onJumpToStep: (step: SurveyStepNumber, fieldId?: string) => void;
 }
@@ -26,29 +27,21 @@ export function Step6Assessment({
   section6,
   onChange,
   section1,
-  netFinancialGap,
+  liveEvaluation,
   completeness,
   onJumpToStep,
 }: Step6AssessmentProps) {
-  const isOrphan = section1.needReasons.includes('أيتام');
-  const isSick = section1.needReasons.includes('أمراض');
-  const suggestedPriority: SurveyPriorityRating =
-    isOrphan && isSick
-      ? 5
-      : isOrphan || (isSick && netFinancialGap >= 1500)
-        ? 5
-        : netFinancialGap >= 1200 || isSick
-          ? 4
-          : netFinancialGap >= 600
-            ? 3
-            : 2;
-
   return (
     <div className="space-y-4">
+      <Step5FinancialSummaryCard
+        liveEvaluation={liveEvaluation}
+        title="ملخص الأرقام والأولوية قبل الاعتماد"
+      />
+
       <Step6SupportCards
         section6={section6}
         onChange={onChange}
-        netFinancialGap={netFinancialGap}
+        netFinancialGap={liveEvaluation.netFinancialGap}
       />
 
       <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-3.5">
@@ -79,7 +72,8 @@ export function Step6Assessment({
 
       <Step6PriorityScale
         priorityRating={section6.priorityRating}
-        suggestedPriority={suggestedPriority}
+        suggestedPriority={liveEvaluation.priorityLevel}
+        suggestedScore={liveEvaluation.totalScore}
         needReasons={section1.needReasons}
         onChange={(rating) => onChange({ ...section6, priorityRating: rating })}
       />

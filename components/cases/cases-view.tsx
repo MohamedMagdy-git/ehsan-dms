@@ -58,20 +58,13 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
 
   const updateIntervalDays = getDataUpdateIntervalDays(scoringConfig);
 
-  const { pendingReviewCount, pendingOnlyCount, revisionCount } = useMemo(() => {
-    let pendingOnly = 0;
-    let revision = 0;
-    for (const c of cases) {
-      const canonical = normalizeCaseStatus(c.status, c.isVisitOverdue);
-      if (canonical === 'pending_review') pendingOnly += 1;
-      else if (canonical === 'needs_revision') revision += 1;
-    }
-    return {
-      pendingReviewCount: pendingOnly + revision,
-      pendingOnlyCount: pendingOnly,
-      revisionCount: revision,
-    };
-  }, [cases]);
+  const pendingReviewCount = useMemo(
+    () =>
+      cases.filter(
+        (c) => normalizeCaseStatus(c.status, c.isVisitOverdue) === 'pending_review'
+      ).length,
+    [cases]
+  );
 
   const researchers = useMemo(
     () => Array.from(new Set(cases.map((c) => c.assignedResearcher))).filter(Boolean),
@@ -153,12 +146,10 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
 
         <CasesPendingReviewBanner
           pendingReviewCount={pendingReviewCount}
-          pendingOnlyCount={pendingOnlyCount}
-          revisionCount={revisionCount}
-          isFilteredToAwaiting={statusFilter === 'awaiting_approval'}
+          isFilteredToPendingReview={statusFilter === 'pending_review'}
           onToggleFilter={() =>
             setStatusFilter((prev) =>
-              prev === 'awaiting_approval' ? 'all' : 'awaiting_approval'
+              prev === 'pending_review' ? 'all' : 'pending_review'
             )
           }
         />

@@ -1,13 +1,13 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React from 'react';
 import type {
   SurveySection2Breadwinner,
   SurveySection3Children,
   SurveySection4Relatives,
   SurveySection5HousingFinancials,
 } from '@/types';
-import { computeSurveyFinancialSummary } from '../utils/validation';
+import type { LiveStudyEvaluation } from '../utils/study-validation';
 import { Step5HousingBlock } from './step-5-housing-block';
 import { Step5IncomeExpatBlock } from './step-5-income-expat-block';
 import { Step5ExpensesCards } from './step-5-expenses-cards';
@@ -20,7 +20,9 @@ export interface Step5HousingFinanceProps {
   section2: SurveySection2Breadwinner;
   section3: SurveySection3Children;
   section4: SurveySection4Relatives;
+  liveEvaluation: LiveStudyEvaluation;
   isCapturingGps: boolean;
+  gpsError: string | null;
   onCaptureGps: () => void;
   onClearGps: () => void;
 }
@@ -31,27 +33,19 @@ export function Step5HousingFinance({
   section2,
   section3,
   section4,
+  liveEvaluation,
   isCapturingGps,
+  gpsError,
   onCaptureGps,
   onClearGps,
 }: Step5HousingFinanceProps) {
-  const financialSummary = useMemo(
-    () =>
-      computeSurveyFinancialSummary({
-        section2,
-        section3,
-        section4,
-        section5,
-      }),
-    [section2, section3, section4, section5]
-  );
-
   return (
     <div className="space-y-4">
       <Step5HousingBlock
         section5={section5}
         onChange={onChange}
         isCapturingGps={isCapturingGps}
+        gpsError={gpsError}
         onCaptureGps={onCaptureGps}
         onClearGps={onClearGps}
       />
@@ -74,11 +68,7 @@ export function Step5HousingFinance({
 
       <Step5DebtsAssetsBlock section5={section5} onChange={onChange} />
 
-      <Step5FinancialSummaryCard
-        totalIncome={financialSummary.totalIncome}
-        totalExpenses={financialSummary.totalExpenses}
-        netFinancialGap={financialSummary.netFinancialGap}
-      />
+      <Step5FinancialSummaryCard liveEvaluation={liveEvaluation} />
     </div>
   );
 }

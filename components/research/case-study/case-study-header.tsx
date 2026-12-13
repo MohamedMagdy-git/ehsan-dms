@@ -62,17 +62,17 @@ export function CaseStudyHeader({
             <span className="truncate">
               {editMetaParts.length > 0
                 ? editMetaParts.join(' · ')
-                : 'وضع التعديل الحر · الأقسام الستة'}
+                : 'وضع التعديل الحر'}
             </span>
           ) : (
             <>
               <span className="w-1.5 h-1.5 rounded-full bg-[var(--brand-primary)] shrink-0" />
-              <span>الأقسام الستة · حفظ تلقائي</span>
+              <span>يتم الحفظ تلقائياً</span>
               {lastSavedTime && (
                 <>
-                  <span className="text-slate-300">·</span>
+                  <span className="text-slate-300">•</span>
                   <span className="text-[var(--brand-primary)] font-medium tabular-nums">
-                    حُفظ {lastSavedTime}
+                    آخر حفظ {lastSavedTime}
                   </span>
                 </>
               )}

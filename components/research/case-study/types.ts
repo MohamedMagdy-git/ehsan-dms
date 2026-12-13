@@ -3,8 +3,11 @@ import { UNIFIED_SURVEY_SECTIONS, type SurveyStepNumber } from '@/lib/survey-con
 
 export const LEGACY_DRAFT_STORAGE_KEY = 'ehsan_case_study_draft_v1';
 
-export const getDraftStorageKey = (caseId: string | null) =>
+export const getLegacyDraftStorageKey = (caseId: string | null) =>
   caseId ? `case_study_draft_${caseId}` : 'case_study_draft_general';
+
+export const getDraftStorageKey = (caseId: string | null) =>
+  `ehsan_study_draft_${caseId || 'new'}`;
 
 export const ENABLE_AI_EXTRACTION_V2 = false;
 
@@ -66,4 +69,5 @@ export interface SubmittedSummaryData {
   gap: number;
   researcher: string;
   membersCount: number;
+  queuedOffline?: boolean;
 }

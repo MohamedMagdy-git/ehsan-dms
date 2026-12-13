@@ -1,8 +1,14 @@
 'use client';
 
 import React from 'react';
+import { AlertTriangle } from 'lucide-react';
 import type { SurveySection2Breadwinner } from '@/types';
 import type { EditCaseMetaFields, UnifiedSurveyMode } from '../types';
+import {
+  normalizeEgyptianDigits,
+  validateEgyptianPhone,
+  type DuplicateCaseMatch,
+} from '../utils/study-validation';
 import { ConditionalMedicalBlock } from './conditional-medical-block';
 import { MemberIdentityDocsBlock } from './member-identity-docs-block';
 import { MemberIdentityInputs } from './member-identity-inputs';
@@ -13,6 +19,7 @@ export interface Step2BreadwinnerProps {
   section2: SurveySection2Breadwinner;
   onChange: (next: SurveySection2Breadwinner) => void;
   isOrphanNeedSelected: boolean;
+  duplicateNationalIdMatch?: DuplicateCaseMatch | null;
   mode?: UnifiedSurveyMode;
   editMeta?: EditCaseMetaFields;
   onUpdateEditMeta?: (updates: Partial<EditCaseMetaFields>) => void;
@@ -22,10 +29,14 @@ export function Step2Breadwinner({
   section2,
   onChange,
   isOrphanNeedSelected,
+  duplicateNationalIdMatch = null,
   mode = 'survey',
   editMeta,
   onUpdateEditMeta,
 }: Step2BreadwinnerProps) {
+  const phoneCheck = validateEgyptianPhone(section2.phone);
+  const showPhoneError = section2.phone.length > 0 && !phoneCheck.isValid;
+
   return (
     <div className="space-y-4">
       <div className="p-4 rounded-xl border border-slate-200 bg-white space-y-3.5">
@@ -58,9 +69,20 @@ export function Step2Breadwinner({
           </div>
 
           <div className="space-y-1">
-            <label className="block text-xs font-bold text-slate-700">
-              رقم التليفون <span className="text-rose-600">*</span>
-            </label>
+            <div className="flex items-center justify-between gap-2">
+              <label className="block text-xs font-bold text-slate-700">
+                رقم التليفون <span className="text-rose-600">*</span>
+              </label>
+              {section2.phone.length > 0 && (
+                <span
+                  className={`text-[11px] font-semibold tabular-nums ${
+                    phoneCheck.isValid ? 'text-emerald-700' : 'text-rose-600'
+                  }`}
+                >
+                  {section2.phone.length}/11
+                </span>
+              )}
+            </div>
             <input
               id="field-s2-phone"
               type="tel"
@@ -69,12 +91,22 @@ export function Step2Breadwinner({
               onChange={(e) =>
                 onChange({
                   ...section2,
-                  phone: e.target.value.replace(/\D/g, '').slice(0, 11),
+                  phone: normalizeEgyptianDigits(e.target.value).replace(/\D/g, '').slice(0, 11),
                 })
               }
               placeholder="01xxxxxxxxx"
-              className="w-full h-10 px-3 text-xs font-bold tabular-nums text-right bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-[var(--brand-primary)]"
+              aria-invalid={showPhoneError}
+              className={`w-full h-10 px-3 text-xs font-bold tabular-nums text-right bg-slate-50 border rounded-xl focus:bg-white focus:outline-hidden ${
+                showPhoneError
+                  ? 'border-rose-300 focus:border-rose-500'
+                  : 'border-slate-200 focus:border-[var(--brand-primary)]'
+              }`}
             />
+            {showPhoneError && phoneCheck.errorMessage && (
+              <p className="text-[11px] text-rose-600 leading-snug">
+                {phoneCheck.errorMessage}
+              </p>
+            )}
           </div>
 
           <MemberIdentityInputs
@@ -89,6 +121,31 @@ export function Step2Breadwinner({
             onChange={(updates) => onChange({ ...section2, ...updates })}
           />
         </div>
+
+        {duplicateNationalIdMatch && (
+          <div
+            role="alert"
+            className="p-3 rounded-xl bg-rose-50/80 border border-rose-200/90 flex items-start gap-2.5 text-right"
+          >
+            <AlertTriangle size={16} className="text-rose-600 shrink-0 mt-0.5" />
+            <div className="space-y-0.5 text-xs">
+              <p className="font-bold text-rose-900">
+                تنبيه: الرقم القومي مسجل بالفعل في حالة أخرى
+              </p>
+              <p className="text-rose-800 leading-relaxed">
+                مسجل باسم{' '}
+                <span className="font-bold">{duplicateNationalIdMatch.caseName}</span>{' '}
+                (رقم الملف:{' '}
+                <span className="font-bold tabular-nums">{duplicateNationalIdMatch.code}</span>)
+                {!duplicateNationalIdMatch.isHeadOfHousehold &&
+                duplicateNationalIdMatch.matchedMemberName
+                  ? ` — كأحد أفراد الأسرة (${duplicateNationalIdMatch.matchedMemberName})`
+                  : ''}
+                . يرجى المراجعة لتجنب ازدواجية التسجيل.
+              </p>
+            </div>
+          </div>
+        )}
 
         {mode === 'edit' && editMeta && onUpdateEditMeta && (
           <Step2PayoutMeta

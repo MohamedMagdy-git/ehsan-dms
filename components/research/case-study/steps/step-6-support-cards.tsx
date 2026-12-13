@@ -11,6 +11,7 @@ import { REQUESTED_AID_KIND_OPTIONS, SURVEY_TERM_LABELS } from '@/lib/survey-con
 import { SelectableCard } from './selectable-card';
 import { Step6AidAmountFields } from './step-6-aid-amount-fields';
 import { Step6CustomPackageInput } from './step-6-custom-package-input';
+import { VoiceDictationField } from './voice-dictation-field';
 import {
   ALL_PRESET_PACKAGE_VALUES,
   FINANCIAL_PACKAGE_VALUE_SET,
@@ -196,17 +197,17 @@ export function Step6SupportCards({
         </div>
       )}
 
-      <div className="space-y-1 pt-1">
-        <label className="block text-xs font-bold text-slate-700">
-          صف الاحتياج <span className="text-rose-600">*</span>
-        </label>
-        <input
-          id="field-s6-need-description"
-          type="text"
+      <div className="pt-1">
+        <VoiceDictationField
+          fieldKey="step6_needDescription"
+          fieldId="field-s6-need-description"
+          label="صف الاحتياج"
+          required
+          multiline
+          rows={3}
           value={section6.needDescription}
-          onChange={(e) => onChange({ ...section6, needDescription: e.target.value })}
+          onChange={(val) => onChange({ ...section6, needDescription: val })}
           placeholder="وضح طبيعة الاحتياج المطلوب للأسرة..."
-          className="w-full h-10 px-3 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-hidden focus:border-[var(--brand-primary)]"
         />
       </div>
     </div>

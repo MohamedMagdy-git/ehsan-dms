@@ -3,6 +3,7 @@
 import React from 'react';
 import { formatCaseCode } from '@/lib/case-code';
 import { getCaseStatusMeta } from '@/lib/case-status';
+import { getResearcherStatusTheme } from '@/lib/researcher/status-theme';
 import { CaseStatus, PriorityLevel } from '@/types/field-case';
 import { CasePriorityBadge } from './case-priority-badge';
 
@@ -35,6 +36,7 @@ export function CaseCard({
 }: CaseCardProps) {
   const clampedScore = Math.max(0, Math.min(100, Math.round(completionScore)));
   const statusMeta = getCaseStatusMeta(status);
+  const statusTheme = getResearcherStatusTheme(statusMeta.id);
   const displayCode = formatCaseCode(caseNo);
 
   const cardClasses = `w-full text-right rounded-2xl border border-slate-200/80 p-4 bg-white shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/25 ${
@@ -84,7 +86,7 @@ export function CaseCard({
           آخر زيارة: {lastVisit}
         </span>
 
-        <span className={statusMeta.badgeClassName}>
+        <span className={statusTheme.badgeClassName}>
           {statusMeta.label}
         </span>
       </div>

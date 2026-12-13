@@ -5,6 +5,7 @@ import type { UnifiedMobileSurveyData } from '@/types';
 import type { SurveyCompletenessResult } from '@/lib/survey-completeness';
 import type { EditCaseMetaFields, SurveyStepNumber, UnifiedSurveyMode } from './types';
 import type { FieldJumpTarget } from './hooks/use-field-focus-jump';
+import type { DuplicateCaseMatch, LiveStudyEvaluation } from './utils/study-validation';
 import { Step1Admin } from './steps/step-1-admin';
 import { Step2Breadwinner } from './steps/step-2-breadwinner';
 import { Step3Children } from './steps/step-3-children';
@@ -20,9 +21,11 @@ interface SurveyStepRendererProps {
   editMeta: EditCaseMetaFields;
   onUpdateEditMeta: (updates: Partial<EditCaseMetaFields>) => void;
   isCapturingGps: boolean;
+  gpsError: string | null;
   onCaptureGps: () => void;
   onClearGps: () => void;
-  netFinancialGap: number;
+  liveEvaluation: LiveStudyEvaluation;
+  duplicateNationalIdMatch: DuplicateCaseMatch | null;
   completeness: SurveyCompletenessResult;
   onJumpToStep: (step: SurveyStepNumber, fieldId?: string) => void;
   focusFieldRequest?: FieldJumpTarget | null;
@@ -36,9 +39,11 @@ export function SurveyStepRenderer({
   editMeta,
   onUpdateEditMeta,
   isCapturingGps,
+  gpsError,
   onCaptureGps,
   onClearGps,
-  netFinancialGap,
+  liveEvaluation,
+  duplicateNationalIdMatch,
   completeness,
   onJumpToStep,
   focusFieldRequest,
@@ -74,6 +79,7 @@ export function SurveyStepRenderer({
             }))
           }
           isOrphanNeedSelected={mobileSurvey.section1.needReasons.includes('أيتام')}
+          duplicateNationalIdMatch={duplicateNationalIdMatch}
           mode={mode}
           editMeta={editMeta}
           onUpdateEditMeta={onUpdateEditMeta}
@@ -109,7 +115,9 @@ export function SurveyStepRenderer({
           section2={mobileSurvey.section2}
           section3={mobileSurvey.section3}
           section4={mobileSurvey.section4}
+          liveEvaluation={liveEvaluation}
           isCapturingGps={isCapturingGps}
+          gpsError={gpsError}
           onCaptureGps={onCaptureGps}
           onClearGps={onClearGps}
         />
@@ -122,7 +130,7 @@ export function SurveyStepRenderer({
             setMobileSurvey((prev) => ({ ...prev, section6: nextSection6 }))
           }
           section1={mobileSurvey.section1}
-          netFinancialGap={netFinancialGap}
+          liveEvaluation={liveEvaluation}
           completeness={completeness}
           onJumpToStep={onJumpToStep}
         />

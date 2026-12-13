@@ -64,7 +64,7 @@ export function extractSurveyReportAttachments(
   let hasDeathOrDivorceDoc = false;
   let hasMedicalProofDoc = false;
 
-  const pushFile = (title: string, category: string, fileName?: string) => {
+  const pushFile = (title: string, category: string, fileName?: string, url?: string) => {
     if (!fileName) return;
     uploadedFiles.push({
       id: `up-${uploadedFiles.length + 1}-${Date.now()}`,
@@ -73,14 +73,17 @@ export function extractSurveyReportAttachments(
       fileName,
       progress: 100,
       status: 'completed',
+      url,
     });
   };
 
   const deathOrDivorceFile =
     section1.deathOrDivorceCertificateFile || section2.deathOrDivorceCertificateFile;
+  const deathOrDivorceUrl =
+    section1.attachmentMeta?.deathOrDivorce?.url || section2.attachmentMeta?.deathOrDivorce?.url;
   if (deathOrDivorceFile) {
     hasDeathOrDivorceDoc = true;
-    pushFile('شهادة الوفاة / قسيمة الطلاق', 'family_records', deathOrDivorceFile);
+    pushFile('شهادة الوفاة / قسيمة الطلاق', 'family_records', deathOrDivorceFile, deathOrDivorceUrl);
   }
 
   const applyFlags = (flags: {

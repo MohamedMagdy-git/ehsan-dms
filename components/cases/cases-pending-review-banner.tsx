@@ -5,29 +5,34 @@ import { ArrowLeft, RotateCcw, ShieldCheck } from 'lucide-react';
 
 interface CasesPendingReviewBannerProps {
   pendingReviewCount: number;
-  pendingOnlyCount: number;
-  revisionCount: number;
-  isFilteredToAwaiting: boolean;
+  isFilteredToPendingReview: boolean;
   onToggleFilter: () => void;
 }
 
 export function CasesPendingReviewBanner({
   pendingReviewCount,
-  pendingOnlyCount,
-  revisionCount,
-  isFilteredToAwaiting,
+  isFilteredToPendingReview,
   onToggleFilter,
 }: CasesPendingReviewBannerProps) {
-  if (pendingReviewCount <= 0 && !isFilteredToAwaiting) return null;
+  if (pendingReviewCount <= 0 && !isFilteredToPendingReview) return null;
 
   const countLabel =
     pendingReviewCount === 1
       ? 'حالة واحدة'
       : pendingReviewCount === 2
         ? 'حالتان'
-        : pendingReviewCount <= 10
+        : pendingReviewCount >= 3 && pendingReviewCount <= 10
           ? `${pendingReviewCount} حالات`
           : `${pendingReviewCount} حالة`;
+
+  const subtext =
+    pendingReviewCount === 0
+      ? 'لا توجد حالات قيد المراجعة حالياً.'
+      : pendingReviewCount === 1
+        ? 'توجد حالة بانتظار مراجعتك لاعتمادها (1 قيد المراجعة).'
+        : pendingReviewCount === 2
+          ? 'توجد حالتان بانتظار مراجعتك لاعتمادهما (2 قيد المراجعة).'
+          : `توجد ${countLabel} بانتظار مراجعتك لاعتمادها (${pendingReviewCount} قيد المراجعة).`;
 
   return (
     <div className="bg-[var(--brand-primary)]/[0.03] border border-[var(--brand-tint-border)] rounded-2xl p-4 shadow-none flex flex-wrap items-center justify-between gap-3">
@@ -42,14 +47,7 @@ export function CasesPendingReviewBanner({
               {countLabel}
             </span>
           </div>
-          <p className="text-xs text-slate-600 mt-1 tabular-nums">
-            توجد حالات جديدة بانتظار مراجعتك لاعتمادها.
-            {revisionCount > 0 && (
-              <span className="text-slate-500">
-                {' '}({pendingOnlyCount} قيد المراجعة · {revisionCount} استكمال البيانات)
-              </span>
-            )}
-          </p>
+          <p className="text-xs text-slate-600 mt-1 tabular-nums">{subtext}</p>
         </div>
       </div>
 
@@ -57,12 +55,12 @@ export function CasesPendingReviewBanner({
         type="button"
         onClick={onToggleFilter}
         className={
-          isFilteredToAwaiting
+          isFilteredToPendingReview
             ? 'bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/80 text-xs font-semibold px-3.5 py-2 rounded-xl inline-flex items-center gap-1.5 shadow-none transition-colors duration-150 shrink-0 whitespace-nowrap cursor-pointer'
             : 'bg-[#005756] hover:bg-[#004746] text-white text-xs font-semibold px-3.5 py-2 rounded-xl inline-flex items-center gap-1.5 shadow-xs transition-all duration-150 shrink-0 whitespace-nowrap cursor-pointer'
         }
       >
-        {isFilteredToAwaiting ? (
+        {isFilteredToPendingReview ? (
           <>
             <RotateCcw size={13} className="text-slate-400 shrink-0" />
             <span>عرض كل الحالات</span>
