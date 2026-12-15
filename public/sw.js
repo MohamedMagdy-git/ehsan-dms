@@ -2,7 +2,7 @@
 // Network-First for HTML navigations & /_next/static/ bundles to prevent Vercel FOUC/CSS mismatch,
 // with offline fallback and explicit user-triggered SKIP_WAITING activation.
 
-const CACHE_SUFFIX = '-v5';
+const CACHE_SUFFIX = '-v6';
 const STATIC_CACHE = `ehsan-static${CACHE_SUFFIX}`;
 const PAGES_CACHE = `ehsan-pages${CACHE_SUFFIX}`;
 const NEXT_ASSETS_CACHE = `ehsan-next-assets${CACHE_SUFFIX}`;
@@ -81,6 +81,10 @@ function isHtmlRequest(request) {
   return accept.includes('text/html');
 }
 
+function isRscRequest(request, url) {
+  return request.headers.get('rsc') === '1' || url.searchParams.has('_rsc');
+}
+
 function isValidAssetResponse(request, response) {
   if (!response || response.status !== 200 || response.type !== 'basic') {
     return false;
@@ -125,18 +129,52 @@ self.addEventListener('fetch', (event) => {
           const exactMatch = await pagesCache.match(request);
           if (exactMatch) return exactMatch;
 
+          const pathMatch = await pagesCache.match(url.pathname, { ignoreSearch: true });
+          if (pathMatch) return pathMatch;
+
           if (url.pathname.startsWith('/researcher')) {
-            const researcherShell = await pagesCache.match('/researcher');
+            const researcherShell = await pagesCache.match('/researcher', { ignoreSearch: true });
             if (researcherShell) return researcherShell;
           }
 
-          const rootShell = await pagesCache.match('/');
+          const rootShell = await pagesCache.match('/', { ignoreSearch: true });
           if (rootShell) return rootShell;
 
           return new Response(OFFLINE_FALLBACK_HTML, {
             status: 200,
             headers: { 'Content-Type': 'text/html; charset=utf-8' },
           });
+        })
+    );
+    return;
+  }
+
+  // 1b. Next.js internal RSC / _rsc navigation & prefetch payloads: Network-First with offline fallback
+  if (isRscRequest(request, url)) {
+    const rscFallbackKey = `${url.origin}${url.pathname}?__rsc_fallback=1`;
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          const contentType = (response.headers.get('content-type') || '').toLowerCase();
+          if (response && response.ok && response.type === 'basic' && !contentType.includes('text/html')) {
+            const copyExact = response.clone();
+            const copyFallback = response.clone();
+            caches.open(PAGES_CACHE).then((cache) => {
+              cache.put(request, copyExact);
+              cache.put(rscFallbackKey, copyFallback);
+            });
+          }
+          return response;
+        })
+        .catch(async () => {
+          const pagesCache = await caches.open(PAGES_CACHE);
+          const exactMatch = await pagesCache.match(request);
+          if (exactMatch) return exactMatch;
+
+          const fallbackMatch = await pagesCache.match(rscFallbackKey);
+          if (fallbackMatch) return fallbackMatch;
+
+          return new Response('', { status: 504, statusText: 'Offline' });
         })
     );
     return;

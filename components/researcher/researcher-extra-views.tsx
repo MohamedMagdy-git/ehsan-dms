@@ -187,6 +187,7 @@ export function MoreView({
         {canAccessAdmin && (
           <Link
             href="/"
+            prefetch={true}
             className="w-full px-4 py-3.5 flex items-center justify-between text-right hover:bg-slate-50 active:bg-slate-100/70 transition-colors"
           >
             <span className="flex items-center gap-2.5 text-sm font-semibold text-slate-800">

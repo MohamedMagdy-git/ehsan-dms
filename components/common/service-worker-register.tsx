@@ -1,10 +1,12 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { isChunkLoadError, triggerGuardedPageReload } from '@/lib/dynamic-with-retry';
 import { PwaUpdateBanner } from './pwa-update-banner';
 
 export function ServiceWorkerRegister() {
+  const router = useRouter();
   const [waitingWorker, setWaitingWorker] = useState<ServiceWorker | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
@@ -14,6 +16,7 @@ export function ServiceWorkerRegister() {
   const updatingStartedRef = useRef(false);
   const updateTimerRef = useRef<number | null>(null);
   const fallbackReloadTimerRef = useRef<number | null>(null);
+  const routesWarmedRef = useRef(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -147,6 +150,45 @@ export function ServiceWorkerRegister() {
       }
     };
   }, []);
+
+  // Quietly warm /researcher and / HTML & RSC caches once page and active SW are ready
+  useEffect(() => {
+    if (!isPageReady || routesWarmedRef.current) return;
+    if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
+    if (!navigator.onLine) return;
+
+    const hostname = window.location.hostname;
+    const isDevEnvironment =
+      process.env.NODE_ENV !== 'production' ||
+      hostname === 'localhost' ||
+      hostname === '127.0.0.1' ||
+      hostname.startsWith('ais-dev-');
+    if (isDevEnvironment) return;
+
+    routesWarmedRef.current = true;
+    const warmRoutes = () => {
+      if (!navigator.onLine) return;
+      router.prefetch('/researcher');
+      router.prefetch('/');
+      navigator.serviceWorker.ready
+        .then(() => {
+          if (!navigator.serviceWorker.controller || !navigator.onLine) return;
+          void fetch('/researcher', {
+            credentials: 'same-origin',
+            headers: { Accept: 'text/html' },
+            cache: 'no-store',
+          }).catch(() => {});
+        })
+        .catch(() => {});
+    };
+
+    if ('requestIdleCallback' in window) {
+      const idleId = window.requestIdleCallback(warmRoutes, { timeout: 2500 });
+      return () => window.cancelIdleCallback(idleId);
+    }
+    const timer = setTimeout(warmRoutes, 800);
+    return () => clearTimeout(timer);
+  }, [isPageReady, router]);
 
   const handleApplyUpdate = useCallback(() => {
     if (updatingStartedRef.current || reloadingRef.current) return;
