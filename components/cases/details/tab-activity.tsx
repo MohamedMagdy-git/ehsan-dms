@@ -13,6 +13,8 @@ import { ActivityTimelineFeed } from './activity/activity-timeline-feed';
 export interface TabActivityProps {
   caseId: string;
   caseCode?: string;
+  assignedResearcherName?: string;
+  assignedResearcherId?: string;
   caseVisits: FieldVisit[];
   notes: CaseNote[];
   initialSubTab?: 'notes' | 'visits';
@@ -21,6 +23,8 @@ export interface TabActivityProps {
 export function TabActivity({
   caseId,
   caseCode,
+  assignedResearcherName,
+  assignedResearcherId,
   caseVisits,
   notes,
   initialSubTab = 'notes',
@@ -178,7 +182,11 @@ export function TabActivity({
           />
 
           <div className="shrink-0 bg-white border-t border-slate-100 p-3">
-            <ActivityComposer caseId={caseId} />
+            <ActivityComposer
+              caseId={caseId}
+              assignedResearcherName={assignedResearcherName}
+              assignedResearcherId={assignedResearcherId}
+            />
           </div>
         </>
       ) : (

@@ -15,6 +15,7 @@ export type SystemAuthRole = 'admin' | 'researcher';
 export interface AuthUser {
   id: string;
   email: string;
+  phone?: string;
   name: string;
   role: SystemAuthRole;
   title: string;
@@ -73,4 +74,7 @@ export interface ResearcherProfile {
   completionRate: number;
   bio: string;
   status?: 'active' | 'inactive';
+  loginPassword?: string;
+  passwordHash?: string;
+  passwordUpdatedAt?: string;
 }

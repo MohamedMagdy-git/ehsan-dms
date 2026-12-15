@@ -1,36 +1,50 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import dynamic from 'next/dynamic';
 import { AuthProvider, useAuth } from '@/context/auth-context';
 import { AppProvider, useApp } from '@/context/app-context';
+import { AuthGate } from '@/components/auth/auth-gate';
 import { useToast } from '@/context/toast-context';
 import { HomeView } from '@/components/researcher/home-view';
-import type { IntakeSubmitMeta, IntakeSubmitResult } from '@/components/researcher/intake-view';
+import { CasesList } from '@/components/researcher/cases-list';
+import { CaseDetail } from '@/components/researcher/case-detail';
+import {
+  IntakeView,
+  type IntakeSubmitMeta,
+  type IntakeSubmitResult,
+} from '@/components/researcher/intake-view';
+import { DeliveryView } from '@/components/researcher/delivery-view';
+import { MoreView } from '@/components/researcher/researcher-extra-views';
 import {
   ResearcherShell,
   ResearcherTabId,
   ResearcherViewMode,
 } from '@/components/researcher/researcher-shell';
-
-const CasesList = dynamic(() => import('@/components/researcher/cases-list').then((m) => m.CasesList));
-const CaseDetail = dynamic(() => import('@/components/researcher/case-detail').then((m) => m.CaseDetail));
-const CaseChecklist = dynamic(() => import('@/components/researcher/case-checklist').then((m) => m.CaseChecklist));
-const IntakeView = dynamic(() => import('@/components/researcher/intake-view').then((m) => m.IntakeView));
-const ScheduleView = dynamic(() => import('@/components/researcher/schedule-view').then((m) => m.ScheduleView));
-const MoreView = dynamic(() => import('@/components/researcher/researcher-extra-views').then((m) => m.MoreView));
+import { ChunkErrorBoundary } from '@/components/common/chunk-error-boundary';
+import {
+  buildResearcherDeliveryCycles,
+  type ResearcherDeliveryEntry,
+} from '@/lib/researcher/delivery-helpers';
+import {
+  beneficiaryCaseToUnifiedAnswers,
+  resolveCaseSurveyAnswers,
+} from '@/components/researcher/survey-progress-helper';
 import { formatCaseCode, generateNextCaseCode } from '@/lib/case-code';
+import { buildCaseStudyReportFromAnswers } from '@/lib/researcher/app-context-bridge';
+import { buildCaseRecord } from '@/lib/researcher/case-mappers';
+import { SAMPLE_CHECKLIST_ITEMS } from '@/lib/researcher/mock-data';
 import {
-  beneficiaryCaseToFieldCase,
-  buildCaseStudyReportFromAnswers,
-} from '@/lib/researcher/app-context-bridge';
-import { buildCaseRecord, caseToAnswers } from '@/lib/researcher/case-mappers';
-import { INITIAL_MOCK_CASES, SAMPLE_CHECKLIST_ITEMS } from '@/lib/researcher/mock-data';
-import {
+  RESEARCHER_DRAFT_EVENT,
   enqueueResearcherOfflineSubmission,
-  readResearcherOfflineQueue,
-  removeResearcherOfflineQueueItem,
 } from '@/lib/researcher/offline-queue';
+import { useResearcherPortalData } from '@/hooks/use-researcher-portal-data';
+import {
+  buildResearcherNotifications,
+  markResearcherNotificationsRead,
+  readResearcherReadNotificationIds,
+  type ResearcherNotificationItem,
+} from '@/lib/researcher/notifications';
+import type { DetailTab } from '@/components/researcher/case-detail';
 import { Case, CaseStatus, ChecklistItem, PriorityLevel } from '@/types/field-case';
 import { Answers, suggestPriority } from '@/lib/researcher/intake-engine';
 
@@ -43,115 +57,58 @@ const TRANSITION_CLASSES: Record<TransitionDir, string> = {
 };
 
 function ResearcherPortalContent() {
-  const { user: authUser } = useAuth();
-  const { cases: appCases, researcherProfiles, submitCaseStudyReport } = useApp();
+  const { user: authUser, logout } = useAuth();
+  const {
+    cases: appCases, caseNotes, researcherProfiles, allocations,
+    deliveredCustodyIds, deliveredDates, getDeliveredDate,
+    confirmCustodyItemDelivered, revertCustodyItemDelivery, submitCaseStudyReport,
+  } = useApp();
   const { showToast } = useToast();
 
   const [localDraftOverrides, setLocalDraftOverrides] = useState<Record<string, Case>>({});
+  const [draftVersion, setDraftVersion] = useState(0);
   const [readCaseIds, setReadCaseIds] = useState<Set<string>>(() => new Set());
+  const [readNotifIds, setReadNotifIds] = useState<Set<string>>(() =>
+    readResearcherReadNotificationIds()
+  );
   const [selectedCaseId, setSelectedCaseId] = useState<string | null>(null);
+  const [detailInitialTab, setDetailInitialTab] = useState<DetailTab>('overview');
+  const [intakeInitialStep, setIntakeInitialStep] = useState<number | undefined>(undefined);
   const [currentView, setCurrentView] = useState<ResearcherViewMode>('home');
   const [transitionDir, setTransitionDir] = useState<TransitionDir>('fade');
   const [checklistItems] = useState<ChecklistItem[]>(SAMPLE_CHECKLIST_ITEMS);
 
-  const activeResearcher = useMemo(() => {
-    if (authUser.role === 'researcher' && authUser.researcherId) {
-      const match = researcherProfiles.find((r) => r.id === authUser.researcherId);
-      if (match) return match;
-    }
-    const activeProfiles = researcherProfiles.filter((r) => r.status !== 'inactive');
-    const withCases = activeProfiles.find((r) =>
-      appCases.some(
-        (c) =>
-          c.status !== 'deleted' &&
-          (c.researcherId === r.id || c.assignedResearcher?.trim() === r.name.trim())
-      )
-    );
-    return withCases ?? activeProfiles[0] ?? null;
-  }, [appCases, authUser.researcherId, authUser.role, researcherProfiles]);
-
-  const activeResearcherName = activeResearcher?.name ?? authUser.name ?? 'الباحث الميداني';
-  const activeResearcherId = activeResearcher?.id ?? 'res-01';
-
-  // Map real AppContext cases assigned to the active researcher (fallback to preview mock ONLY if completely empty)
-  const cases = useMemo<Case[]>(() => {
-    const activeAppCases = appCases.filter((c) => c.status !== 'deleted');
-    const assigned = activeAppCases.filter(
-      (c) =>
-        c.researcherId === activeResearcherId ||
-        c.assignedResearcher?.trim() === activeResearcherName.trim()
-    );
-    const sourceAppCases = assigned.length > 0 ? assigned : activeAppCases;
-
-    const baseList: Case[] =
-      sourceAppCases.length > 0
-        ? sourceAppCases.map((bc) => beneficiaryCaseToFieldCase(bc, activeResearcherId))
-        : INITIAL_MOCK_CASES;
-
-    const merged = baseList.map((item) => {
-      const override = localDraftOverrides[item.id];
-      const next = override ?? item;
-      return readCaseIds.has(next.id) ? { ...next, isUnreadAssignment: false } : next;
-    });
-
-    const newLocalDrafts = Object.values(localDraftOverrides).filter(
-      (draft) => !baseList.some((b) => b.id === draft.id)
-    );
-
-    return [...newLocalDrafts, ...merged];
-  }, [activeResearcherId, activeResearcherName, appCases, localDraftOverrides, readCaseIds]);
-
-  // Auto-sync queued offline submissions when network is available or reconnects
-  const flushOfflineQueue = useCallback(() => {
-    if (typeof navigator === 'undefined' || !navigator.onLine) return;
-    const queued = readResearcherOfflineQueue();
-    if (queued.length === 0) return;
-
-    let synced = 0;
-    for (const item of queued) {
-      try {
-        submitCaseStudyReport(item.report);
-        removeResearcherOfflineQueueItem(item.id);
-        synced += 1;
-      } catch {
-        // Keep item queued for next retry
-      }
-    }
-    if (synced > 0) {
-      showToast(
-        synced === 1
-          ? 'تم إرسال الدراسة المحفوظة تلقائياً فور عودة الاتصال'
-          : `تم إرسال (${synced}) دراسات محفوظة تلقائياً فور عودة الاتصال`
-      );
-    }
-  }, [showToast, submitCaseStudyReport]);
-
   useEffect(() => {
-    flushOfflineQueue();
-    window.addEventListener('online', flushOfflineQueue);
-    return () => window.removeEventListener('online', flushOfflineQueue);
-  }, [flushOfflineQueue]);
+    const bump = () => setDraftVersion((v) => v + 1);
+    window.addEventListener(RESEARCHER_DRAFT_EVENT, bump);
+    window.addEventListener('storage', bump);
+    return () => {
+      window.removeEventListener(RESEARCHER_DRAFT_EVENT, bump);
+      window.removeEventListener('storage', bump);
+    };
+  }, []);
+
+  const {
+    isResearcherAccount,
+    activeResearcher,
+    activeResearcherName,
+    activeResearcherId,
+    cases,
+    listItems,
+  } = useResearcherPortalData({
+    authUser,
+    appCases,
+    researcherProfiles,
+    draftVersion,
+    localDraftOverrides,
+    readCaseIds,
+    submitCaseStudyReport,
+    showToast,
+  });
 
   const currentCase = useMemo(
     () => cases.find((c) => c.id === selectedCaseId),
     [cases, selectedCaseId]
-  );
-
-  const listItems = useMemo(
-    () =>
-      cases.map((c) => ({
-        id: c.id,
-        caseNo: formatCaseCode(c.caseNo),
-        familyName: c.form.head.fullName,
-        phone: c.form.head.phone,
-        area: c.area,
-        totalMembers: c.totalMembers,
-        priority: c.form.assessment.priority,
-        completionScore: c.completionScore,
-        lastVisit: c.lastUpdatedAt,
-        status: c.status,
-      })),
-    [cases]
   );
 
   const goTo = useCallback((nextView: ResearcherViewMode, dir: TransitionDir) => {
@@ -159,32 +116,75 @@ function ResearcherPortalContent() {
     setCurrentView(nextView);
   }, []);
 
-  const handleTabChange = useCallback(
-    (tabId: ResearcherTabId) => {
-      goTo(tabId, 'fade');
+  const handleTabChange = useCallback((tabId: ResearcherTabId) => goTo(tabId, 'fade'), [goTo]);
+  const openCasesTab = useCallback(() => goTo('cases', 'fade'), [goTo]);
+  const openNewCase = useCallback(() => {
+    setSelectedCaseId(null);
+    setIntakeInitialStep(undefined);
+    goTo('intake', 'push');
+  }, [goTo]);
+
+  const notifications = useMemo(
+    () => buildResearcherNotifications(cases, caseNotes, readNotifIds),
+    [cases, caseNotes, readNotifIds]
+  );
+  const deliveryCycles = useMemo(
+    () => buildResearcherDeliveryCycles({
+      allocations, cases: appCases, deliveredCustodyIds, deliveredDates, getDeliveredDate,
+      researcherId: activeResearcherId, researcherName: activeResearcherName, isResearcherAccount,
+    }),
+    [allocations, appCases, deliveredCustodyIds, deliveredDates, getDeliveredDate, activeResearcherId, activeResearcherName, isResearcherAccount]
+  );
+  const pendingDeliveriesCount = deliveryCycles[0]?.pendingCount ?? 0;
+
+  const handleConfirmDelivery = useCallback(
+    (entry: ResearcherDeliveryEntry, deliveredDate: string) => {
+      confirmCustodyItemDelivered(entry.custodyItem, deliveredDate);
+      const isOffline = typeof navigator !== 'undefined' && !navigator.onLine;
+      showToast(entry.isDelivered ? 'تم تحديث تاريخ التسليم بنجاح' : isOffline ? 'تم حفظ تأكيد التسليم محلياً' : 'تم تأكيد التسليم بنجاح');
+    },
+    [confirmCustodyItemDelivered, showToast]
+  );
+  const handleRevertDelivery = useCallback(
+    (entry: ResearcherDeliveryEntry) => {
+      revertCustodyItemDelivery(entry.custodyItem);
+      showToast('تم التراجع عن تأكيد التسليم');
+    },
+    [revertCustodyItemDelivery, showToast]
+  );
+
+  const openDetail = useCallback(
+    (id: string, tab: DetailTab = 'overview') => {
+      setReadCaseIds((prev) => new Set(prev).add(id));
+      setSelectedCaseId(id);
+      setDetailInitialTab(tab);
+      setIntakeInitialStep(undefined);
+      goTo('detail', 'push');
     },
     [goTo]
   );
 
-  const openCasesTab = useCallback(() => goTo('cases', 'fade'), [goTo]);
-  const openNewCase = useCallback(() => {
-    setSelectedCaseId(null);
-    goTo('intake', 'push');
-  }, [goTo]);
-
-  const openDetail = useCallback(
-    (id: string) => {
-      setReadCaseIds((prev) => new Set(prev).add(id));
-      setSelectedCaseId(id);
-      goTo('detail', 'push');
+  const handleSelectNotification = useCallback(
+    (item: ResearcherNotificationItem) => {
+      setReadNotifIds((prev) => markResearcherNotificationsRead(prev, [item.id]));
+      openDetail(item.caseId, item.targetTab);
     },
-    [goTo]
+    [openDetail]
   );
 
   const openVisitIntake = useCallback(
     (id: string) => {
       setReadCaseIds((prev) => new Set(prev).add(id));
       setSelectedCaseId(id);
+      setIntakeInitialStep(undefined);
+      goTo('intake', 'push');
+    },
+    [goTo]
+  );
+
+  const openIntakeAtStep = useCallback(
+    (stepIndex?: number) => {
+      setIntakeInitialStep(stepIndex);
       goTo('intake', 'push');
     },
     [goTo]
@@ -192,7 +192,13 @@ function ResearcherPortalContent() {
 
   const handleMarkAlertsRead = useCallback(() => {
     setReadCaseIds(new Set(cases.map((c) => c.id)));
-  }, [cases]);
+    setReadNotifIds((prev) =>
+      markResearcherNotificationsRead(
+        prev,
+        notifications.map((item) => item.id)
+      )
+    );
+  }, [cases, notifications]);
 
   const handleSaveDraft = useCallback(
     (answers: Answers) => {
@@ -254,6 +260,7 @@ function ResearcherPortalContent() {
     <ResearcherShell
       activeTab={currentView}
       casesCount={cases.length}
+      pendingDeliveriesCount={pendingDeliveriesCount}
       onTabChange={handleTabChange}
       onNewCase={openNewCase}
     >
@@ -264,63 +271,76 @@ function ResearcherPortalContent() {
         {currentView === 'home' && (
           <HomeView
             cases={cases}
+            notifications={notifications}
             researcherName={activeResearcherName}
             onNewCase={openNewCase}
             onOpenCases={openCasesTab}
-            onSelectCase={openDetail}
+            onSelectCase={(id) => openDetail(id, 'overview')}
+            onSelectNotification={handleSelectNotification}
             onMarkAlertsRead={handleMarkAlertsRead}
           />
         )}
 
         {currentView === 'cases' && (
-          <CasesList cases={listItems} onSelectCase={openDetail} />
+          <CasesList cases={listItems} onSelectCase={(id) => openDetail(id, 'overview')} />
         )}
 
-        {currentView === 'schedule' && (
-          <ScheduleView cases={cases} onSelectCase={openDetail} onStartVisit={openVisitIntake} />
+        {currentView === 'delivery' && (
+          <DeliveryView
+            cycles={deliveryCycles}
+            onConfirmDelivery={handleConfirmDelivery}
+            onRevertDelivery={handleRevertDelivery}
+            onSelectCase={(id) => openDetail(id, 'overview')}
+          />
         )}
 
         {currentView === 'more' && (
           <MoreView
             researcherName={activeResearcherName}
+            researcherRoleTitle={activeResearcher?.roleTitle ?? authUser.title}
+            researcherPhone={activeResearcher?.phone ?? authUser.phone}
             casesCount={cases.length}
+            cases={cases}
+            canAccessAdmin={authUser.role === 'admin'}
             onOpenCases={openCasesTab}
+            onSelectCase={(id) => openDetail(id, 'overview')}
+            onStartVisit={openVisitIntake}
             onNewCase={openNewCase}
+            onLogout={logout}
           />
         )}
 
         {currentView === 'detail' && currentCase && (
           <CaseDetail
+            key={`${currentCase.id}-${detailInitialTab}`}
             caseData={currentCase}
             checklistItems={checklistItems}
+            initialTab={detailInitialTab}
             onBack={() => goTo('cases', 'back')}
-            onOpenChecklist={() => goTo('checklist', 'push')}
-            onAction={() => goTo('intake', 'push')}
-          />
-        )}
-
-        {currentView === 'checklist' && currentCase && (
-          <CaseChecklist
-            caseData={currentCase}
-            items={checklistItems}
-            onBack={() => goTo('detail', 'back')}
-            onFixItem={() => goTo('intake', 'push')}
+            onAction={() => openIntakeAtStep(undefined)}
+            onOpenStep={openIntakeAtStep}
           />
         )}
 
         {currentView === 'intake' && (
           <IntakeView
-            key={selectedCaseId ?? 'new'}
+            key={`${selectedCaseId ?? 'new'}-${intakeInitialStep ?? 'default'}`}
             caseId={selectedCaseId ?? undefined}
-            initialAnswers={currentCase ? caseToAnswers(currentCase) : undefined}
+            initialStepIndex={intakeInitialStep}
+            initialAnswers={(() => {
+              if (!currentCase) return undefined;
+              const matchedAppCase = !localDraftOverrides[currentCase.id]
+                ? appCases.find((c) => c.id === currentCase.id)
+                : undefined;
+              return matchedAppCase
+                ? beneficiaryCaseToUnifiedAnswers(matchedAppCase, { includeLocalDraft: true })
+                : resolveCaseSurveyAnswers(currentCase, { includeLocalDraft: true });
+            })()}
             onSaveDraft={handleSaveDraft}
             onSubmitReview={handleSubmitReview}
-            onStartNewCase={() => setSelectedCaseId(null)}
-            onReturnHome={() => {
-              setSelectedCaseId(null);
-              goTo('home', 'back');
-            }}
-            onBack={() => goTo(currentCase ? 'detail' : 'home', 'back')}
+            onStartNewCase={() => { setSelectedCaseId(null); setIntakeInitialStep(undefined); }}
+            onReturnHome={() => { setSelectedCaseId(null); setIntakeInitialStep(undefined); goTo('home', 'back'); }}
+            onBack={() => { setIntakeInitialStep(undefined); goTo(currentCase ? 'detail' : 'home', 'back'); }}
           />
         )}
       </div>
@@ -330,10 +350,14 @@ function ResearcherPortalContent() {
 
 export default function ResearcherPage() {
   return (
-    <AuthProvider>
-      <AppProvider>
-        <ResearcherPortalContent />
-      </AppProvider>
-    </AuthProvider>
+    <ChunkErrorBoundary>
+      <AuthProvider>
+        <AuthGate portal="researcher">
+          <AppProvider>
+            <ResearcherPortalContent />
+          </AppProvider>
+        </AuthGate>
+      </AuthProvider>
+    </ChunkErrorBoundary>
   );
 }

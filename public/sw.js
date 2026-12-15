@@ -1,130 +1,169 @@
-// Service Worker for Ehsan Platform (منظومة إحسان)
-// Provides offline resilience, app-shell caching, and network resilience for field researchers.
+// Service Worker for Ehsan Researcher PWA (منظومة إحسان)
+// Offline-First caching for /researcher shell, static JS/CSS bundles, and local WOFF2 fonts.
 
-const CACHE_NAME = 'ehsan-app-v3';
+const CACHE_SUFFIX = '-v4';
+const STATIC_CACHE = `ehsan-static${CACHE_SUFFIX}`;
+const PAGES_CACHE = `ehsan-pages${CACHE_SUFFIX}`;
+
 const PRECACHE_ASSETS = [
-  '/',
+  '/researcher',
   '/manifest.webmanifest',
   '/icon.svg?v=2',
-  '/api/pwa-icon?size=192&v=2',
-  '/api/pwa-icon?size=512&v=2',
-  '/apple-icon',
+  '/api/pwa-icon?size=192&purpose=any&v=3',
+  '/api/pwa-icon?size=512&purpose=any&v=3',
+  '/api/pwa-icon?size=192&purpose=maskable&v=3',
+  '/api/pwa-icon?size=512&purpose=maskable&v=3',
 ];
 
-// Install Event: Precaches the App Shell
+const OFFLINE_FALLBACK_HTML = `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#005756" />
+  <title>منظومة إحسان</title>
+  <style>
+    body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#F8FAFC;color:#0F172A;font-family:system-ui,-apple-system,sans-serif;padding:20px;box-sizing:border-box}
+    .card{max-width:340px;width:100%;background:#fff;border:1px solid #E2E8F0;border-radius:16px;padding:24px;text-align:center;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+    h1{margin:0 0 8px;font-size:15px;font-weight:700}
+    p{margin:0 0 16px;font-size:12px;color:#64748B;line-height:1.6}
+    button{width:100%;height:40px;border:0;border-radius:12px;background:#005756;color:#fff;font-size:13px;font-weight:600;cursor:pointer}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>لا يوجد اتصال بالإنترنت حالياً</h1>
+    <p>تأكد من اتصالك بالشبكة ثم أعد المحاولة.</p>
+    <button onclick="window.location.reload()">إعادة المحاولة</button>
+  </div>
+</body>
+</html>`;
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(PRECACHE_ASSETS);
-    }).then(() => self.skipWaiting())
-  );
-});
-
-// Activate Event: Clean up stale caches (automatically removes ehsan-app-v1)
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames.map((name) => {
-          if (name !== CACHE_NAME) {
-            return caches.delete(name);
+    caches.open(STATIC_CACHE).then(async (cache) => {
+      await Promise.allSettled(
+        PRECACHE_ASSETS.map(async (assetUrl) => {
+          const response = await fetch(assetUrl, { cache: 'reload' });
+          if (response && response.ok) {
+            const targetCache =
+              assetUrl === '/researcher' ? await caches.open(PAGES_CACHE) : cache;
+            await targetCache.put(assetUrl, response);
           }
         })
       );
-    }).then(() => self.clients.claim())
+    })
   );
 });
 
-// Fetch Event:
-// - HTML navigation, /_next/static/*, JS & CSS: Network-first with cache fallback (prevents stale UI in dev/updates)
-// - Static media (images, fonts): Cache-first with background revalidation
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key !== STATIC_CACHE && key !== PAGES_CACHE)
+            .map((key) => caches.delete(key))
+        )
+      )
+      .then(() => self.clients.claim())
+  );
+});
+
 self.addEventListener('fetch', (event) => {
-  const request = event.request;
+  const { request } = event;
   const url = new URL(request.url);
 
-  // Skip non-GET requests and browser extensions
-  if (request.method !== 'GET' || !url.protocol.startsWith('http')) {
+  if (request.method !== 'GET' || url.origin !== self.location.origin) {
     return;
   }
 
-  // Handle navigation requests (HTML): Network-first with cache fallback
+  // Never cache operational API endpoints (except immutable PWA icons)
+  if (url.pathname.startsWith('/api/') && url.pathname !== '/api/pwa-icon') {
+    return;
+  }
+
+  // 1. Navigation requests: Network-First with offline fallback to cached /researcher shell
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          if (response.status === 200) {
+          if (response && response.status === 200) {
             const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+            caches.open(PAGES_CACHE).then((cache) => cache.put(request, copy));
           }
           return response;
         })
-        .catch(() => {
-          return caches.match(request).then((cached) => {
-            return cached || caches.match('/');
+        .catch(async () => {
+          const exactMatch = await caches.match(request);
+          if (exactMatch) return exactMatch;
+
+          if (url.pathname.startsWith('/researcher')) {
+            const researcherShell = await caches.match('/researcher');
+            if (researcherShell) return researcherShell;
+          }
+
+          const rootShell = await caches.match('/');
+          if (rootShell) return rootShell;
+
+          return new Response(OFFLINE_FALLBACK_HTML, {
+            status: 200,
+            headers: { 'Content-Type': 'text/html; charset=utf-8' },
           });
         })
     );
     return;
   }
 
-  // Handle JS, CSS, and Next.js static bundles: Network-first with cache fallback
-  if (
-    url.pathname.startsWith('/_next/static/') ||
-    url.pathname.match(/\.(css|js)$/)
-  ) {
-    event.respondWith(
-      fetch(request)
-        .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
-            const copy = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-          }
-          return networkResponse;
-        })
-        .catch(() => caches.match(request))
-    );
-    return;
-  }
-
-  // Handle images and fonts: Cache-first with background revalidation
-  if (
-    url.pathname.match(/\.(png|jpg|jpeg|svg|webp|ico|woff2?)$/) ||
-    url.pathname === '/api/pwa-icon' ||
-    url.pathname === '/apple-icon' ||
-    url.pathname === '/icon'
-  ) {
+  // 2. Manifest: Stale-While-Revalidate
+  if (url.pathname === '/manifest.webmanifest') {
     event.respondWith(
       caches.match(request).then((cached) => {
-        if (cached) {
-          fetch(request).then((networkResponse) => {
-            if (networkResponse && networkResponse.status === 200) {
-              caches.open(CACHE_NAME).then((cache) => cache.put(request, networkResponse));
+        const networkPromise = fetch(request)
+          .then((response) => {
+            if (response && response.status === 200) {
+              caches.open(STATIC_CACHE).then((cache) => cache.put(request, response.clone()));
             }
-          }).catch(() => {
-            // Ignore background revalidation errors when offline
-          });
-          return cached;
-        }
+            return response;
+          })
+          .catch(() => cached);
+        return cached || networkPromise;
+      })
+    );
+    return;
+  }
 
-        return fetch(request).then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
-            const copy = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+  // 3. Static bundles, local WOFF2 fonts, and icons: Cache-First for instant 100% offline load
+  const isImmutableStatic =
+    url.pathname.startsWith('/_next/static/') ||
+    url.pathname === '/api/pwa-icon' ||
+    url.pathname === '/apple-icon' ||
+    url.pathname === '/icon' ||
+    /\.(woff2?|css|js|png|jpe?g|svg|webp|ico)$/i.test(url.pathname);
+
+  if (isImmutableStatic) {
+    event.respondWith(
+      caches.match(request).then((cached) => {
+        if (cached) return cached;
+        return fetch(request).then((response) => {
+          if (response && response.status === 200) {
+            const copy = response.clone();
+            caches.open(STATIC_CACHE).then((cache) => cache.put(request, copy));
           }
-          return networkResponse;
+          return response;
         });
       })
     );
     return;
   }
 
-  // Standard fetch for everything else
+  // 4. Default: Network-First with cache fallback
   event.respondWith(
     fetch(request).catch(() => caches.match(request))
   );
 });
 
-// Message Event: Allow manual skipWaiting trigger
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();

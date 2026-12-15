@@ -7,6 +7,7 @@ import { NetworkStatusBadge } from '@/components/common/network-status-badge';
 import { IhsanLogo } from '@/components/ui/ihsan-logo';
 import { getSectionMeta } from '@/lib/navigation-config';
 import { useMobileHeaderAutoHide } from '@/hooks/use-mobile-header-auto-hide';
+import { AdminNotificationsBell } from './admin-notifications-bell';
 
 interface HeaderProps {
   onOpenMobile: () => void;
@@ -86,6 +87,9 @@ export function Header({
       <div className="flex items-center gap-2 sm:gap-3 shrink-0">
         {/* Live Network & Offline Sync Status */}
         <NetworkStatusBadge onTriggerSync={triggerSync} isSyncing={isSyncing} />
+
+        {/* Calm Admin Notifications Bell */}
+        <AdminNotificationsBell />
 
         {/* Mobile Compact Brand Logo (Icon-only, far left in RTL) */}
         <button

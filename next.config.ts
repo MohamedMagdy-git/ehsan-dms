@@ -21,6 +21,10 @@ const nextConfig: NextConfig = {
   },
   allowedDevOrigins: ['*.run.app', 'localhost:3000'],
   output: 'standalone',
+  onDemandEntries: {
+    maxInactiveAge: 60 * 60 * 1000,
+    pagesBufferLength: 20,
+  },
   transpilePackages: ['motion'],
   experimental: {
     optimizePackageImports: ['lucide-react', 'recharts', 'motion'],

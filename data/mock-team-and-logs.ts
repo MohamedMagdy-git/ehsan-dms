@@ -50,6 +50,8 @@ export const INITIAL_RESEARCHERS: ResearcherProfile[] = [
     completionRate: 94,
     bio: 'متطوعة متخصصة في بحوث الأرامل والأيتام ورصد الدخول غير المباشرة للأسر الأكثر احتياجاً.',
     status: 'active',
+    loginPassword: 'heba2026',
+    passwordUpdatedAt: '2026-10-01',
   },
   {
     id: 'res-02',
@@ -65,6 +67,8 @@ export const INITIAL_RESEARCHERS: ResearcherProfile[] = [
     completionRate: 92,
     bio: 'مسؤول المعاينات الميدانية للمنازل الآيلة للسقوط وتوثيق الحالات التي تعاني نقص المستندات الرسمية.',
     status: 'active',
+    loginPassword: 'wael2026',
+    passwordUpdatedAt: '2026-10-01',
   },
   {
     id: 'res-03',
@@ -80,6 +84,8 @@ export const INITIAL_RESEARCHERS: ResearcherProfile[] = [
     completionRate: 98,
     bio: 'طبيب متطوع مسؤول عن مراجعة التقارير الطبية وفواتير أدوية الفشل الكلوي والأورام وضمور العضلات.',
     status: 'active',
+    loginPassword: 'tarek2026',
+    passwordUpdatedAt: '2026-10-01',
   },
   {
     id: 'res-04',
@@ -95,6 +101,8 @@ export const INITIAL_RESEARCHERS: ResearcherProfile[] = [
     completionRate: 96,
     bio: 'متطوعة متخصصة في حالات التربية الخاصة والدمج التعليمي وأسر رعاية الأيتام.',
     status: 'active',
+    loginPassword: 'dina2026',
+    passwordUpdatedAt: '2026-10-01',
   },
   {
     id: 'res-05',
@@ -110,6 +118,8 @@ export const INITIAL_RESEARCHERS: ResearcherProfile[] = [
     completionRate: 96,
     bio: 'باحث ميداني متطوع مسؤول عن المعاينات السريعة، متابعة ترميم الأسقف والمنازل قبل الشتاء، وتحديث ملفات الأسر.',
     status: 'active',
+    loginPassword: 'kareem2026',
+    passwordUpdatedAt: '2026-10-01',
   },
 ];
 

@@ -1,17 +1,16 @@
-@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Cairo:wght@300;400;500;600;700;800&family=Amiri+Quran&family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400&display=swap');
 @import "tailwindcss";
 @import "tw-animate-css";
 
 .font-quran {
-  font-family: 'Amiri Quran', 'Amiri', serif;
+  font-family: var(--font-amiri), serif;
 }
 
 .font-aref-ruqaa {
-  font-family: 'Aref Ruqaa', serif;
+  font-family: var(--font-amiri), serif;
 }
 
 @theme {
-  --font-sans: 'Vazirmatn', 'IBM Plex Sans Arabic', 'Cairo', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: var(--font-vazirmatn), system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: var(--font-sans);
   --animate-orb-drift-a: ehsan-orb-drift-a 14s ease-in-out infinite;
   --animate-orb-drift-b: ehsan-orb-drift-b 18s ease-in-out infinite;
@@ -48,7 +47,7 @@
   table,
   th,
   td {
-    font-family: 'Vazirmatn', 'IBM Plex Sans Arabic', 'Cairo', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: var(--font-vazirmatn), system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   }
 
   body {

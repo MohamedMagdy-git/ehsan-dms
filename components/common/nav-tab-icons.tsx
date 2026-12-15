@@ -2,6 +2,7 @@
 
 import React from 'react';
 import {
+  Banknote,
   CalendarDays,
   CircleEllipsis,
   FileChartColumn,
@@ -15,6 +16,7 @@ import {
 export type NavTabIconName =
   | 'home'
   | 'cases'
+  | 'delivery'
   | 'schedule'
   | 'more'
   | 'dashboard'
@@ -35,6 +37,8 @@ function renderLucideOutline(name: NavTabIconName, className: string): React.Rea
       return <Home {...props} />;
     case 'cases':
       return <FileText {...props} />;
+    case 'delivery':
+      return <Banknote {...props} />;
     case 'schedule':
       return <CalendarDays {...props} />;
     case 'more':
@@ -74,6 +78,16 @@ function renderSolidPaths(name: NavTabIconName): React.ReactNode {
             d="M14.75 2.05 19.95 7.25H15.5a.75.75 0 0 1-.75-.75V2.05Z"
           />
         </>
+      );
+
+    case 'delivery':
+      return (
+        <path
+          fill="currentColor"
+          fillRule="evenodd"
+          clipRule="evenodd"
+          d="M4.5 5.25h15A2.5 2.5 0 0 1 22 7.75v8.5a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 16.25v-8.5a2.5 2.5 0 0 1 2.5-2.5Zm7.5 3.9a2.85 2.85 0 1 0 0 5.7 2.85 2.85 0 0 0 0-5.7ZM5.75 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2Zm12.5 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z"
+        />
       );
 
     case 'schedule':

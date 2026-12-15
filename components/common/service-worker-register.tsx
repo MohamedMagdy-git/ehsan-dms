@@ -1,32 +1,29 @@
 'use client';
 
-import { useEffect } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { isChunkLoadError, triggerGuardedPageReload } from '@/lib/dynamic-with-retry';
+import { PwaUpdateBanner } from './pwa-update-banner';
 
 export function ServiceWorkerRegister() {
+  const [waitingWorker, setWaitingWorker] = useState<ServiceWorker | null>(null);
+  const [dismissed, setDismissed] = useState(false);
+  const [isUpdating, setIsUpdating] = useState(false);
+  const reloadingRef = useRef(false);
+
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    const CHUNK_RELOAD_KEY = 'ehsan_chunk_reload_at';
     const tryRecoverChunkError = (err: unknown) => {
-      const msg =
-        typeof err === 'string'
-          ? err
-          : err && typeof err === 'object'
-            ? `${(err as { name?: string }).name ?? ''} ${(err as { message?: string }).message ?? ''}`
-            : '';
-      if (!msg.includes('ChunkLoadError') && !msg.includes('Loading chunk')) return;
-      try {
-        const last = Number(window.sessionStorage.getItem(CHUNK_RELOAD_KEY) || '0');
-        if (Date.now() - last < 15000) return;
-        window.sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now()));
-      } catch {
-        // Ignore storage restrictions
-      }
-      window.location.reload();
+      if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+      if (!isChunkLoadError(err)) return;
+      triggerGuardedPageReload();
     };
 
-    const onWindowError = (event: ErrorEvent) => tryRecoverChunkError(event.error ?? event.message);
-    const onUnhandledRejection = (event: PromiseRejectionEvent) => tryRecoverChunkError(event.reason);
+    const onWindowError = (event: ErrorEvent) =>
+      tryRecoverChunkError(event.error ?? event.message);
+    const onUnhandledRejection = (event: PromiseRejectionEvent) =>
+      tryRecoverChunkError(event.reason);
+
     window.addEventListener('error', onWindowError);
     window.addEventListener('unhandledrejection', onUnhandledRejection);
 
@@ -69,33 +66,79 @@ export function ServiceWorkerRegister() {
       };
     }
 
-    const handleLoad = () => {
+    const onControllerChange = () => {
+      if (reloadingRef.current) return;
+      reloadingRef.current = true;
+      window.location.reload();
+    };
+
+    navigator.serviceWorker.addEventListener('controllerchange', onControllerChange);
+
+    const registerSw = () => {
       navigator.serviceWorker
-        .register('/sw.js')
+        .register('/sw.js', { scope: '/' })
         .then((reg) => {
-          reg.onupdatefound = () => {
+          if (reg.waiting && navigator.serviceWorker.controller) {
+            setWaitingWorker(reg.waiting);
+            setDismissed(false);
+          }
+
+          reg.addEventListener('updatefound', () => {
             const installing = reg.installing;
-            if (installing) {
-              installing.onstatechange = () => {
-                if (installing.state === 'installed' && navigator.serviceWorker.controller) {
-                  console.log('Ehsan PWA: App shell updated and cached for offline use.');
-                }
-              };
-            }
-          };
+            if (!installing) return;
+
+            installing.addEventListener('statechange', () => {
+              if (
+                installing.state === 'installed' &&
+                navigator.serviceWorker.controller
+              ) {
+                setWaitingWorker(installing);
+                setDismissed(false);
+              }
+            });
+          });
         })
         .catch((err) => {
           console.warn('Service worker registration failed:', err);
         });
     };
 
-    window.addEventListener('load', handleLoad);
+    if (document.readyState === 'complete') {
+      registerSw();
+    } else {
+      window.addEventListener('load', registerSw);
+    }
+
     return () => {
-      window.removeEventListener('load', handleLoad);
+      window.removeEventListener('load', registerSw);
       window.removeEventListener('error', onWindowError);
       window.removeEventListener('unhandledrejection', onUnhandledRejection);
+      navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange);
     };
   }, []);
 
-  return null;
+  const handleApplyUpdate = useCallback(() => {
+    if (!waitingWorker) {
+      if (typeof window !== 'undefined' && navigator.onLine) {
+        window.location.reload();
+      }
+      return;
+    }
+
+    setIsUpdating(true);
+    waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+  }, [waitingWorker]);
+
+  const handleDismiss = useCallback(() => {
+    setDismissed(true);
+  }, []);
+
+  return (
+    <PwaUpdateBanner
+      visible={Boolean(waitingWorker) && !dismissed}
+      isUpdating={isUpdating}
+      onUpdate={handleApplyUpdate}
+      onDismiss={handleDismiss}
+    />
+  );
 }

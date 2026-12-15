@@ -54,6 +54,7 @@ import {
   buildUnifiedSeedFinancials,
 } from '@/context/app-context.helpers';
 import { useAppPersistence } from '@/context/use-app-persistence';
+import { useDeliveryCrossTabSync } from '@/context/use-delivery-cross-tab-sync';
 import { useDashboardSelectors } from '@/context/slices/use-dashboard-selectors';
 import { useSettingsActions } from '@/context/slices/use-settings-actions';
 import { useResearchTeamActions } from '@/context/slices/use-research-team-actions';
@@ -86,6 +87,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [selectedCaseTab, setSelectedCaseTab] = useState<CaseDetailsTab>('profile');
   const [editingCase, setEditingCase] = useState<BeneficiaryCase | null>(null);
   const [currentUserRole, setCurrentUserRole] = useState<AppUserRole>('admin');
+  const effectiveUserRole: AppUserRole =
+    authUser.role === 'researcher' ? 'researcher' : currentUserRole;
   const [activeDonorId, setActiveDonorId] = useState<string>('donor-ahmed-hossam');
   const [currentPeriod, setCurrentPeriod] = useState<string>('2026-11');
   const [isNewCaseModalOpen, setIsNewCaseModalOpen] = useState<boolean>(false);
@@ -171,8 +174,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setOrganizationBranding, isHydrated, setIsHydrated,
   });
 
+  useDeliveryCrossTabSync({
+    setAllocations,
+    setDeliveredCustodyIds,
+    setDeliveredDates,
+  });
+
   const resetToSeedData = useAppReset({
-    currentUserRole, activeSection, setActiveSection, setCases, setDonations,
+    currentUserRole: effectiveUserRole, activeSection, setActiveSection, setCases, setDonations,
     setVisits, setResearchReports, setScoringConfig, setAuditLogs,
     setChronicDiseases, setNeedReasons, setReferralSources,
     setDeliveredCustodyIds, setDeliveredDates, setCaseNotes,
@@ -187,17 +196,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
         .replace(/٬/g, ',')
         .replace(/٫/g, '.');
-    const profile = ROLE_PROFILES[currentUserRole];
+    const profile = ROLE_PROFILES[effectiveUserRole];
+    const actorLabel =
+      authUser.role === 'researcher'
+        ? `${authUser.name} (${authUser.badgeLabel})`
+        : profile
+        ? `${profile.name} (${profile.badgeLabel})`
+        : 'مستخدم النظام';
     const uniqueSuffix = `${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
     const newLog: AuditLog = {
       id: `audit-${uniqueSuffix}`,
       timestamp: new Date().toISOString().replace('T', ' ').substring(0, 16),
       action: normalizeDigits(action),
-      user: profile ? `${profile.name} (${profile.badgeLabel})` : 'مستخدم النظام',
+      user: actorLabel,
       details: normalizeDigits(details),
     };
     setAuditLogs((prev) => [newLog, ...prev].slice(0, 50));
-  }, [currentUserRole]);
+  }, [authUser.badgeLabel, authUser.name, authUser.role, effectiveUserRole]);
 
   const allocationActions = useAllocationActions({
     cases, setCases, donations, setDonations, allocations, setAllocations,
@@ -205,7 +220,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   });
 
   const casesActions = useCasesActions({
-    cases, setCases, setCaseNotes, scoringConfig, currentUserRole,
+    cases, setCases, setCaseNotes, scoringConfig, currentUserRole: effectiveUserRole,
     authUser, addAuditLog, syncDraftAllocationsWithCases: allocationActions.syncDraftAllocationsWithCases,
   });
 
@@ -231,7 +246,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   });
 
   const dashboardSelectors = useDashboardSelectors({
-    cases, donations, allocations, currentUserRole,
+    cases, donations, allocations, currentUserRole: effectiveUserRole,
   });
 
   const treasuryActions = useTreasuryCustodyActions({
@@ -240,10 +255,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     authUser, addAuditLog,
   });
 
-  const handleSetCurrentUserRole = (_role: AppUserRole) => {
-    switchDemoUser('admin');
-    setCurrentUserRole('admin');
-    const profile = ROLE_PROFILES.admin;
+  const handleSetCurrentUserRole = (nextRole: AppUserRole) => {
+    const resolvedAuthRole = nextRole === 'researcher' ? 'researcher' : 'admin';
+    switchDemoUser(resolvedAuthRole);
+    setCurrentUserRole(nextRole);
+    const profile = ROLE_PROFILES[nextRole] || ROLE_PROFILES.admin;
     if (profile && !profile.allowedTabs.includes(activeSection)) {
       setActiveSection(profile.defaultTab);
     }
@@ -258,7 +274,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         openCaseDetails, editingCase, setEditingCase, isNewCaseModalOpen, setIsNewCaseModalOpen,
         isNewDonationModalOpen, setIsNewDonationModalOpen, isFieldSurveyModalOpen,
         setIsFieldSurveyModalOpen, surveyTargetCaseId, setSurveyTargetCaseId, openFieldSurvey,
-        isHydrated, currentUserRole, setCurrentUserRole: handleSetCurrentUserRole,
+        isHydrated, currentUserRole: effectiveUserRole, setCurrentUserRole: handleSetCurrentUserRole,
         allSessionProfiles: ROLE_PROFILES, activeDonorId, setActiveDonorId,
         currentPeriod, setCurrentPeriod, cases, donations, visits, researchReports,
         allocations, scoringConfig, auditLogs, chronicDiseases, needReasons,

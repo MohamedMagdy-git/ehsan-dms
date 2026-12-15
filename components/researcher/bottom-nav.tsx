@@ -4,13 +4,14 @@ import React from 'react';
 import { Plus } from 'lucide-react';
 import { NavTabIcon } from '@/components/common/nav-tab-icons';
 
-export type ResearcherTabId = 'home' | 'cases' | 'schedule' | 'more';
+export type ResearcherTabId = 'home' | 'cases' | 'delivery' | 'more';
 
 export type ResearcherViewMode = ResearcherTabId | 'detail' | 'checklist' | 'intake';
 
 export interface BottomNavProps {
   activeTab: ResearcherViewMode;
   casesCount: number;
+  pendingDeliveriesCount?: number;
   onTabChange: (tabId: ResearcherTabId) => void;
   onNewCase: () => void;
 }
@@ -18,7 +19,7 @@ export interface BottomNavProps {
 export const RESEARCHER_TAB_VIEWS: ReadonlySet<ResearcherViewMode> = new Set<ResearcherTabId>([
   'home',
   'cases',
-  'schedule',
+  'delivery',
   'more',
 ]);
 
@@ -33,13 +34,14 @@ const LEFT_TABS: readonly NavTabConfig[] = [
 ];
 
 const RIGHT_TABS: readonly NavTabConfig[] = [
-  { id: 'schedule', label: 'الزيارات' },
+  { id: 'delivery', label: 'التسليم' },
   { id: 'more', label: 'المزيد' },
 ];
 
 export function BottomNav({
   activeTab,
   casesCount,
+  pendingDeliveriesCount = 0,
   onTabChange,
   onNewCase,
 }: BottomNavProps) {
@@ -49,7 +51,13 @@ export function BottomNav({
 
   const renderTabButton = (tab: NavTabConfig) => {
     const isActive = activeTab === tab.id;
-    const showBadge = tab.id === 'cases' && casesCount > 0;
+    const badgeValue =
+      tab.id === 'cases'
+        ? casesCount
+        : tab.id === 'delivery'
+          ? pendingDeliveriesCount
+          : 0;
+    const showBadge = badgeValue > 0;
 
     return (
       <button
@@ -77,9 +85,9 @@ export function BottomNav({
 
           {showBadge && (
             <span
-              className="absolute -top-1.5 -left-2.5 min-w-[16px] h-4 px-1 rounded-full bg-[#005756] text-white text-[9px] font-bold tabular-nums flex items-center justify-center ring-2 ring-white transition-transform duration-150 ease-out group-active:scale-110"
+              className="absolute -top-2 -left-2.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[#005756] text-white text-[10px] font-bold leading-none tabular-nums ring-2 ring-white transition-transform duration-150 ease-out group-active:scale-110"
             >
-              {casesCount}
+              {badgeValue}
             </span>
           )}
         </span>

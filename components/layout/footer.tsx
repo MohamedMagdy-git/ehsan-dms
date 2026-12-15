@@ -28,13 +28,13 @@ export function Footer() {
             <span className="w-2 h-2 rounded-full bg-[var(--brand-primary)] shrink-0" />
             <span>منظومة إدارة المساعدات الإنسانية · إحسان</span>
             <span className="px-1.5 py-0.5 rounded-md text-[10px] tabular-nums font-semibold bg-slate-100 text-slate-500 border border-slate-200/80">
-              v0.9.5-beta
+              v1.0.0
             </span>
           </div>
 
           {/* Center: Developer & Company Attribution */}
           <div className="text-slate-500 font-normal order-3 lg:order-2">
-            <span>تطوير: شركة <strong className="font-semibold text-slate-700">Gensystem</strong> للأنظمة الذكية والحلول السحابية © 2026</span>
+            <span>تطوير: شركة <strong className="font-semibold text-slate-700">GenSystem</strong> للأنظمة الذكية والحلول السحابية © 2026</span>
           </div>
 
           {/* Left Side: Interactive Reset & Feedback */}

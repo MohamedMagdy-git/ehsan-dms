@@ -1,0 +1,252 @@
+'use client';
+
+import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { AlertCircle, Eye, EyeOff, Info, Loader2, Lock, User, X } from 'lucide-react';
+import { IhsanCheckbox } from '@/components/ui/ihsan-checkbox';
+import { IhsanLogo } from '@/components/ui/ihsan-logo';
+import { useAuth } from '@/context/auth-context';
+import { useToast } from '@/context/toast-context';
+import { DEMO_RESEARCHER_CREDENTIALS } from '@/lib/auth-credentials';
+import {
+  QuranicVerseBanner,
+  ResearcherCalmBackdrop,
+} from './researcher-calm-backdrop';
+
+export function ResearcherLoginView() {
+  const { loginWithCredentials, rememberedIdentifier } = useAuth();
+  const { toast } = useToast();
+  const router = useRouter();
+
+  const [identifier, setIdentifier] = useState(() => rememberedIdentifier || '');
+  const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(true);
+  const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [showForgotNotice, setShowForgotNotice] = useState(false);
+
+  const handleFillResearcherDemo = () => {
+    setIdentifier(DEMO_RESEARCHER_CREDENTIALS.identifier);
+    setPassword(DEMO_RESEARCHER_CREDENTIALS.password);
+    setErrorMessage(null);
+  };
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (isSubmitting) return;
+
+    setErrorMessage(null);
+    setIsSubmitting(true);
+
+    try {
+      const result = await loginWithCredentials({ identifier, password, rememberMe });
+      if (!result.success) {
+        setErrorMessage(result.error || 'تعذر تسجيل الدخول، يرجى المحاولة مرة أخرى.');
+        return;
+      }
+
+      if (result.role === 'admin') {
+        toast.success('تم تسجيل الدخول بنجاح', {
+          description: 'مرحباً بك في لوحة إدارة منظومة إحسان',
+        });
+        router.replace('/');
+      } else {
+        toast.success('تم تسجيل الدخول بنجاح', {
+          description: 'مرحباً بك في بورتال الباحث الميداني',
+        });
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div dir="rtl" className="relative min-h-dvh w-full bg-slate-50/70 flex flex-col overflow-hidden">
+      <ResearcherCalmBackdrop glowPosition="top" />
+
+      <main className="relative z-10 w-full max-w-md mx-auto flex-1 flex flex-col justify-between px-5 py-7">
+        {/* Top Calm Brand Lockup + Verse */}
+        <header className="pt-3 pb-5 text-center space-y-3">
+          <div className="w-13 h-13 mx-auto rounded-2xl bg-[#005756] text-white flex items-center justify-center shadow-xs">
+            <IhsanLogo variant="white" className="w-7 h-7" />
+          </div>
+          <div className="space-y-1.5">
+            <h1 className="text-xl font-bold text-slate-900 tracking-tight">
+              منظومة إحسان
+            </h1>
+            <QuranicVerseBanner variant="login" />
+          </div>
+        </header>
+
+        {/* Clean Mobile Login Card */}
+        <div className="w-full my-auto">
+          <div className="bg-white border border-slate-200/85 rounded-2xl p-5 sm:p-6 shadow-[0_8px_28px_-18px_rgba(15,23,42,0.08)]">
+            <div className="mb-5 text-right">
+              <h2 className="text-lg font-bold text-slate-900 leading-tight">
+                تسجيل الدخول
+              </h2>
+              <p className="text-xs text-slate-500 mt-1">
+                بوابة الباحث الميداني لمتابعة حالات الأسر
+              </p>
+            </div>
+
+            <form onSubmit={handleSubmit} noValidate className="space-y-4">
+              {errorMessage && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-xl border border-rose-200/90 bg-rose-50/90 px-3.5 py-2.5 text-xs font-medium text-rose-700 leading-relaxed"
+                >
+                  <AlertCircle size={15} className="shrink-0 mt-0.5 text-rose-600" />
+                  <span>{errorMessage}</span>
+                </div>
+              )}
+
+              {showForgotNotice && (
+                <div
+                  role="status"
+                  className="flex items-start justify-between gap-2.5 rounded-xl border border-slate-200 bg-slate-50/90 px-3.5 py-3 text-xs text-slate-700 leading-relaxed"
+                >
+                  <div className="flex items-start gap-2">
+                    <Info size={15} className="shrink-0 mt-0.5 text-[#005756]" />
+                    <span>
+                      لإعادة تعيين كلمة المرور، تواصل مع إدارة الجمعية لتوليد كلمة مرور مؤقتة جديدة.
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowForgotNotice(false)}
+                    className="p-1 text-slate-400 hover:text-slate-700 rounded-md transition-colors cursor-pointer shrink-0"
+                    aria-label="إغلاق التنبيه"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              )}
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="researcher-login-identifier"
+                  className="block text-xs font-semibold text-slate-700"
+                >
+                  رقم الموبايل أو البريد الإلكتروني
+                </label>
+                <div className="relative">
+                  <User
+                    size={16}
+                    aria-hidden="true"
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                  />
+                  <input
+                    id="researcher-login-identifier"
+                    name="identifier"
+                    type="text"
+                    autoComplete="username"
+                    dir="auto"
+                    value={identifier}
+                    onChange={(e) => {
+                      setIdentifier(e.target.value);
+                      if (errorMessage) setErrorMessage(null);
+                    }}
+                    placeholder="01011223344 أو البريد الإلكتروني"
+                    className="w-full h-11 pr-10 pl-3.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/20 focus-visible:border-[#005756] transition-colors"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="researcher-login-password"
+                  className="block text-xs font-semibold text-slate-700"
+                >
+                  كلمة المرور
+                </label>
+                <div className="relative">
+                  <Lock
+                    size={16}
+                    aria-hidden="true"
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                  />
+                  <input
+                    id="researcher-login-password"
+                    name="password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (errorMessage) setErrorMessage(null);
+                    }}
+                    placeholder="أدخل كلمة المرور"
+                    className="w-full h-11 pr-10 pl-11 bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/20 focus-visible:border-[#005756] transition-colors"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+                    className="absolute left-1.5 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100/80 transition-colors cursor-pointer"
+                  >
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 pt-0.5">
+                <IhsanCheckbox
+                  size="sm"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                  label="تذكر بياناتي"
+                  containerClassName="min-h-[36px]"
+                  labelClassName="text-xs font-medium text-slate-600"
+                />
+
+                <button
+                  type="button"
+                  onClick={() => setShowForgotNotice(true)}
+                  className="text-xs font-medium text-slate-500 hover:text-[#005756] transition-colors cursor-pointer py-1"
+                >
+                  نسيت كلمة المرور؟
+                </button>
+              </div>
+
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full h-11.5 mt-1 inline-flex items-center justify-center gap-2 rounded-xl bg-[#005756] hover:bg-[#004746] active:scale-[0.99] disabled:opacity-75 disabled:cursor-not-allowed text-white text-sm font-semibold transition-all cursor-pointer"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 size={17} className="animate-spin" />
+                    <span>جاري تسجيل الدخول...</span>
+                  </>
+                ) : (
+                  <span>تسجيل الدخول</span>
+                )}
+              </button>
+
+              {/* Quiet Demo Quick-Fill Link */}
+              <div className="pt-1 text-center">
+                <button
+                  type="button"
+                  onClick={handleFillResearcherDemo}
+                  className="text-xs font-medium text-slate-500 hover:text-[#005756] transition-colors cursor-pointer py-1"
+                >
+                  تعبئة بيانات الحساب التجريبي
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        {/* Calm Footer */}
+        <footer className="pt-6 pb-1 text-center space-y-1">
+          <p className="text-[11px] font-medium text-slate-400">منظومة إحسان · الإصدار v1.0.0</p>
+          <p className="text-[11px] text-slate-400">
+            شركة GenSystem للأنظمة الذكية والحلول السحابية
+          </p>
+        </footer>
+      </main>
+    </div>
+  );
+}

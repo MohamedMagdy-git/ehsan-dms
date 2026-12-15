@@ -14,27 +14,31 @@ import {
   isAdminActionCase,
   isAdminAssignedDraft,
   isCriticalPriority,
-  isUnreadAdminAlert,
 } from '@/lib/researcher/assignment';
+import type { ResearcherNotificationItem } from '@/lib/researcher/notifications';
 import { Case, CaseStatus } from '@/types/field-case';
 import { CaseCard } from './case-card';
 import { HomeUtilityHeader } from './home-utility-header';
 
 export interface HomeViewProps {
   cases: Case[];
+  notifications: ResearcherNotificationItem[];
   researcherName?: string;
   onNewCase: () => void;
   onOpenCases: () => void;
   onSelectCase: (id: string) => void;
+  onSelectNotification: (item: ResearcherNotificationItem) => void;
   onMarkAlertsRead?: () => void;
 }
 
 export function HomeView({
   cases,
+  notifications,
   researcherName = 'أحمد',
   onNewCase,
   onOpenCases,
   onSelectCase,
+  onSelectNotification,
   onMarkAlertsRead,
 }: HomeViewProps) {
   const [activeFilter, setActiveFilter] = useState<FollowUpFilter>(null);
@@ -44,8 +48,6 @@ export function HomeView({
     needsActionCount,
     criticalCount,
     activeCount,
-    alertCases,
-    unreadAlertsCount,
     displayedCases,
   } = useMemo(() => {
     const active = cases.filter((c) => c.status !== CaseStatus.Deleted);
@@ -55,12 +57,6 @@ export function HomeView({
     const urgent = active
       .filter((c) => isAdminActionCase(c) || isCriticalPriority(c.form.assessment.priority))
       .sort((a, b) => getFollowUpUrgencyWeight(b) - getFollowUpUrgencyWeight(a));
-
-    const alerts = active
-      .filter((c) => isAdminActionCase(c))
-      .sort((a, b) => getFollowUpUrgencyWeight(b) - getFollowUpUrgencyWeight(a));
-
-    const unreadCount = alerts.filter((c) => isUnreadAdminAlert(c)).length;
 
     const filtered =
       activeFilter === 'needs_action'
@@ -76,11 +72,14 @@ export function HomeView({
       needsActionCount: needsActionList.length,
       criticalCount: criticalList.length,
       activeCount: active.length,
-      alertCases: alerts,
-      unreadAlertsCount: unreadCount,
       displayedCases: activeFilter === 'all' ? filtered : filtered.slice(0, 3),
     };
   }, [activeFilter, cases]);
+
+  const unreadNotificationsCount = useMemo(
+    () => notifications.filter((item) => item.isUnread).length,
+    [notifications]
+  );
 
   const needsCompletionMeta = getCaseStatusMeta(CaseStatus.NeedsCompletion);
   const needsCompletionTextClass =
@@ -105,9 +104,9 @@ export function HomeView({
       <div className="space-y-4">
         <HomeUtilityHeader
           researcherName={researcherName}
-          alertCases={alertCases}
-          unreadCount={unreadAlertsCount}
-          onSelectCase={onSelectCase}
+          notifications={notifications}
+          unreadCount={unreadNotificationsCount}
+          onSelectNotification={onSelectNotification}
           onMarkAlertsRead={onMarkAlertsRead}
         />
 

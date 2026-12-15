@@ -8,19 +8,26 @@ import { useApp } from '@/context/app-context';
 import { useToast } from '@/context/toast-context';
 import {
   ACTIVITY_CATEGORY_OPTIONS,
-  buildMentionCandidates,
+  buildAssignedResearcherMention,
   playSendSound,
   type MentionCandidate,
 } from './activity-helpers';
 
 interface ActivityComposerProps {
   caseId: string;
+  assignedResearcherName?: string;
+  assignedResearcherId?: string;
   onNoteSent?: () => void;
 }
 
-export function ActivityComposer({ caseId, onNoteSent }: ActivityComposerProps) {
+export function ActivityComposer({
+  caseId,
+  assignedResearcherName,
+  assignedResearcherId,
+  onNoteSent,
+}: ActivityComposerProps) {
   const { user } = useAuth();
-  const { researcherProfiles, allSessionProfiles, addCaseNote } = useApp();
+  const { researcherProfiles, addCaseNote } = useApp();
   const { toast } = useToast();
 
   const [content, setContent] = useState('');
@@ -34,9 +41,16 @@ export function ActivityComposer({ caseId, onNoteSent }: ActivityComposerProps) 
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   const mentionCandidates = useMemo(
-    () => buildMentionCandidates(allSessionProfiles, researcherProfiles),
-    [allSessionProfiles, researcherProfiles]
+    () =>
+      buildAssignedResearcherMention(
+        assignedResearcherName,
+        assignedResearcherId,
+        researcherProfiles
+      ),
+    [assignedResearcherName, assignedResearcherId, researcherProfiles]
   );
+
+  const hasAssignedResearcher = mentionCandidates.length > 0;
 
   const filteredCandidates = useMemo(() => {
     const q = mentionQuery.trim().toLowerCase();
@@ -135,11 +149,17 @@ export function ActivityComposer({ caseId, onNoteSent }: ActivityComposerProps) 
       {mentionOpen && (
         <div
           role="listbox"
-          aria-label="الإشارة إلى أحد أعضاء الفريق"
-          className="absolute bottom-full right-0 left-0 mb-2 bg-white border border-slate-200 rounded-xl shadow-lg max-h-48 overflow-y-auto divide-y divide-slate-100 z-30"
+          aria-label="الإشارة إلى الباحث المسؤول"
+          className="absolute bottom-full right-0 left-0 mb-2 bg-white border border-slate-200 rounded-xl shadow-sm max-h-48 overflow-y-auto divide-y divide-slate-100 z-30"
         >
-          {filteredCandidates.length === 0 ? (
-            <div className="px-3.5 py-2.5 text-xs text-slate-400">لا يوجد عضو مطابق للاسم</div>
+          {!hasAssignedResearcher ? (
+            <div className="px-3.5 py-2.5 text-xs text-slate-500">
+              لم يتم إسناد باحث لهذه الحالة بعد
+            </div>
+          ) : filteredCandidates.length === 0 ? (
+            <div className="px-3.5 py-2.5 text-xs text-slate-400">
+              لا يوجد تطابق مع الباحث المسؤول عن الحالة
+            </div>
           ) : (
             filteredCandidates.map((c) => (
               <button
@@ -163,7 +183,7 @@ export function ActivityComposer({ caseId, onNoteSent }: ActivityComposerProps) 
           onChange={handleContentChange}
           onKeyDown={handleKeyDown}
           rows={2}
-          placeholder="اكتب ملاحظة أو إشارة للزملاء... (اضغط Ctrl + Enter للإرسال)"
+          placeholder="اكتب ملاحظة للباحث أو فريق المتابعة... (اضغط Ctrl + Enter للإرسال)"
           className="w-full resize-none min-h-[48px] max-h-[140px] text-xs sm:text-[13px] text-slate-800 placeholder:text-slate-400 bg-transparent border-0 focus:outline-hidden leading-relaxed"
         />
       </div>
@@ -172,14 +192,28 @@ export function ActivityComposer({ caseId, onNoteSent }: ActivityComposerProps) 
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
+            disabled={!hasAssignedResearcher}
             onClick={() => {
+              if (!hasAssignedResearcher) return;
               setMentionQuery('');
               setMentionRange(null);
               setMentionOpen((prev) => !prev);
             }}
-            className="w-7 h-7 rounded-lg text-slate-500 hover:text-[#005756] hover:bg-slate-100 inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
-            title="إشارة لزميل (@)"
-            aria-label="إشارة لزميل"
+            className={`w-7 h-7 rounded-lg inline-flex items-center justify-center shrink-0 transition-colors ${
+              hasAssignedResearcher
+                ? 'text-slate-500 hover:text-[#005756] hover:bg-slate-100 cursor-pointer'
+                : 'text-slate-300 cursor-not-allowed'
+            }`}
+            title={
+              hasAssignedResearcher
+                ? 'إشارة للباحث المسؤول (@)'
+                : 'لم يتم إسناد باحث لهذه الحالة بعد'
+            }
+            aria-label={
+              hasAssignedResearcher
+                ? 'إشارة للباحث المسؤول'
+                : 'لم يتم إسناد باحث لهذه الحالة بعد'
+            }
           >
             <AtSign size={14} />
           </button>

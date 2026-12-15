@@ -8,7 +8,6 @@ import {
   UserCheck,
   FileSpreadsheet,
   Sliders,
-  BookOpenCheck,
 } from 'lucide-react';
 import { NAVIGATION_SECTIONS } from '@/lib/navigation-config';
 
@@ -70,12 +69,6 @@ export function buildAdminNavGroups({
           id: 'researcher-profile',
           label: NAVIGATION_SECTIONS['researcher-profile'].sidebarLabel,
           icon: UserCheck,
-          badge: null,
-        },
-        {
-          id: 'researcher-guide',
-          label: NAVIGATION_SECTIONS['researcher-guide'].sidebarLabel,
-          icon: BookOpenCheck,
           badge: null,
         },
       ],

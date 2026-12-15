@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { ArrowUpDown, Inbox, Search } from 'lucide-react';
+import { ArrowRight, ArrowUpDown, Inbox, Search } from 'lucide-react';
 import { formatCaseCode } from '@/lib/case-code';
 import { type CanonicalCaseStatus, normalizeCaseStatus } from '@/lib/case-status';
 import type { Case } from '@/types/field-case';
@@ -13,12 +13,13 @@ export interface ScheduleViewProps {
   cases: Case[];
   onSelectCase: (id: string) => void;
   onStartVisit?: (id: string) => void;
+  onBack?: () => void;
 }
 
 const isNeedsVisit = (status: CanonicalCaseStatus): boolean =>
   status === 'needs_revision' || status === 'needs_update' || status === 'draft';
 
-export function ScheduleView({ cases, onSelectCase, onStartVisit }: ScheduleViewProps) {
+export function ScheduleView({ cases, onSelectCase, onStartVisit, onBack }: ScheduleViewProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState<VisitFilterId>('all');
   const [sortByPriority, setSortByPriority] = useState(false);
@@ -111,10 +112,20 @@ export function ScheduleView({ cases, onSelectCase, onStartVisit }: ScheduleView
       aria-label="زياراتي الميدانية"
       className="flex-1 bg-[#F8FAFC] px-4 pt-4 pb-4 space-y-3.5"
     >
-      {/* Header Row with Tinted Glass Count Badge */}
+      {/* Header Row with Optional Back Button & Count Badge */}
       <div className="flex items-center gap-2.5">
+        {onBack && (
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label="الرجوع إلى المزيد"
+            className="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors cursor-pointer shrink-0"
+          >
+            <ArrowRight size={17} aria-hidden="true" />
+          </button>
+        )}
         <h1 className="text-xl font-bold text-slate-800 tracking-tight">زياراتي الميدانية</h1>
-        <span className="rounded-full bg-[#005756]/[0.08] backdrop-blur-md border border-[#005756]/25 ring-1 ring-inset ring-white/70 shadow-[0_1px_2px_rgba(0,87,86,0.06)] px-3 py-1 text-xs font-semibold text-[#005756] tabular-nums whitespace-nowrap">
+        <span className="rounded-full bg-[#005756]/[0.08] border border-[#005756]/25 px-3 py-1 text-xs font-semibold text-[#005756] tabular-nums whitespace-nowrap">
           {activeCases.length} زيارات
         </span>
       </div>

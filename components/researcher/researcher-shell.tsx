@@ -8,6 +8,7 @@ export type { ResearcherTabId, ResearcherViewMode } from './bottom-nav';
 export interface ResearcherShellProps {
   activeTab: ResearcherViewMode;
   casesCount: number;
+  pendingDeliveriesCount?: number;
   onTabChange: (tabId: ResearcherTabId) => void;
   onNewCase: () => void;
   children: React.ReactNode;
@@ -16,6 +17,7 @@ export interface ResearcherShellProps {
 export function ResearcherShell({
   activeTab,
   casesCount,
+  pendingDeliveriesCount = 0,
   onTabChange,
   onNewCase,
   children,
@@ -35,6 +37,7 @@ export function ResearcherShell({
         <BottomNav
           activeTab={activeTab}
           casesCount={casesCount}
+          pendingDeliveriesCount={pendingDeliveriesCount}
           onTabChange={onTabChange}
           onNewCase={onNewCase}
         />

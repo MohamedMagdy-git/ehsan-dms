@@ -1,8 +1,14 @@
 'use client';
 
-import React from 'react';
-import { Phone, Mail, Calendar, Pencil, UserX, UserCheck } from 'lucide-react';
+import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Phone, Mail, Calendar, Pencil, UserX, UserCheck, Copy, Check, Eye } from 'lucide-react';
 import type { ResearcherProfile } from '@/types';
+import { useAuth } from '@/context/auth-context';
+import {
+  buildResearcherCredentialsCopyText,
+  getEffectiveResearcherPassword,
+} from '@/lib/auth-credentials';
 import { formatArabicCaseCount, getAvatarInitial } from './researcher-profile-helpers';
 
 interface ResearcherIdentityCardProps {
@@ -42,6 +48,40 @@ export function ResearcherIdentityCard({
   onReactivate,
   onRequestDeactivate,
 }: ResearcherIdentityCardProps) {
+  const router = useRouter();
+  const { role: authRole, loginAsResearcherPreview } = useAuth();
+  const [copiedCredentials, setCopiedCredentials] = useState(false);
+
+  // TEMP_DEV_PREVIEW_ACTION
+  const canPreviewResearcherAccount =
+    !isResearcherRole && authRole === 'admin' && !isCurrentInactive;
+
+  // TEMP_DEV_PREVIEW_ACTION
+  const handlePreviewAsResearcher = () => {
+    if (!canPreviewResearcherAccount) return;
+    if (loginAsResearcherPreview(currentResearcher.id)) {
+      router.push('/researcher');
+    }
+  };
+
+  const handleCopyCredentials = async () => {
+    const text = buildResearcherCredentialsCopyText({
+      name: currentResearcher.name,
+      phone: currentResearcher.phone,
+      email: currentResearcher.email,
+      password: getEffectiveResearcherPassword(currentResearcher),
+    });
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      }
+      setCopiedCredentials(true);
+      setTimeout(() => setCopiedCredentials(false), 2200);
+    } catch {
+      setCopiedCredentials(false);
+    }
+  };
+
   return (
     <section className="bg-white rounded-xl border border-slate-200/80 shadow-none overflow-hidden">
       <div className="p-4 sm:p-6 flex flex-col lg:flex-row lg:items-start justify-between gap-3.5 sm:gap-5">
@@ -110,6 +150,36 @@ export function ResearcherIdentityCard({
 
           {!isResearcherRole ? (
             <div className="flex flex-wrap items-center gap-2 pt-0.5">
+              {/* TEMP_DEV_PREVIEW_ACTION */}
+              {canPreviewResearcherAccount && (
+                <button
+                  type="button"
+                  onClick={handlePreviewAsResearcher}
+                  className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-[#005756]/25 hover:border-[#005756]/45 bg-[#005756]/[0.05] hover:bg-[#005756]/[0.09] text-[#005756] shadow-none text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  <Eye size={13} className="shrink-0" />
+                  <span>معاينة بحساب الباحث</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={handleCopyCredentials}
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-slate-200 hover:border-slate-300 bg-white hover:bg-slate-50 text-slate-700 shadow-none text-xs font-medium transition-colors cursor-pointer"
+              >
+                {copiedCredentials ? (
+                  <>
+                    <Check size={13} className="text-[#005756] shrink-0" />
+                    <span className="text-[#005756]">تم نسخ بيانات الدخول</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy size={13} className="text-slate-400 shrink-0" />
+                    <span>نسخ بيانات الدخول</span>
+                  </>
+                )}
+              </button>
+
               <button
                 type="button"
                 onClick={onEdit}

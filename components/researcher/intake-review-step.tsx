@@ -12,7 +12,7 @@ export interface IntakeReviewStepProps {
   answers: Answers;
   answeredCount: number;
   unansweredQuestions: Array<{ question: Question; index: number }>;
-  missingRequiredCount: number;
+  missingCount: number;
   financialGap: number;
   finalPriority: PriorityLevel;
   onEditQuestion: (index: number) => void;
@@ -45,12 +45,12 @@ export function IntakeReviewStep({
   answers,
   answeredCount,
   unansweredQuestions,
-  missingRequiredCount,
+  missingCount,
   financialGap,
   finalPriority,
   onEditQuestion,
 }: IntakeReviewStepProps) {
-  const isReadyToSubmit = missingRequiredCount === 0;
+  const isReadyToSubmit = missingCount === 0;
   const statusText = isReadyToSubmit ? 'جاهزة للإرسال' : 'تحتاج استكمال';
 
   const answeredItems = useMemo(
@@ -87,7 +87,11 @@ export function IntakeReviewStep({
         </div>
 
         <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
-          <span>اضغط على أي بند أدناه لتعديله والعودة مباشرة</span>
+          <span>
+            {isReadyToSubmit
+              ? 'اضغط على أي بند أدناه لتعديله والعودة مباشرة'
+              : 'استكمل البنود الناقصة لإرسال الملف للمراجعة، أو احفظه كمسودة للمتابعة لاحقاً.'}
+          </span>
           <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#005756] shrink-0">
             <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[#005756]" />
             <span>يتم الحفظ تلقائياً</span>
@@ -100,17 +104,17 @@ export function IntakeReviewStep({
           <span className="text-xs text-slate-500 block">الأسئلة المجابة</span>
           <p className="tabular-nums text-xl font-bold text-slate-900">
             {answeredCount}{' '}
-            <span className="text-xs font-medium text-slate-400">/ {questions.length}</span>
+            <span className="text-xs font-medium text-slate-500">من {questions.length}</span>
           </p>
         </div>
 
         <div className="rounded-2xl bg-white border border-slate-200/80 p-3.5 space-y-1">
           <span className="text-xs text-slate-500 flex items-center gap-1">
-            <AlertCircle size={13} className="text-slate-400" aria-hidden="true" />
-            <span>غير مجابة</span>
+            <AlertCircle size={13} className="text-amber-600" aria-hidden="true" />
+            <span>البنود الناقصة</span>
           </span>
           <p className="tabular-nums text-xl font-bold text-slate-900">
-            {unansweredQuestions.length}
+            {missingCount}
           </p>
         </div>
 
@@ -150,7 +154,7 @@ export function IntakeReviewStep({
                     {question.label}
                   </span>
                   <span className="block text-[11px] text-slate-500 mt-0.5">
-                    {question.section} · {question.required ? 'مطلوب' : 'اختياري'}
+                    {question.section} · ناقص
                   </span>
                 </div>
                 <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#005756] shrink-0">

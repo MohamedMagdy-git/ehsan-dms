@@ -1,4 +1,5 @@
 import type { BeneficiaryCase } from '@/types';
+import { computeUnifiedSurveyProgressFromBeneficiaryCase } from '@/lib/unified-survey-progress';
 import {
   SURVEY_SECTIONS,
   type SurveyCompletenessResult,
@@ -57,15 +58,16 @@ export function getFieldSurveyQuestionAnswers(c: BeneficiaryCase): SurveyQuestio
 
 export function calculateFieldSurveyCompleteness(c: BeneficiaryCase): SurveyCompletenessResult {
   const questions = getFieldSurveyQuestionAnswers(c);
-  const totalFields = questions.length;
-  const completedFields = questions.filter((q) => q.isFulfilled).length;
-  const completenessPercentage =
-    totalFields > 0 ? Math.round((completedFields / totalFields) * 100) : 100;
-  const missingQuestions = questions.filter((q) => q.isMissingRequired);
-  const missingCount = missingQuestions.length;
-  const isComplete = missingCount === 0;
+  const unified = computeUnifiedSurveyProgressFromBeneficiaryCase(c, {
+    includeLocalDraft: false,
+  });
 
-  const missingItems = missingQuestions.map((q) => q.missingLabel || q.question);
+  const totalFields = unified.totalCount;
+  const completedFields = unified.completedCount;
+  const completenessPercentage = unified.percentage;
+  const missingCount = unified.missingCount;
+  const isComplete = missingCount === 0;
+  const missingItems = unified.missingItems.map((item) => item.question.label);
 
   let statusBadge: SurveyCompletenessResult['statusBadge'];
   if (isComplete) {

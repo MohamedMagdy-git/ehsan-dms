@@ -3,6 +3,7 @@ import type { Answers } from '@/lib/researcher/intake-engine';
 
 export const RESEARCHER_OFFLINE_QUEUE_KEY = 'ehsan_researcher_offline_queue';
 export const RESEARCHER_OFFLINE_QUEUE_EVENT = 'ehsan_researcher_offline_queue_updated';
+export const RESEARCHER_DRAFT_EVENT = 'ehsan_researcher_draft_updated';
 
 export interface ResearcherDraftPayload {
   answers: Answers;
@@ -81,6 +82,7 @@ export function saveResearcherDraft(
   };
   try {
     window.localStorage.setItem(key, JSON.stringify(fullPayload));
+    window.dispatchEvent(new Event(RESEARCHER_DRAFT_EVENT));
     return true;
   } catch {
     try {
@@ -89,6 +91,7 @@ export function saveResearcherDraft(
         answers: stripLargeDataUrls(fullPayload.answers),
       };
       window.localStorage.setItem(key, JSON.stringify(compactPayload));
+      window.dispatchEvent(new Event(RESEARCHER_DRAFT_EVENT));
       return true;
     } catch {
       return false;
@@ -100,6 +103,7 @@ export function clearResearcherDraft(caseId?: string | null): void {
   if (!hasStorage()) return;
   try {
     window.localStorage.removeItem(getResearcherDraftKey(caseId));
+    window.dispatchEvent(new Event(RESEARCHER_DRAFT_EVENT));
   } catch {
     // Ignore storage cleanup error
   }

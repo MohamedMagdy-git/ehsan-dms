@@ -13,6 +13,7 @@ import { IntakeReviewStep } from './intake-review-step';
 import { IntakeStepsDrawer } from './intake-steps-drawer';
 import { IntakeSuccessScreen } from './intake-success-screen';
 import { QuestionField } from './question-field';
+import { isAnswerFilled } from './survey-progress-helper';
 
 export interface IntakeSubmitMeta {
   skippedCount: number;
@@ -27,6 +28,7 @@ export interface IntakeSubmitResult {
 
 export interface IntakeViewProps {
   initialAnswers?: Answers;
+  initialStepIndex?: number;
   caseId?: string;
   onSaveDraft: (answers: Answers) => void;
   onSubmitReview: (answers: Answers, priority: PriorityLevel, financialGap: number, meta: IntakeSubmitMeta) => IntakeSubmitResult | void;
@@ -36,16 +38,9 @@ export interface IntakeViewProps {
   hideHeader?: boolean;
 }
 
-const isFilled = (val: unknown): boolean => {
-  if (val === null || val === undefined || val === '') return false;
-  if (typeof val === 'string') return val.trim().length > 0;
-  if (Array.isArray(val)) return val.some((item) => String(item).trim().length > 0);
-  if (typeof val === 'object') return Object.values(val).some((v) => Boolean(v));
-  return true;
-};
-
 export function IntakeView({
   initialAnswers,
+  initialStepIndex,
   caseId,
   onSaveDraft,
   onSubmitReview,
@@ -58,7 +53,11 @@ export function IntakeView({
   const [answers, setAnswers] = useState<Answers>(() =>
     initialDraft ? { ...(initialAnswers ?? {}), ...initialDraft.answers } : { ...(initialAnswers ?? {}) }
   );
-  const [currentIndex, setCurrentIndex] = useState<number>(() => initialDraft?.currentIndex ?? 0);
+  const [currentIndex, setCurrentIndex] = useState<number>(() =>
+    typeof initialStepIndex === 'number' && initialStepIndex >= 0
+      ? initialStepIndex
+      : (initialDraft?.currentIndex ?? 0)
+  );
   const [skippedKeys, setSkippedKeys] = useState<string[]>(() => initialDraft?.skippedKeys ?? []);
   const [isReviewMode, setIsReviewMode] = useState(false);
   const [returnToReview, setReturnToReview] = useState(false);
@@ -72,7 +71,7 @@ export function IntakeView({
   const totalSteps = questions.length + 1;
   const currentStepNumber = isReviewMode ? totalSteps : safeIndex + 1;
   const progressPercent = totalSteps > 0 ? Math.round((currentStepNumber / totalSteps) * 100) : 0;
-  const hasAnyInput = useMemo(() => Object.values(answers).some((v) => isFilled(v)), [answers]);
+  const hasAnyInput = useMemo(() => Object.values(answers).some((v) => isAnswerFilled(v)), [answers]);
 
   // Auto-save per-case draft to localStorage
   useEffect(() => {
@@ -88,20 +87,18 @@ export function IntakeView({
     typeof answers.priority === 'number' && answers.priority >= 1 && answers.priority <= 5 ? answers.priority : suggestedPriority
   ) as PriorityLevel;
 
-  const answeredIds = useMemo(() => new Set(questions.filter((q) => isFilled(answers[q.id])).map((q) => q.id)), [answers, questions]);
+  const answeredIds = useMemo(() => new Set(questions.filter((q) => isAnswerFilled(answers[q.id])).map((q) => q.id)), [answers, questions]);
   const unansweredQuestions = useMemo(
     () => questions.map((question, index) => ({ question, index })).filter(({ question }) => !answeredIds.has(question.id)),
     [answeredIds, questions]
   );
-  const missingRequiredCount = useMemo(
-    () => unansweredQuestions.filter(({ question }) => Boolean(question.required)).length,
-    [unansweredQuestions]
-  );
-  const isCurrentBlocked = Boolean(!isReviewMode && currentQuestion?.required && !isFilled(answers[currentQuestion.id]));
+  const missingCount = unansweredQuestions.length;
+  const isCurrentAnswered = Boolean(currentQuestion && isAnswerFilled(answers[currentQuestion.id]));
+  const isCurrentBlocked = Boolean(!isReviewMode && !isCurrentAnswered);
 
   const handleAnswerChange = useCallback((key: string, val: unknown) => {
     setAnswers((prev) => ({ ...prev, [key]: val }));
-    if (isFilled(val)) setSkippedKeys((prev) => prev.filter((k) => k !== key));
+    if (isAnswerFilled(val)) setSkippedKeys((prev) => prev.filter((k) => k !== key));
   }, []);
 
   const handleGpsChange = useCallback((gps: ResearcherGpsPoint | undefined) => setAnswers((prev) => ({ ...prev, gps_location: gps })), []);
@@ -120,7 +117,7 @@ export function IntakeView({
   }, [isReviewMode, returnToReview, safeIndex]);
 
   const handleSkip = useCallback(() => {
-    if (!currentQuestion || currentQuestion.required) return;
+    if (!currentQuestion) return;
     setSkippedKeys((prev) => (prev.includes(currentQuestion.id) ? prev : [...prev, currentQuestion.id]));
     advanceStep();
   }, [advanceStep, currentQuestion]);
@@ -150,13 +147,13 @@ export function IntakeView({
   }, [caseId, onBack]);
 
   const handleSubmitFinal = useCallback(() => {
-    if (missingRequiredCount > 0) return;
+    if (missingCount > 0) return;
     clearResearcherDraft(caseId);
-    const result = onSubmitReview(answers, finalPriority, gap, { skippedCount: unansweredQuestions.length, totalQuestions: questions.length });
+    const result = onSubmitReview(answers, finalPriority, gap, { skippedCount: missingCount, totalQuestions: questions.length });
     const fallbackHead = typeof answers.head_name === 'string' ? answers.head_name.trim() : '';
     const isOffline = result?.isOffline ?? (typeof navigator !== 'undefined' && !navigator.onLine);
     setSubmittedResult({ caseCode: result?.caseCode ?? formatCaseCode(caseId), isOffline, headName: result?.headName ?? fallbackHead });
-  }, [answers, caseId, finalPriority, gap, missingRequiredCount, onSubmitReview, questions.length, unansweredQuestions.length]);
+  }, [answers, caseId, finalPriority, gap, missingCount, onSubmitReview, questions.length]);
 
   const handleStartNewCase = useCallback(() => {
     clearResearcherDraft(caseId);
@@ -188,7 +185,7 @@ export function IntakeView({
   const activeSectionLabel = isReviewMode ? 'مراجعة الدراسة' : (currentQuestion?.section ?? 'الاستمارة');
   const showPreviousButton = isReviewMode || returnToReview || safeIndex > 0;
   const isMultiChoice = currentQuestion?.type === 'multi' || currentQuestion?.type === 'grid';
-  const primaryDisabled = isReviewMode ? missingRequiredCount > 0 : isCurrentBlocked;
+  const primaryDisabled = isReviewMode ? missingCount > 0 : isCurrentBlocked;
 
   return (
     <div dir="rtl" data-case-id={caseId} className="min-h-screen bg-[#F8FAFC] flex flex-col justify-between">
@@ -226,14 +223,14 @@ export function IntakeView({
           </header>
         )}
 
-        <main className="px-4 py-5 pb-24">
+        <main className="px-4 py-5 pb-28">
           {isReviewMode ? (
             <IntakeReviewStep
               questions={questions}
               answers={answers}
               answeredCount={answeredIds.size}
               unansweredQuestions={unansweredQuestions}
-              missingRequiredCount={missingRequiredCount}
+              missingCount={missingCount}
               financialGap={gap}
               finalPriority={finalPriority}
               onEditQuestion={handleEditFromReview}
@@ -242,9 +239,11 @@ export function IntakeView({
             currentQuestion && (
               <div className="space-y-4">
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2 text-xs text-slate-500 min-h-[20px]">
-                    <span className="font-medium">{currentQuestion.required ? 'مطلوب' : 'اختياري'}</span>
-                    {!currentQuestion.required && (
+                  <div className="flex items-center justify-between gap-2 text-xs min-h-[20px]">
+                    <span className={isCurrentAnswered ? 'font-semibold text-[#005756]' : 'font-medium text-amber-700'}>
+                      {isCurrentAnswered ? 'مكتمل' : 'ناقص'}
+                    </span>
+                    {!isCurrentAnswered && (
                       <button
                         type="button"
                         onClick={handleSkip}
@@ -273,7 +272,7 @@ export function IntakeView({
         </main>
       </div>
 
-      <footer className="sticky bottom-0 z-20 bg-white border-t border-slate-100 px-4 py-3">
+      <footer className="sticky bottom-0 z-20 bg-white border-t border-slate-100 px-4 py-3 space-y-2">
         <div className="flex items-center gap-2.5">
           <button
             type="button"
@@ -306,6 +305,16 @@ export function IntakeView({
             </button>
           )}
         </div>
+
+        {isReviewMode && missingCount > 0 && (
+          <button
+            type="button"
+            onClick={handleSaveAndExit}
+            className="w-full h-11 px-4 rounded-2xl border border-[#005756]/30 bg-white hover:bg-slate-50 text-[#005756] text-sm font-bold inline-flex items-center justify-center transition-colors cursor-pointer whitespace-nowrap"
+          >
+            حفظ كمسودة
+          </button>
+        )}
       </footer>
 
       <IntakeStepsDrawer

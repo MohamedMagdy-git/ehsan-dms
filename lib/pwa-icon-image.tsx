@@ -1,5 +1,7 @@
 import { ImageResponse } from 'next/og';
 
+export type PwaIconPurpose = 'any' | 'maskable';
+
 const IHSAN_ARC_PATH =
   'M232.21,1383.64C93.57,1023.47,267.89,738.16,660.45,732.71c285.91-4,636.09,28.9,721.48-420.19-306,298-599.84,90.91-966.34,191.27-448.79,122.92-570.8,649.36-183.38,879.85';
 const IHSAN_DOT_PATH =
@@ -7,10 +9,12 @@ const IHSAN_DOT_PATH =
 
 export function createIhsanIconResponse(
   size: number,
-  init?: { headers?: HeadersInit }
+  init?: { headers?: HeadersInit; purpose?: PwaIconPurpose }
 ) {
-  // ~22% safe-zone margin on all sides so maskable circular/squircle crops never clip the emblem
-  const logoSize = Math.round(size * 0.56);
+  const purpose = init?.purpose ?? 'maskable';
+  // Maskable icons keep ~23% safe-zone padding so circular/squircle crops never clip the emblem
+  const ratio = purpose === 'maskable' ? 0.54 : 0.64;
+  const logoSize = Math.round(size * ratio);
 
   return new ImageResponse(
     (

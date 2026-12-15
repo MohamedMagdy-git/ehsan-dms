@@ -189,6 +189,8 @@ export function CaseDetailsModal({ initialTab }: CaseDetailsModalProps = {}) {
               <TabActivity
                 caseId={currentCase.id}
                 caseCode={currentCase.code}
+                assignedResearcherName={currentCase.assignedResearcher}
+                assignedResearcherId={currentCase.researcherId}
                 caseVisits={data.caseVisits}
                 notes={data.accessibleCaseNotes}
                 initialSubTab={selectedCaseTab === 'visits' ? 'visits' : 'notes'}

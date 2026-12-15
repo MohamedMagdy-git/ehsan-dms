@@ -1,10 +1,16 @@
 import type {
   BreadwinnerEducationLevel,
+  BreadwinnerMaritalStatus,
   BreadwinnerWorkAbility,
   CaseStudyReport,
   ChildEducationStatus as SurveyChildEducationStatus,
+  ChildWorkStatus as SurveyChildWorkStatus,
+  HealthCoverageType,
   HousingCondition,
+  MemberMedicalAttachments,
   PriorityLevel as AppPriorityLevel,
+  RelativeRelationType,
+  SurveyAssetCategory,
   SurveyHousingType,
   SurveyPriorityRating,
   UnifiedMobileSurveyData,
@@ -12,15 +18,22 @@ import type {
 import {
   AidFrequency,
   AidType,
+  AssetType,
   Case,
   ChildEducationStatus,
   EducationLevel,
+  FamilyRelation,
+  HealthCoverage,
   HousingType,
+  MaritalStatus,
   PriorityLevel,
+  WorkCapacityChild,
   WorkCapacityHead,
+  WorkCapacityOther,
 } from '@/types/field-case';
 import type { Answers } from '@/lib/researcher/intake-engine';
 import { extractDocName, parseGpsPoint } from '@/lib/researcher/case-mappers';
+import { computeSurveyProgress } from '@/lib/unified-survey-progress';
 
 const asStr = (v: unknown, fallback = ''): string =>
   typeof v === 'string' && v.trim() ? v.trim() : fallback;
@@ -30,6 +43,8 @@ const asNum = (v: unknown, fallback = 0): number => {
 };
 const asArr = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+const asRecord = (v: unknown): Record<string, unknown> =>
+  v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
 
 function mapLevelToAppPriority(level: PriorityLevel): AppPriorityLevel {
   if (level >= 5) return 'critical';
@@ -54,6 +69,14 @@ function mapFieldHousingToCondition(ht: string): HousingCondition {
   return 'rent_unstable';
 }
 
+function mapMaritalToSurvey(raw: string): BreadwinnerMaritalStatus | '' {
+  if (raw === MaritalStatus.Married) return 'متزوج/ة';
+  if (raw === MaritalStatus.Widowed) return 'أرمل/ة';
+  if (raw === MaritalStatus.Divorced) return 'مطلق/ة';
+  if (raw === MaritalStatus.Single) return 'أعزب/عزباء';
+  return '';
+}
+
 function mapHeadEducationToSurvey(raw: string): BreadwinnerEducationLevel | '' {
   if (raw === EducationLevel.Illiterate) return 'لا يقرأ ولا يكتب';
   if (raw === EducationLevel.Literate) return 'يقرأ ويكتب';
@@ -65,9 +88,18 @@ function mapHeadEducationToSurvey(raw: string): BreadwinnerEducationLevel | '' {
 }
 
 function mapHeadWorkToSurvey(raw: string): BreadwinnerWorkAbility | '' {
-  if (raw === WorkCapacityHead.AbleAndWorking) return 'قادر ويعمل بشكل دائم';
-  if (raw === WorkCapacityHead.AbleNotWorking) return 'لا يعمل';
-  if (raw === WorkCapacityHead.UnableIllness || raw === WorkCapacityHead.UnableOldAge) {
+  if (raw === WorkCapacityHead.AbleAndWorking || raw === WorkCapacityOther.AbleAndWorking) {
+    return 'قادر ويعمل بشكل دائم';
+  }
+  if (raw === WorkCapacityHead.AbleNotWorking || raw === WorkCapacityOther.AbleNotWorking) {
+    return 'لا يعمل';
+  }
+  if (
+    raw === WorkCapacityHead.UnableIllness ||
+    raw === WorkCapacityHead.UnableOldAge ||
+    raw === WorkCapacityOther.Unable ||
+    raw === WorkCapacityOther.Elderly
+  ) {
     return 'غير قادر على العمل';
   }
   return '';
@@ -79,6 +111,57 @@ function mapChildEduToSurvey(raw: string): SurveyChildEducationStatus | '' {
   if (raw === ChildEducationStatus.DroppedOut) return 'منقطع عن الدراسة';
   if (raw === ChildEducationStatus.Graduated) return 'خريج';
   return '';
+}
+
+function mapChildWorkToSurvey(raw: string): SurveyChildWorkStatus | '' {
+  if (raw === WorkCapacityChild.Works) return 'يعمل بشكل دائم';
+  if (
+    raw === WorkCapacityChild.Student ||
+    raw === WorkCapacityChild.Searching ||
+    raw === WorkCapacityChild.CannotWork
+  ) {
+    return 'لا يعمل';
+  }
+  return '';
+}
+
+function mapRelationToSurvey(raw: string): RelativeRelationType | '' {
+  if (raw === FamilyRelation.Father) return 'الأب';
+  if (raw === FamilyRelation.Mother) return 'الأم';
+  if (raw === FamilyRelation.FatherInLaw) return 'الحماة';
+  if (raw === FamilyRelation.BrotherSister) return 'الأخ';
+  if (raw) return 'قريب آخر';
+  return '';
+}
+
+function mapCoverageToSurvey(raw: string): HealthCoverageType | '' {
+  if (raw === HealthCoverage.HealthInsurance) return 'تأمين صحي حكومي';
+  if (raw === HealthCoverage.StateFunded) return 'علاج على نفقة الدولة';
+  if (raw === HealthCoverage.Charity) return 'تأمين خاص / نقابة';
+  if (raw === HealthCoverage.None) return 'غير مؤمن عليه';
+  return '';
+}
+
+function mapAssetsToSurvey(list: string[]): SurveyAssetCategory[] {
+  const mapped = new Set<SurveyAssetCategory>();
+  for (const item of list) {
+    if (item === AssetType.None) mapped.add('لا يوجد');
+    else if (item === AssetType.AgriculturalLand) mapped.add('أرض');
+    else if (item === AssetType.Building) mapped.add('عقار');
+    else if (item === AssetType.Vehicle) mapped.add('سيارة');
+    else if (item === AssetType.Livestock) mapped.add('ماشية');
+    else if (item === AssetType.CommercialActivity) mapped.add('محل');
+  }
+  return Array.from(mapped);
+}
+
+function mapMedicalAttachments(raw: unknown): MemberMedicalAttachments {
+  const rec = asRecord(raw);
+  return {
+    recentMedicalReport: extractDocName(rec['تقرير طبي حديث']),
+    treatmentPrescription: extractDocName(rec['روشتة العلاج']),
+    labTestsAndRays: extractDocName(rec['تحاليل وأشعة']),
+  };
 }
 
 function collectUploadedFiles(
@@ -123,15 +206,7 @@ export function buildCaseStudyReportFromAnswers(params: {
   skippedCount?: number;
   totalQuestions?: number;
 }): CaseStudyReport {
-  const {
-    existingCase,
-    answers,
-    priority,
-    gap,
-    researcherName,
-    skippedCount = 0,
-    totalQuestions = 1,
-  } = params;
+  const { existingCase, answers, priority, gap, researcherName } = params;
   const nowIso = new Date().toISOString();
   const today = nowIso.slice(0, 10);
   const gps = parseGpsPoint(answers.gps_location);
@@ -155,6 +230,20 @@ export function buildCaseStudyReportFromAnswers(params: {
   const aidType = asStr(answers.aid_type, AidType.Financial);
   const requestedAmount = asNum(answers.requested_amount, Math.max(0, gap));
 
+  const headDocsRec = asRecord(answers.head_docs);
+  const civilDocFile = extractDocName(asRecord(answers.head_civil_doc)['شهادة الوفاة أو قسيمة الطلاق']);
+
+  const expatMembers = Array.isArray(answers.expat_details)
+    ? (answers.expat_details as Array<Record<string, unknown>>)
+        .map((row, idx) => ({
+          memberId: `expat-${idx + 1}`,
+          memberName: asStr(row['اسم الشخص'] ?? row.personName),
+          memberRelation: 'فرد من الأسرة',
+          expatSituationDescription: asStr(row['التفاصيل'] ?? row.details),
+        }))
+        .filter((e) => e.memberName || e.expatSituationDescription)
+    : [];
+
   const mobileSurvey: UnifiedMobileSurveyData = {
     section1: {
       needReasons: reasons.length > 0 ? reasons : ['فقراء'],
@@ -162,6 +251,7 @@ export function buildCaseStudyReportFromAnswers(params: {
       visitorName: researcherName,
       visitDate: today,
       referralMethod: asStr(answers.referral_source, 'بحث ميداني مباشر'),
+      deathOrDivorceCertificateFile: civilDocFile,
     },
     section2: {
       fullName: headName,
@@ -169,8 +259,7 @@ export function buildCaseStudyReportFromAnswers(params: {
       nationalId: asStr(answers.head_nid, existingCase?.form.head.nationalId ?? ''),
       birthDate: '',
       age: null,
-      maritalStatus:
-        (asStr(answers.head_marital) as UnifiedMobileSurveyData['section2']['maritalStatus']) || '',
+      maritalStatus: mapMaritalToSurvey(asStr(answers.head_marital)),
       educationLevel: mapHeadEducationToSurvey(asStr(answers.head_education)),
       workAbility: mapHeadWorkToSurvey(asStr(answers.head_work)),
       currentJob: asStr(answers.head_job, ''),
@@ -179,57 +268,77 @@ export function buildCaseStudyReportFromAnswers(params: {
         diseases: asArr(answers.head_diseases),
         conditionDescription: asStr(answers.head_ill_desc, ''),
         monthlyTreatmentCost: headIllCost,
-        healthCoverage: '',
-        latestReportDate: '',
-        attachments: {},
+        healthCoverage: mapCoverageToSurvey(asStr(answers.head_ill_coverage)),
+        latestReportDate: today,
+        attachments: mapMedicalAttachments(answers.head_ill_docs),
       },
-      identityDocs: {},
+      identityDocs: {
+        nationalIdFront: extractDocName(headDocsRec['صورة البطاقة (أمام)']),
+        nationalIdBack: extractDocName(headDocsRec['صورة البطاقة (خلف)']),
+        birthCertificate: extractDocName(headDocsRec['شهادة الميلاد']),
+      },
+      deathOrDivorceCertificateFile: civilDocFile,
     },
     section3: {
       hasChildren: childCount > 0,
-      children: Array.from({ length: childCount }, (_, idx) => ({
-        id: `child-${idx + 1}`,
-        name: childNames[idx]?.trim() || `الابن ${idx + 1}`,
-        nationalId: asStr(answers[`child_${idx}_nid`], ''),
-        birthDate: '',
-        age: null,
-        educationStatus: mapChildEduToSurvey(asStr(answers[`child_${idx}_edu`])),
-        workStatus: '',
-        medical: {
-          hasIllness: Boolean(answers[`child_${idx}_ill`]),
-          diseases: asArr(answers[`child_${idx}_diseases`]),
-          conditionDescription: asStr(answers[`child_${idx}_ill_desc`], ''),
-          monthlyTreatmentCost: asNum(answers[`child_${idx}_ill_cost`], 0),
-          healthCoverage: '',
-          latestReportDate: '',
-          attachments: {},
-        },
-        identityDocs: {},
-      })),
+      children: Array.from({ length: childCount }, (_, idx) => {
+        const docName = extractDocName(
+          asRecord(answers[`child_${idx}_docs`])['بطاقة الرقم القومي أو شهادة الميلاد']
+        );
+        return {
+          id: `child-${idx + 1}`,
+          name: childNames[idx]?.trim() || `الابن ${idx + 1}`,
+          nationalId: asStr(answers[`child_${idx}_nid`], ''),
+          birthDate: '',
+          age: null,
+          educationStatus: mapChildEduToSurvey(asStr(answers[`child_${idx}_edu`])),
+          workStatus: mapChildWorkToSurvey(asStr(answers[`child_${idx}_work`])),
+          medical: {
+            hasIllness: Boolean(answers[`child_${idx}_ill`]),
+            diseases: asArr(answers[`child_${idx}_diseases`]),
+            conditionDescription: asStr(answers[`child_${idx}_ill_desc`], ''),
+            monthlyTreatmentCost: asNum(answers[`child_${idx}_ill_cost`], 0),
+            healthCoverage: mapCoverageToSurvey(asStr(answers[`child_${idx}_ill_coverage`])),
+            latestReportDate: today,
+            attachments: mapMedicalAttachments(answers[`child_${idx}_ill_docs`]),
+          },
+          identityDocs: {
+            birthCertificate: docName,
+            nationalIdFront: docName,
+          },
+        };
+      }),
     },
     section4: {
       hasOtherRelatives: otherCount > 0,
-      relatives: Array.from({ length: otherCount }, (_, idx) => ({
-        id: `rel-${idx + 1}`,
-        fullNameQuad: otherNames[idx]?.trim() || `التابع ${idx + 1}`,
-        relationToBreadwinner: '',
-        nationalId: asStr(answers[`other_${idx}_nid`], ''),
-        birthDate: '',
-        age: null,
-        maritalStatus: '',
-        educationLevel: '',
-        workAbility: '',
-        medical: {
-          hasIllness: Boolean(answers[`other_${idx}_ill`]),
-          diseases: asArr(answers[`other_${idx}_diseases`]),
-          conditionDescription: asStr(answers[`other_${idx}_ill_desc`], ''),
-          monthlyTreatmentCost: asNum(answers[`other_${idx}_ill_cost`], 0),
-          healthCoverage: '',
-          latestReportDate: '',
-          attachments: {},
-        },
-        identityDocs: {},
-      })),
+      relatives: Array.from({ length: otherCount }, (_, idx) => {
+        const docName = extractDocName(
+          asRecord(answers[`other_${idx}_docs`])['بطاقة الرقم القومي أو شهادة الميلاد']
+        );
+        return {
+          id: `rel-${idx + 1}`,
+          fullNameQuad: otherNames[idx]?.trim() || `التابع ${idx + 1}`,
+          relationToBreadwinner: mapRelationToSurvey(asStr(answers[`other_${idx}_relation`])),
+          nationalId: asStr(answers[`other_${idx}_nid`], ''),
+          birthDate: '',
+          age: null,
+          maritalStatus: mapMaritalToSurvey(asStr(answers[`other_${idx}_marital`])),
+          educationLevel: '',
+          workAbility: mapHeadWorkToSurvey(asStr(answers[`other_${idx}_work`])),
+          medical: {
+            hasIllness: Boolean(answers[`other_${idx}_ill`]),
+            diseases: asArr(answers[`other_${idx}_diseases`]),
+            conditionDescription: asStr(answers[`other_${idx}_ill_desc`], ''),
+            monthlyTreatmentCost: asNum(answers[`other_${idx}_ill_cost`], 0),
+            healthCoverage: mapCoverageToSurvey(asStr(answers[`other_${idx}_ill_coverage`])),
+            latestReportDate: today,
+            attachments: mapMedicalAttachments(answers[`other_${idx}_ill_docs`]),
+          },
+          identityDocs: {
+            nationalIdFront: docName,
+          },
+        };
+      }),
     },
     section5: {
       detailedAddress: address,
@@ -243,10 +352,10 @@ export function buildCaseStudyReportFromAnswers(params: {
       additionalMonthlyIncome: extraIncome,
       incomeSourcesDescription: asStr(answers.income_desc, ''),
       hasExpatMember: Boolean(answers.has_expat),
-      expatMembers: [],
+      expatMembers,
       monthlyDebtsAmount: debts,
       debtsDescription: asStr(answers.debts_desc, ''),
-      ownedAssets: [],
+      ownedAssets: mapAssetsToSurvey(asArr(answers.assets)),
       assetsDescription: asStr(answers.assets_desc, ''),
     },
     section6: {
@@ -261,13 +370,8 @@ export function buildCaseStudyReportFromAnswers(params: {
     },
   };
 
-  const completenessPercentage = Math.max(
-    10,
-    Math.min(
-      100,
-      Math.round(((Math.max(1, totalQuestions) - skippedCount) / Math.max(1, totalQuestions)) * 100)
-    )
-  );
+  const unifiedProgress = computeSurveyProgress(answers);
+  const completenessPercentage = unifiedProgress.percentage;
 
   return {
     id: `study-res-${Date.now()}`,
@@ -331,7 +435,7 @@ export function buildCaseStudyReportFromAnswers(params: {
     additionalNotesAndRemarks: aidDesc,
     mobileSurvey,
     completenessPercentage,
-    missingItems: [],
+    missingItems: unifiedProgress.missingRequiredItems.map((item) => item.question.label),
     status: 'pending_review',
     createdAt: nowIso,
     updatedAt: nowIso,

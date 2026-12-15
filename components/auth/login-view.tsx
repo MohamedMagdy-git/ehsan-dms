@@ -1,16 +1,19 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { AlertCircle, Eye, EyeOff, Info, Loader2, Lock, User, X } from 'lucide-react';
 import { IhsanCheckbox } from '@/components/ui/ihsan-checkbox';
 import { IhsanLogo } from '@/components/ui/ihsan-logo';
 import { useAuth } from '@/context/auth-context';
 import { useToast } from '@/context/toast-context';
+import { DEMO_ADMIN_CREDENTIALS } from '@/lib/auth-credentials';
 import { LoginBrandPanel } from './login-brand-panel';
 
 export function LoginView() {
   const { loginWithCredentials, rememberedIdentifier } = useAuth();
   const { toast } = useToast();
+  const router = useRouter();
 
   const [identifier, setIdentifier] = useState(() => rememberedIdentifier || '');
   const [password, setPassword] = useState('');
@@ -20,9 +23,9 @@ export function LoginView() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [showForgotNotice, setShowForgotNotice] = useState(false);
 
-  const handleFillDemoAccount = () => {
-    setIdentifier('ahmed.elgazzar@ehsan.eg');
-    setPassword('ehsan2026');
+  const handleFillAdminDemo = () => {
+    setIdentifier(DEMO_ADMIN_CREDENTIALS.identifier);
+    setPassword(DEMO_ADMIN_CREDENTIALS.password);
     setErrorMessage(null);
   };
 
@@ -36,13 +39,21 @@ export function LoginView() {
     try {
       const result = await loginWithCredentials({ identifier, password, rememberMe });
       if (!result.success) {
-        setErrorMessage(result.error || 'تعذر تسجيل الدخول. يرجى المحاولة مرة أخرى.');
+        setErrorMessage(result.error || 'تعذر تسجيل الدخول، يرجى المحاولة مرة أخرى.');
         return;
       }
 
-      toast.success('تم تسجيل الدخول بنجاح', {
-        description: 'مرحباً بك في لوحة إدارة منظومة إحسان',
-      });
+      if (result.role === 'researcher') {
+        toast.success('تم تسجيل الدخول بنجاح', {
+          description: 'مرحباً بك في بورتال الباحث الميداني',
+        });
+        router.replace('/researcher');
+      } else {
+        toast.success('تم تسجيل الدخول بنجاح', {
+          description: 'مرحباً بك في لوحة إدارة منظومة إحسان',
+        });
+        router.replace('/');
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -50,9 +61,8 @@ export function LoginView() {
 
   return (
     <div className="min-h-screen w-full bg-slate-50/60 grid grid-cols-1 lg:grid-cols-2">
-      {/* Right Side in RTL: Admin Login Form Area */}
+      {/* Right Side in RTL: Unified Login Form Area */}
       <main className="relative overflow-hidden flex flex-col justify-between px-5 py-7 sm:px-10 sm:py-10 lg:px-16 bg-slate-50/80 lg:bg-slate-50/60">
-        {/* Mobile & Tablet Subtle Architectural Hairline Grid & Radial Glow */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 lg:hidden bg-[linear-gradient(to_right,rgba(15,23,42,0.035)_1px,transparent_1px),linear-gradient(to_bottom,rgba(15,23,42,0.035)_1px,transparent_1px)] bg-[size:48px_48px]"
@@ -85,7 +95,7 @@ export function LoginView() {
                 تسجيل الدخول
               </h1>
               <p className="text-sm text-slate-500 mt-1.5 leading-relaxed">
-                أهلاً بك مجدداً في لوحة إدارة المنظومة
+                أدخل بياناتك للمتابعة إلى منظومة إحسان
               </p>
             </header>
 
@@ -108,8 +118,7 @@ export function LoginView() {
                   <div className="flex items-start gap-2">
                     <Info size={15} className="shrink-0 mt-0.5 text-[#005756]" />
                     <span>
-                      لإعادة تعيين كلمة السر، يرجى التواصل مع مسؤول النظام أو الدعم الفني
-                      الداخلي لتحديث صلاحية الوصول.
+                      لإعادة تعيين كلمة المرور، تواصل مع إدارة الجمعية لتوليد كلمة مرور مؤقتة جديدة.
                     </span>
                   </div>
                   <button
@@ -125,13 +134,20 @@ export function LoginView() {
 
               {/* Identifier Field */}
               <div className="space-y-1.5">
-                <label htmlFor="admin-login-identifier" className="block text-xs font-semibold text-slate-700">
-                  البريد الإلكتروني أو اسم المستخدم
+                <label
+                  htmlFor="unified-login-identifier"
+                  className="block text-xs font-semibold text-slate-700"
+                >
+                  رقم الموبايل أو البريد الإلكتروني
                 </label>
                 <div className="relative">
-                  <User size={17} aria-hidden="true" className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                  <User
+                    size={17}
+                    aria-hidden="true"
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                  />
                   <input
-                    id="admin-login-identifier"
+                    id="unified-login-identifier"
                     name="identifier"
                     type="text"
                     autoComplete="username"
@@ -141,7 +157,7 @@ export function LoginView() {
                       setIdentifier(e.target.value);
                       if (errorMessage) setErrorMessage(null);
                     }}
-                    placeholder="ahmed.elgazzar@ehsan.eg"
+                    placeholder="01011223344 أو البريد الإلكتروني"
                     className="w-full h-11 pr-10 pl-3.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/20 focus-visible:border-[#005756] transition-colors"
                   />
                 </div>
@@ -149,13 +165,20 @@ export function LoginView() {
 
               {/* Password Field */}
               <div className="space-y-1.5">
-                <label htmlFor="admin-login-password" className="block text-xs font-semibold text-slate-700">
+                <label
+                  htmlFor="unified-login-password"
+                  className="block text-xs font-semibold text-slate-700"
+                >
                   كلمة المرور
                 </label>
                 <div className="relative">
-                  <Lock size={17} aria-hidden="true" className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                  <Lock
+                    size={17}
+                    aria-hidden="true"
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                  />
                   <input
-                    id="admin-login-password"
+                    id="unified-login-password"
                     name="password"
                     type={showPassword ? 'text' : 'password'}
                     autoComplete="current-password"
@@ -194,7 +217,7 @@ export function LoginView() {
                   onClick={() => setShowForgotNotice(true)}
                   className="text-xs font-medium text-slate-500 hover:text-[#005756] transition-colors cursor-pointer py-1"
                 >
-                  نسيت كلمة السر؟
+                  نسيت كلمة المرور؟
                 </button>
               </div>
 
@@ -210,27 +233,30 @@ export function LoginView() {
                     <span>جاري تسجيل الدخول...</span>
                   </>
                 ) : (
-                  <span>تسجيل الدخول للنظام</span>
+                  <span>تسجيل الدخول</span>
                 )}
               </button>
 
-              {/* Quiet Demo Helper */}
+              {/* Quiet Demo Quick-Fill Link */}
               <div className="pt-1 text-center">
                 <button
                   type="button"
-                  onClick={handleFillDemoAccount}
-                  className="text-xs text-slate-400 hover:text-[#005756] transition-colors cursor-pointer"
+                  onClick={handleFillAdminDemo}
+                  className="text-xs font-medium text-slate-500 hover:text-[#005756] transition-colors cursor-pointer py-1"
                 >
-                  تعبئة بيانات الحساب التجريبي (ahmed.elgazzar@ehsan.eg)
+                  تعبئة بيانات الحساب التجريبي
                 </button>
               </div>
             </form>
           </div>
         </div>
 
-        {/* Quiet Copyright Footer */}
-        <footer className="relative z-10 text-center text-xs text-slate-400 pb-1">
-          منظومة إحسان للمساعدات الإنسانية · الإصدار التجريبي v0.9.5
+        {/* Quiet Unified Footer */}
+        <footer className="relative z-10 text-center pb-1 space-y-1">
+          <p className="text-xs text-slate-400">منظومة إحسان · الإصدار v1.0.0</p>
+          <p className="text-[11px] text-slate-400">
+            شركة GenSystem للأنظمة الذكية والحلول السحابية
+          </p>
         </footer>
       </main>
 

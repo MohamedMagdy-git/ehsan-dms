@@ -2,83 +2,78 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import dynamic from 'next/dynamic';
-import { AuthProvider, useAuth } from '@/context/auth-context';
+import { AuthProvider } from '@/context/auth-context';
 import { AppProvider, useApp } from '@/context/app-context';
+import { AuthGate } from '@/components/auth/auth-gate';
 import { Header } from '@/components/layout/header';
 import { GlobalConnectivityBanner } from '@/components/common/global-connectivity-banner';
 import PageLoading from './loading';
 import { Footer } from '@/components/layout/footer';
 import { MobileBottomNav } from '@/components/layout/mobile-bottom-nav';
 import { ModalChunkLoader } from '@/components/common/dynamic-chunk-loader';
+import { ChunkErrorBoundary } from '@/components/common/chunk-error-boundary';
+import { retryDynamicImport } from '@/lib/dynamic-with-retry';
 
 const Sidebar = dynamic(
-  () => import('@/components/layout/sidebar').then((m) => m.Sidebar),
+  () => retryDynamicImport(() => import('@/components/layout/sidebar').then((m) => m.Sidebar)),
   { ssr: false }
 );
-const LoginView = dynamic(
-  () => import('@/components/auth/login-view').then((m) => m.LoginView),
-  { ssr: false, loading: () => <PageLoading /> }
-);
 const DashboardView = dynamic(
-  () => import('@/components/dashboard/dashboard-view').then((m) => m.DashboardView),
+  () => retryDynamicImport(() => import('@/components/dashboard/dashboard-view').then((m) => m.DashboardView)),
   { ssr: false, loading: () => <PageLoading fullScreen={false} /> }
 );
 
 const CasesView = dynamic(
-  () => import('@/components/cases/cases-view').then((m) => m.CasesView),
+  () => retryDynamicImport(() => import('@/components/cases/cases-view').then((m) => m.CasesView)),
   { ssr: false, loading: () => <PageLoading fullScreen={false} /> }
 );
 const ResearchView = dynamic(
-  () => import('@/components/research/research-view').then((m) => m.ResearchView),
+  () => retryDynamicImport(() => import('@/components/research/research-view').then((m) => m.ResearchView)),
   { ssr: false, loading: () => <PageLoading fullScreen={false} /> }
 );
 const ResearcherProfileView = dynamic(
-  () => import('@/components/research/researcher-profile-view').then((m) => m.ResearcherProfileView),
-  { ssr: false, loading: () => <PageLoading fullScreen={false} /> }
-);
-const ResearcherGuideView = dynamic(
-  () => import('@/components/research/guide/researcher-guide-view').then((m) => m.ResearcherGuideView),
+  () => retryDynamicImport(() => import('@/components/research/researcher-profile-view').then((m) => m.ResearcherProfileView)),
   { ssr: false, loading: () => <PageLoading fullScreen={false} /> }
 );
 const DonationsView = dynamic(
-  () => import('@/components/donations/donations-view').then((m) => m.DonationsView),
+  () => retryDynamicImport(() => import('@/components/donations/donations-view').then((m) => m.DonationsView)),
   { ssr: false, loading: () => <PageLoading fullScreen={false} /> }
 );
 const AllocationView = dynamic(
-  () => import('@/components/allocation/allocation-view').then((m) => m.AllocationView),
+  () => retryDynamicImport(() => import('@/components/allocation/allocation-view').then((m) => m.AllocationView)),
   { ssr: false, loading: () => <PageLoading fullScreen={false} /> }
 );
 const DonorPortalView = dynamic(
-  () => import('@/components/donor-portal/donor-portal-view').then((m) => m.DonorPortalView),
+  () => retryDynamicImport(() => import('@/components/donor-portal/donor-portal-view').then((m) => m.DonorPortalView)),
   { ssr: false, loading: () => <PageLoading fullScreen={false} /> }
 );
 const ReportsView = dynamic(
-  () => import('@/components/reports/reports-view').then((m) => m.ReportsView),
+  () => retryDynamicImport(() => import('@/components/reports/reports-view').then((m) => m.ReportsView)),
   { ssr: false, loading: () => <PageLoading fullScreen={false} /> }
 );
 const SettingsView = dynamic(
-  () => import('@/components/settings/settings-view').then((m) => m.SettingsView),
+  () => retryDynamicImport(() => import('@/components/settings/settings-view').then((m) => m.SettingsView)),
   { ssr: false, loading: () => <PageLoading fullScreen={false} /> }
 );
 
 const CaseDetailsModal = dynamic(
-  () => import('@/components/cases/case-details-modal').then((m) => m.CaseDetailsModal),
+  () => retryDynamicImport(() => import('@/components/cases/case-details-modal').then((m) => m.CaseDetailsModal)),
   { ssr: false, loading: () => <ModalChunkLoader /> }
 );
 const EditCaseModal = dynamic(
-  () => import('@/components/cases/edit-case-modal').then((m) => m.EditCaseModal),
+  () => retryDynamicImport(() => import('@/components/cases/edit-case-modal').then((m) => m.EditCaseModal)),
   { ssr: false, loading: () => <ModalChunkLoader /> }
 );
 const NewCaseModal = dynamic(
-  () => import('@/components/cases/new-case-modal').then((m) => m.NewCaseModal),
+  () => retryDynamicImport(() => import('@/components/cases/new-case-modal').then((m) => m.NewCaseModal)),
   { ssr: false, loading: () => <ModalChunkLoader /> }
 );
 const NewDonationModal = dynamic(
-  () => import('@/components/donations/new-donation-modal').then((m) => m.NewDonationModal),
+  () => retryDynamicImport(() => import('@/components/donations/new-donation-modal').then((m) => m.NewDonationModal)),
   { ssr: false, loading: () => <ModalChunkLoader /> }
 );
 const CaseStudyModal = dynamic(
-  () => import('@/components/research/case-study-modal').then((m) => m.CaseStudyModal),
+  () => retryDynamicImport(() => import('@/components/research/case-study-modal').then((m) => m.CaseStudyModal)),
   { ssr: false, loading: () => <ModalChunkLoader /> }
 );
 
@@ -178,9 +173,6 @@ function MainApp() {
           {effectiveSection === 'researcher-profile' && (
             <ResearcherProfileView />
           )}
-          {effectiveSection === 'researcher-guide' && (
-            <ResearcherGuideView />
-          )}
           {effectiveSection === 'cases' && (
             <CasesView onOpenNewCase={() => setIsNewCaseModalOpen(true)} />
           )}
@@ -228,28 +220,16 @@ function MainApp() {
   );
 }
 
-function AuthGate() {
-  const { isAuthenticated, isAuthReady } = useAuth();
-
-  if (!isAuthReady) {
-    return <PageLoading />;
-  }
-
-  if (!isAuthenticated) {
-    return <LoginView />;
-  }
-
-  return (
-    <AppProvider>
-      <MainApp />
-    </AppProvider>
-  );
-}
-
 export default function Page() {
   return (
-    <AuthProvider>
-      <AuthGate />
-    </AuthProvider>
+    <ChunkErrorBoundary>
+      <AuthProvider>
+        <AuthGate portal="admin">
+          <AppProvider>
+            <MainApp />
+          </AppProvider>
+        </AuthGate>
+      </AuthProvider>
+    </ChunkErrorBoundary>
   );
 }

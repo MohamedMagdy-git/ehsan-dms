@@ -35,13 +35,6 @@ export const NAVIGATION_SECTIONS: Record<string, SectionMeta> = {
     headerTitle: 'فريق البحث الميداني',
     headerDescription: 'بيانات الباحثين، نطاقات التغطية، ومتابعة الالتزام الميداني.',
   },
-  'researcher-guide': {
-    id: 'researcher-guide',
-    sidebarLabel: 'دليل الباحث',
-    mobileTitle: 'دليل الباحث',
-    headerTitle: 'دليل الباحث الميداني',
-    headerDescription: 'مرجع خطوات البحث الميداني، معاني حالات الملفات، وإجراءات تسليم العهدة.',
-  },
   donations: {
     id: 'donations',
     sidebarLabel: 'التبرعات والخزينة',

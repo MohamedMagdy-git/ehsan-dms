@@ -1,22 +1,31 @@
 'use client';
 
-import React, { useState } from 'react';
-import { AlertCircle, CheckCircle2, ChevronRight, Clock, FileText, HeartPulse, Users, Wallet } from 'lucide-react';
-import { formatCaseCode } from '@/lib/case-code';
-import { getCaseStatusMeta } from '@/lib/case-status';
-import { Case, CaseStatus, ChecklistItem, PriorityLevel } from '@/types/field-case';
-import { CasePriorityBadge } from './case-priority-badge';
+import React, { useEffect, useMemo, useState } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
+import { useApp } from '@/context/app-context';
+import { useAuth } from '@/context/auth-context';
+import { useToast } from '@/context/toast-context';
+import { RESEARCHER_DRAFT_EVENT } from '@/lib/researcher/offline-queue';
+import type { Case, ChecklistItem } from '@/types/field-case';
+import { CaseDetailBanners, CaseDetailHeader } from './case-detail/case-detail-header';
+import { buildCaseDetailViewModel } from './case-detail/detail-helpers';
+import { DocsTab, FinanceTab } from './case-detail/finance-docs-tabs';
+import { HealthTab, MembersTab } from './case-detail/members-health-tabs';
+import { NotesTab } from './case-detail/notes-tab';
+import { OverviewTab } from './case-detail/overview-tab';
+import { CaseSurveyTrackerSheet } from './case-survey-tracker-sheet';
+
+export type DetailTab = 'overview' | 'members' | 'health' | 'finance' | 'docs' | 'notes';
 
 export interface CaseDetailProps {
   caseData: Case;
   checklistItems?: ChecklistItem[];
+  initialTab?: DetailTab;
   onBack: () => void;
   onAction: () => void;
-  onOpenChecklist?: () => void;
+  onOpenStep?: (stepIndex: number) => void;
   hideHeader?: boolean;
 }
-
-type DetailTab = 'overview' | 'members' | 'health' | 'finance' | 'docs';
 
 const TABS: ReadonlyArray<{ id: DetailTab; label: string }> = [
   { id: 'overview', label: 'نظرة عامة' },
@@ -24,252 +33,258 @@ const TABS: ReadonlyArray<{ id: DetailTab; label: string }> = [
   { id: 'health', label: 'الصحة' },
   { id: 'finance', label: 'المالية' },
   { id: 'docs', label: 'المستندات' },
+  { id: 'notes', label: 'الملاحظات' },
 ];
 
-const TAB_OFFSET: Record<DetailTab, string> = {
-  overview: 'translate-x-0',
-  members: '-translate-x-full',
-  health: '-translate-x-[200%]',
-  finance: '-translate-x-[300%]',
-  docs: '-translate-x-[400%]',
-};
-
-const formatEgp = (val?: number): string => `${(val ?? 0).toLocaleString('en-US')} ج.م`;
-
 export function CaseDetail({
-  caseData, checklistItems = [], onBack, onAction, onOpenChecklist, hideHeader = false,
+  caseData,
+  checklistItems = [],
+  initialTab = 'overview',
+  onBack,
+  onAction,
+  onOpenStep,
+  hideHeader = false,
 }: CaseDetailProps) {
-  const [activeTab, setActiveTab] = useState<DetailTab>('overview');
-  const { form, status, completionScore, financialGap, returnNote } = caseData;
-  const { head, children, otherMembers, housing, assessment } = form;
-  const priority: PriorityLevel = assessment.priority;
-  const score = Math.max(0, Math.min(100, Math.round(completionScore)));
-  const statusMeta = getCaseStatusMeta(status);
+  const [activeTab, setActiveTab] = useState<DetailTab>(initialTab);
+  const [isTrackerOpen, setIsTrackerOpen] = useState(false);
+  const [draftVersion, setDraftVersion] = useState(0);
+  const prefersReducedMotion = useReducedMotion();
+  const { user } = useAuth();
+  const {
+    cases: appCases,
+    caseNotes,
+    addCaseNote,
+    dashboardCycle,
+    researcherProfiles,
+  } = useApp();
+  const { toast } = useToast();
 
-  const illMembers = [
-    ...(head.illness.hasIllness ? [{ name: head.fullName, role: 'عائل الأسرة', ill: head.illness }] : []),
-    ...children.filter((c) => c.illness.hasIllness).map((c) => ({ name: c.name, role: 'ابن/ابنة', ill: c.illness })),
-    ...otherMembers.filter((m) => m.illness.hasIllness).map((m) => ({ name: m.name, role: m.relation, ill: m.illness })),
-  ];
+  useEffect(() => {
+    const bump = () => setDraftVersion((v) => v + 1);
+    window.addEventListener(RESEARCHER_DRAFT_EVENT, bump);
+    window.addEventListener('storage', bump);
+    return () => {
+      window.removeEventListener(RESEARCHER_DRAFT_EVENT, bump);
+      window.removeEventListener('storage', bump);
+    };
+  }, []);
 
-  const docEntries: Array<{ label: string; present: boolean }> = [
-    { label: 'بطاقة العائل (أمام)', present: Boolean(head.documents.nationalIdFront) },
-    { label: 'بطاقة العائل (خلف)', present: Boolean(head.documents.nationalIdBack) },
-    { label: 'شهادة الميلاد / القيد', present: Boolean(head.documents.birthCertificate) },
-    ...(head.documents.civilDocument ? [{ label: 'المستند الاجتماعي', present: true }] : []),
-    ...children.map((c) => ({ label: `إثبات شخصية (${c.name})`, present: Boolean(c.documents?.nationalIdOrCert) })),
-    ...otherMembers.map((m) => ({ label: `إثبات شخصية (${m.name})`, present: Boolean(m.documents?.nationalIdOrCert) })),
-    ...checklistItems.map((ci) => ({ label: ci.label, present: ci.met })),
-  ];
+  // Sync mobile browser status bar (theme-color) to #005756 while on this screen only
+  useEffect(() => {
+    const existing = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (existing) {
+      const previousContent = existing.getAttribute('content');
+      existing.setAttribute('content', '#005756');
+      return () => {
+        if (previousContent !== null) {
+          existing.setAttribute('content', previousContent);
+        } else {
+          existing.removeAttribute('content');
+        }
+      };
+    }
 
-  const financeCells = [
-    { label: 'الدخل الثابت', value: formatEgp(housing.monthlyIncome) },
-    { label: 'الدخل الإضافي', value: formatEgp(housing.extraIncome) },
-    { label: `الإيجار (${housing.housingType})`, value: formatEgp(housing.monthlyRent) },
-    { label: 'الالتزامات والديون', value: formatEgp(housing.monthlyDebts) },
-  ];
+    const created = document.createElement('meta');
+    created.setAttribute('name', 'theme-color');
+    created.setAttribute('content', '#005756');
+    document.head.appendChild(created);
+    return () => {
+      created.remove();
+    };
+  }, []);
+
+  const sourceCase = useMemo(
+    () => appCases.find((c) => c.id === caseData.id),
+    [appCases, caseData.id]
+  );
+
+  // Resolve field researcher identity (never attribute researcher notes to Admin default session)
+  const researcherName = useMemo(() => {
+    const assignedName = sourceCase?.assignedResearcher?.trim();
+    if (assignedName) return assignedName;
+
+    if (user?.role === 'researcher') {
+      const matchedProfile = user.researcherId
+        ? researcherProfiles.find((r) => r.id === user.researcherId)?.name?.trim()
+        : undefined;
+      if (matchedProfile) return matchedProfile;
+      if (user.name?.trim()) return user.name.trim();
+    }
+
+    const activeProfile = researcherProfiles.find((r) => r.status !== 'inactive')?.name?.trim();
+    return activeProfile || 'أ. هبة الشامي';
+  }, [sourceCase, user, researcherProfiles]);
+
+  // Management "خاصة بي" notes (isPrivate: true) are strictly hidden from field researchers
+  const visibleNotes = useMemo(() => {
+    return caseNotes
+      .filter((n) => n.caseId === caseData.id && !n.isPrivate)
+      .sort((a, b) => a.timestamp - b.timestamp);
+  }, [caseNotes, caseData.id]);
+
+  const approvedAllowance = useMemo(() => {
+    const cycleItem = dashboardCycle?.items.find(
+      (item) => item.caseId === caseData.id && !item.isExcluded
+    );
+    return cycleItem?.approvedAmount ?? sourceCase?.recommendedMonthlyAmount ?? 0;
+  }, [dashboardCycle, caseData.id, sourceCase]);
+
+  const vm = useMemo(() => {
+    void draftVersion;
+    return buildCaseDetailViewModel(
+      caseData,
+      sourceCase,
+      visibleNotes,
+      checklistItems,
+      approvedAllowance
+    );
+  }, [caseData, sourceCase, visibleNotes, checklistItems, approvedAllowance, draftVersion]);
 
   const actionLabel =
-    status === CaseStatus.NeedsCompletion ? 'استكمال البيانات المطلوبة'
-      : status === CaseStatus.UpdateRequired ? 'تحديث بيانات الحالة'
-        : status === CaseStatus.Draft ? 'متابعة المسودة'
-          : 'تعديل بيانات الحالة';
+    vm.canonicalStatus === 'needs_revision'
+      ? 'استكمال البيانات'
+      : vm.canonicalStatus === 'draft'
+        ? 'بدء البحث الميداني'
+        : 'تعديل بيانات الحالة';
 
-  const showBanners = (Boolean(returnNote) && status === CaseStatus.NeedsCompletion) || status === CaseStatus.UpdateRequired;
+  const handleSendNote = (content: string) => {
+    addCaseNote({
+      caseId: caseData.id,
+      content,
+      isPrivate: false,
+      category: 'followup',
+      authorName: researcherName,
+      authorRole: 'باحث ميداني',
+    });
+    toast.success('تم إرسال الملاحظة إلى فريق المراجعة');
+  };
 
   return (
-    <div dir="rtl" className="min-h-screen bg-[#F8FAFC] flex flex-col justify-between">
+    <div dir="rtl" className="min-h-screen bg-slate-50/70 flex flex-col justify-between">
       <div>
-        {!hideHeader && (
-          <header className="sticky top-0 z-30 h-12 px-3 bg-white/85 backdrop-blur-md border-b border-slate-200/70 grid grid-cols-[36px_1fr_36px] items-center">
-            <button
-              type="button"
-              onClick={onBack}
-              aria-label="رجوع"
-              className="w-9 h-9 rounded-xl hover:bg-slate-100 flex items-center justify-center text-slate-700 transition-all duration-150 ease-out active:scale-95 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/25"
-            >
-              <ChevronRight size={20} aria-hidden="true" />
-            </button>
-            <h1 className="text-center font-mono text-sm font-bold text-slate-800 tracking-tight truncate">
-              {formatCaseCode(caseData.caseNo)}
-            </h1>
-            <span aria-hidden="true" className="w-9" />
-          </header>
-        )}
+        <CaseDetailHeader
+          vm={vm}
+          hideHeader={hideHeader}
+          onBack={onBack}
+          onOpenTracker={() => setIsTrackerOpen(true)}
+        />
 
-        {/* Crisp White Case Identity Summary Card */}
-        <section aria-label="ملخص الحالة" className="bg-white border-b border-slate-200/80 px-4 py-4">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0 flex-1">
-              <h2 className="text-base font-bold text-slate-900 leading-snug truncate">{head.fullName}</h2>
-              <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-500 tabular-nums">
-                <span>{caseData.area}</span>
-                <span aria-hidden="true">·</span>
-                <span>{caseData.totalMembers} أفراد</span>
-                <span aria-hidden="true">·</span>
-                <span dir="ltr">{head.phone}</span>
-              </div>
-              <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
-                <span className={statusMeta.badgeClassName}>{statusMeta.label}</span>
-                <CasePriorityBadge level={priority} />
-              </div>
-            </div>
+        {/* Sticky 6-Tab Navigation Directly Attached Below #005756 Header */}
+        <nav
+          aria-label="أقسام ملف الحالة"
+          className={`sticky ${hideHeader ? 'top-0' : 'top-12'} z-20 bg-white border-b border-slate-200`}
+        >
+          <div className="flex items-center overflow-x-auto px-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {TABS.map((tab) => {
+              const isActive = activeTab === tab.id;
+              const isNotes = tab.id === 'notes';
 
-            <button
-              type="button"
-              onClick={onOpenChecklist}
-              disabled={!onOpenChecklist}
-              aria-label={`اكتمال الملف ${score}%`}
-              className={`relative w-12 h-12 shrink-0 flex items-center justify-center rounded-full ${onOpenChecklist ? 'cursor-pointer hover:bg-slate-50 transition-transform duration-150 ease-out active:scale-95 select-none' : 'cursor-default'}`}
-            >
-              <svg viewBox="0 0 36 36" className="w-12 h-12 -rotate-90" aria-hidden="true">
-                <circle cx="18" cy="18" r="15" fill="none" stroke="#e2e8f0" strokeWidth="3" />
-                <circle cx="18" cy="18" r="15" fill="none" stroke="#005756" strokeWidth="3" strokeDasharray="94.2" strokeDashoffset={94.2 - (94.2 * score) / 100} strokeLinecap="round" />
-              </svg>
-              <span className="absolute tabular-nums text-[11px] font-bold text-slate-900">{score}%</span>
-            </button>
-          </div>
-        </section>
-
-        {showBanners && (
-          <div className="px-4 pt-3 space-y-2">
-            {status === CaseStatus.NeedsCompletion && returnNote && (
-              <div role="alert" className="rounded-xl bg-slate-50 border border-slate-200/80 px-3.5 py-3 flex items-start gap-2.5 text-slate-800">
-                <AlertCircle size={16} className="shrink-0 mt-0.5 text-slate-500" aria-hidden="true" />
-                <div className="text-xs leading-relaxed"><span className="font-bold text-slate-900 block">ملاحظات المراجعة المطلوبة:</span><span className="text-slate-600">{returnNote}</span></div>
-              </div>
-            )}
-            {status === CaseStatus.UpdateRequired && (
-              <div role="status" className="rounded-xl bg-slate-50 border border-slate-200/80 px-3.5 py-3 flex items-start gap-2.5 text-slate-800">
-                <Clock size={16} className="shrink-0 mt-0.5 text-slate-500" aria-hidden="true" />
-                <p className="text-xs text-slate-600 leading-relaxed">مرّ 180 يوماً على آخر زيارة؛ يلزم تحديث بيانات الأسرة.</p>
-              </div>
-            )}
-          </div>
-        )}
-
-        <nav aria-label="أقسام ملف الحالة" className={`sticky ${hideHeader ? 'top-0' : 'top-12'} z-20 bg-white/85 backdrop-blur-md border-b border-slate-200/80 mt-3 px-2`}>
-          <div className="relative grid grid-cols-5">
-            <span
-              aria-hidden="true"
-              className={`pointer-events-none absolute bottom-0 right-0 w-1/5 h-0.5 rounded-full bg-slate-900 transition-all duration-200 ease-out motion-reduce:transition-none ${TAB_OFFSET[activeTab]}`}
-            />
-            {TABS.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`relative z-10 min-h-[44px] px-1 text-[11px] sm:text-xs font-bold whitespace-nowrap transition-all duration-150 ease-out active:scale-95 select-none cursor-pointer ${activeTab === tab.id ? 'text-slate-900' : 'text-slate-500 hover:text-slate-800'}`}
-              >
-                {tab.label}
-              </button>
-            ))}
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`relative shrink-0 min-h-[44px] px-2.5 text-xs font-bold whitespace-nowrap inline-flex items-center gap-1.5 transition-colors cursor-pointer select-none ${
+                    isActive
+                      ? 'text-[#005756]'
+                      : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  {isNotes && visibleNotes.length > 0 && (
+                    <span
+                      className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold tabular-nums transition-colors ${
+                        isActive
+                          ? 'bg-[#005756] text-white'
+                          : 'bg-slate-100 text-slate-600'
+                      }`}
+                    >
+                      {visibleNotes.length}
+                    </span>
+                  )}
+                  {isActive && (
+                    <motion.span
+                      layoutId="researcher-case-detail-tab-indicator"
+                      transition={
+                        prefersReducedMotion
+                          ? { duration: 0 }
+                          : { type: 'spring', stiffness: 420, damping: 34 }
+                      }
+                      aria-hidden="true"
+                      className="absolute bottom-0 inset-x-2 h-0.5 rounded-full bg-[#005756]"
+                    />
+                  )}
+                </button>
+              );
+            })}
           </div>
         </nav>
 
-        {/* Tab Panels */}
-        <main className="px-4 py-4 pb-24">
-          <div key={activeTab} className="space-y-3 animate-in fade-in duration-150 ease-out motion-reduce:animate-none">
-          {activeTab === 'overview' && (
-            <>
-              <div className="rounded-xl bg-white border border-slate-200/80 p-4 space-y-1.5">
-                <h3 className="text-xs font-semibold text-slate-500">ملخص الباحث الميداني</h3>
-                <p className="text-sm text-slate-800 leading-relaxed">{assessment.summary || 'لم يُضف ملخص ميداني بعد.'}</p>
-              </div>
-              <div className="grid grid-cols-2 gap-2.5">
-                <div className="rounded-xl bg-white border border-slate-200/80 p-3.5">
-                  <span className="text-[11px] text-slate-500 block">الفجوة المالية الشهرية</span>
-                  <p className="tabular-nums text-base font-bold text-slate-900 mt-1">{formatEgp(financialGap)}</p>
-                </div>
-                <div className="rounded-xl bg-white border border-slate-200/80 p-3.5">
-                  <span className="text-[11px] text-slate-500 block">آخر تحديث</span>
-                  <p className="tabular-nums text-sm font-bold text-slate-900 mt-1 flex items-center gap-1.5">
-                    <Clock size={14} className="text-slate-400 shrink-0" aria-hidden="true" />
-                    <span>{caseData.lastUpdatedAt}</span>
-                  </p>
-                </div>
-              </div>
-              <div className="rounded-xl bg-white border border-slate-200/80 p-4 space-y-2.5 text-xs text-slate-600 divide-y divide-slate-100">
-                <div className="flex justify-between gap-2"><span>العنوان</span><span className="font-semibold text-slate-900 text-left">{housing.address}</span></div>
-                <div className="flex justify-between gap-2 pt-2.5"><span>المساعدة المطلوبة</span><span className="font-semibold text-slate-900 text-left">{assessment.aidType}{assessment.aidFrequency ? ` (${assessment.aidFrequency})` : ''}</span></div>
-                {caseData.referralSource && <div className="flex justify-between gap-2 pt-2.5"><span>مصدر الترشيح</span><span className="font-semibold text-slate-900 text-left">{caseData.referralSource}</span></div>}
-              </div>
-            </>
-          )}
+        {/* Alert Banners + Smoothly Animated Tab Content */}
+        <main className="px-4 py-4 pb-24 bg-slate-50/70">
+          <CaseDetailBanners vm={vm} />
 
-          {activeTab === 'members' && (
-            <div className="space-y-2.5">
-              <div className="rounded-xl bg-white border border-slate-200/80 p-3.5 flex items-center justify-between gap-3">
-                <div><span className="text-[11px] font-semibold text-slate-500">عائل الأسرة</span><h3 className="text-sm font-bold text-slate-900 mt-0.5">{head.fullName}</h3><p className="text-xs text-slate-500 mt-0.5">{head.maritalStatus} · {head.workCapacity}</p></div>
-                <Users size={17} className="text-slate-400 shrink-0" aria-hidden="true" />
-              </div>
-              {children.map((c) => (
-                <div key={c.id} className="rounded-xl bg-white border border-slate-200/80 p-3.5">
-                  <h3 className="text-sm font-bold text-slate-900">{c.name}</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">ابن/ابنة{c.age !== undefined ? ` · ${c.age} سنة` : ''} · {c.educationStatus} · {c.workStatus}</p>
-                </div>
-              ))}
-              {otherMembers.map((m) => (
-                <div key={m.id} className="rounded-xl bg-white border border-slate-200/80 p-3.5">
-                  <h3 className="text-sm font-bold text-slate-900">{m.name}</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">{m.relation}{m.age !== undefined ? ` · ${m.age} سنة` : ''} · {m.workCapacity}</p>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {activeTab === 'health' && (
-            <div className="space-y-2.5">
-              {illMembers.length > 0 ? illMembers.map((item, idx) => (
-                <div key={`${item.name}-${idx}`} className="rounded-xl bg-white border border-slate-200/80 p-4 space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0"><HeartPulse size={15} className="text-slate-400 shrink-0" aria-hidden="true" /><span className="text-sm font-bold text-slate-900 truncate">{item.name}</span><span className="text-[11px] text-slate-500 shrink-0">({item.role})</span></div>
-                    <span className="tabular-nums text-xs font-bold text-slate-900 shrink-0">{formatEgp(item.ill.monthlyTreatmentCost)}</span>
-                  </div>
-                  <p className="text-xs text-slate-600">{item.ill.diseaseTypes?.join('، ') || 'حالة مرضية'}{item.ill.coverage ? ` · التغطية: ${item.ill.coverage}` : ''}</p>
-                  {item.ill.description && <p className="text-xs text-slate-500">{item.ill.description}</p>}
-                </div>
-              )) : (
-                <div className="rounded-xl bg-white border border-slate-200/80 p-6 text-center text-xs text-slate-500 flex flex-col items-center gap-2"><CheckCircle2 size={20} className="text-slate-400" aria-hidden="true" /><span>لا توجد أمراض مزمنة مسجلة لهذه الأسرة.</span></div>
-              )}
-            </div>
-          )}
-
-          {activeTab === 'finance' && (
-            <div className="rounded-xl bg-white border border-slate-200/80 p-4 space-y-3 text-xs">
-              <div className="flex items-center gap-2 text-slate-900 font-bold text-sm"><Wallet size={15} className="text-slate-400" aria-hidden="true" /><span>البيان المالي والأصول</span></div>
-              <div className="grid grid-cols-2 gap-2.5">
-                {financeCells.map((cell) => (
-                  <div key={cell.label} className="p-3 rounded-xl bg-slate-50 border border-slate-100"><span className="text-slate-500 block">{cell.label}</span><span className="tabular-nums font-bold text-slate-900 text-sm mt-0.5 block">{cell.value}</span></div>
-                ))}
-              </div>
-              <div className="pt-2.5 border-t border-slate-100"><span className="text-slate-500 block mb-1">الممتلكات والأصول:</span><span className="font-semibold text-slate-900">{housing.assets.join('، ') || 'لا يوجد'}</span></div>
-            </div>
-          )}
-
-          {activeTab === 'docs' && (
-            <div className="space-y-2">
-              {docEntries.map((doc, idx) => (
-                <div key={`${doc.label}-${idx}`} className="rounded-xl bg-white border border-slate-200/80 px-3.5 py-3 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5 min-w-0"><FileText size={15} className="text-slate-400 shrink-0" aria-hidden="true" /><span className="text-xs font-semibold text-slate-800 truncate">{doc.label}</span></div>
-                  <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg border text-[11px] font-semibold shrink-0 whitespace-nowrap ${doc.present ? 'bg-[#F0F7F7]/85 backdrop-blur-xs text-[#005756] border-[#CCE0E0]' : 'bg-slate-100/70 backdrop-blur-xs text-slate-700 border-slate-200/60'}`}>
-                    {doc.present ? <CheckCircle2 size={12} aria-hidden="true" /> : <AlertCircle size={12} aria-hidden="true" />}
-                    <span>{doc.present ? 'مرفق' : 'ناقص'}</span>
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-          </div>
+          <motion.div
+            key={activeTab}
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={
+              prefersReducedMotion
+                ? { duration: 0 }
+                : { duration: 0.18, ease: 'easeOut' }
+            }
+          >
+            {activeTab === 'overview' && <OverviewTab overview={vm.overview} />}
+            {activeTab === 'members' && <MembersTab members={vm.members} />}
+            {activeTab === 'health' && <HealthTab records={vm.healthRecords} />}
+            {activeTab === 'finance' && <FinanceTab finance={vm.finance} />}
+            {activeTab === 'docs' && <DocsTab documents={vm.documents} />}
+            {activeTab === 'notes' && (
+              <NotesTab
+                notes={visibleNotes}
+                researcherName={researcherName}
+                onSendNote={handleSendNote}
+              />
+            )}
+          </motion.div>
         </main>
       </div>
 
-      {/* Sticky Bottom Primary Action Bar (Strict #005756 CTA) */}
-      <footer className="sticky bottom-0 z-20 bg-white/85 backdrop-blur-md border-t border-slate-200/80 px-4 py-3">
-        <button type="button" onClick={onAction} className="w-full min-h-[48px] px-5 rounded-xl bg-[#005756] hover:bg-[#004746] text-white text-sm font-bold transition-transform duration-150 ease-out active:scale-[0.97] select-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/30">
-          {actionLabel}
-        </button>
+      {/* Sticky Bottom Action Bar (Primary + Secondary Survey Tracker) */}
+      <footer className="sticky bottom-0 z-20 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-3">
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={onAction}
+            className="flex-1 min-h-[48px] px-4 rounded-xl bg-[#005756] hover:bg-[#004746] text-white text-sm font-bold transition-transform duration-150 active:scale-[0.98] select-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/30 whitespace-nowrap"
+          >
+            {actionLabel}
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsTrackerOpen(true)}
+            className="min-h-[48px] bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 rounded-xl px-4 py-3 text-sm font-semibold transition-all duration-150 active:scale-[0.98] select-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/25 whitespace-nowrap shrink-0"
+          >
+            متابعة الاستمارة
+          </button>
+        </div>
       </footer>
+
+      <CaseSurveyTrackerSheet
+        isOpen={isTrackerOpen}
+        caseData={caseData}
+        sourceCase={sourceCase}
+        draftVersion={draftVersion}
+        headName={vm.headName}
+        caseNo={vm.caseNo}
+        onSelectStep={(stepIdx) => {
+          if (onOpenStep) onOpenStep(stepIdx);
+          else onAction();
+        }}
+        onClose={() => setIsTrackerOpen(false)}
+      />
     </div>
   );
 }

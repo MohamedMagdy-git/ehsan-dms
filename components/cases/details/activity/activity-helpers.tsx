@@ -166,6 +166,62 @@ export function buildMentionCandidates(
   return list;
 }
 
+const UNASSIGNED_PLACEHOLDERS = new Set([
+  'غير محدد',
+  'غير مسند',
+  'غير مسندة',
+  'لا يوجد',
+  '-',
+  '—',
+]);
+
+export function buildAssignedResearcherMention(
+  assignedResearcherName?: string,
+  assignedResearcherId?: string,
+  researcherProfiles: ResearcherProfile[] = []
+): MentionCandidate[] {
+  const cleanId = (assignedResearcherId || '').trim();
+  const cleanName = (assignedResearcherName || '').trim().replace(/\s+/g, ' ');
+
+  if (cleanId) {
+    const byId = researcherProfiles.find((r) => r.id === cleanId);
+    if (byId?.name?.trim()) {
+      return [
+        {
+          id: byId.id,
+          name: byId.name.trim(),
+          roleLabel: byId.roleTitle || 'الباحث المسؤول',
+        },
+      ];
+    }
+  }
+
+  if (!cleanName || UNASSIGNED_PLACEHOLDERS.has(cleanName)) {
+    return [];
+  }
+
+  const byName = researcherProfiles.find(
+    (r) => r.name.trim().replace(/\s+/g, ' ') === cleanName
+  );
+  if (byName) {
+    return [
+      {
+        id: byName.id,
+        name: byName.name.trim(),
+        roleLabel: byName.roleTitle || 'الباحث المسؤول',
+      },
+    ];
+  }
+
+  return [
+    {
+      id: cleanId || 'assigned-researcher',
+      name: cleanName,
+      roleLabel: 'الباحث المسؤول',
+    },
+  ];
+}
+
 export function renderNoteWithMentions(text: string, mentionNames: string[]) {
   if (!mentionNames.length || !text.includes('@')) return text;
   const escaped = [...mentionNames]

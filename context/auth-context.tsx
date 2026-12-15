@@ -10,51 +10,54 @@ import React, {
 } from 'react';
 import { AuthUser, SystemAuthRole } from '@/types';
 import { INITIAL_RESEARCHERS } from '@/data/initial-mock-data';
+import {
+  DEMO_ADMIN_CREDENTIALS,
+  findResearcherByIdentifier,
+  isAdminIdentifier,
+  readLiveResearcherProfiles,
+  researcherProfileToAuthUser,
+  verifyAdminPassword,
+  verifyResearcherPassword,
+} from '@/lib/auth-credentials';
 
-const AUTH_DEMO_ROLE_STORAGE_KEY = 'ehsan_auth_demo_role_v1';
 const AUTH_SESSION_STORAGE_KEY = 'ehsan_auth_session_v1';
 const AUTH_REMEMBER_ID_KEY = 'ehsan_auth_remember_id_v1';
 
-const ACCEPTED_ADMIN_IDENTIFIERS = new Set([
-  'ahmed.elgazzar@ehsan.eg',
-  'ahmed.elgazzar@ehsan-initiative.org',
-  'ahmed.elgazzar',
-  'admin@ehsan.eg',
-  'admin',
-  '01001234567',
-]);
+interface StoredAuthSession {
+  version: 2;
+  role: SystemAuthRole;
+  researcherId: string | null;
+  identifier: string;
+  signedInAt: string;
+}
 
-const tarekProfile = INITIAL_RESEARCHERS.find((r) => r.id === 'res-03');
+const defaultResearcherProfile = INITIAL_RESEARCHERS[0];
 
-/**
- * بيانات الحسابات التجريبية المطابقة تماماً لبنية Auth + profiles
- */
 export const DEMO_AUTH_USERS: Record<SystemAuthRole, AuthUser> = {
   admin: {
     id: 'auth-admin-01',
-    email: 'ahmed.elgazzar@ehsan.eg',
-    name: 'أحمد الجزار',
+    email: DEMO_ADMIN_CREDENTIALS.identifier,
+    phone: '01001234567',
+    name: 'أ. أحمد الجزار',
     role: 'admin',
     title: 'مدير المنظومة',
     badgeLabel: 'مدير المنظومة',
     avatarInitial: 'أ',
     researcherId: null,
   },
-  researcher: {
-    id: 'auth-res-03',
-    email: tarekProfile?.email || 'tarek.elmenshawy@ehsan.eg',
-    name: tarekProfile?.name || 'د. طارق المنشاوي',
-    role: 'researcher',
-    title: 'باحث ميداني',
-    badgeLabel: 'باحث ميداني',
-    avatarInitial: 'ط',
-    researcherId: tarekProfile?.id || 'res-03',
-    assignedDistricts: tarekProfile?.assignedDistricts || [
-      'القليوبية (شبرا الخيمة)',
-      'الجيزة (الوراق)',
-      'فيصل',
-    ],
-  },
+  researcher: defaultResearcherProfile
+    ? researcherProfileToAuthUser(defaultResearcherProfile)
+    : {
+        id: 'auth-res-01',
+        email: 'heba.elshamy@ehsan-initiative.org',
+        phone: '01011223344',
+        name: 'أ. هبة الشامي',
+        role: 'researcher',
+        title: 'باحثة ميدانية',
+        badgeLabel: 'باحث ميداني',
+        avatarInitial: 'ه',
+        researcherId: 'res-01',
+      },
 };
 
 export interface LoginCredentialsPayload {
@@ -65,6 +68,7 @@ export interface LoginCredentialsPayload {
 
 export interface LoginResult {
   success: boolean;
+  role?: SystemAuthRole;
   error?: string;
 }
 
@@ -79,18 +83,71 @@ export interface AuthContextValue {
   demoUsers: Record<SystemAuthRole, AuthUser>;
   switchDemoUser: (nextRole: SystemAuthRole) => void;
   loginWithCredentials: (payload: LoginCredentialsPayload) => Promise<LoginResult>;
+  // TEMP_DEV_PREVIEW_ACTION
+  loginAsResearcherPreview: (researcherId: string) => boolean;
   logout: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-function isValidAdminIdentifier(raw: string): boolean {
-  const normalized = raw.trim().toLowerCase();
-  if (ACCEPTED_ADMIN_IDENTIFIERS.has(normalized)) return true;
-  return /^01[0125][0-9]{8}$/.test(normalized.replace(/[\s-]/g, ''));
+function parseStoredSession(raw: string | null): StoredAuthSession | null {
+  if (!raw) return null;
+  if (raw === 'authenticated') {
+    return {
+      version: 2,
+      role: 'admin',
+      researcherId: null,
+      identifier: DEMO_ADMIN_CREDENTIALS.identifier,
+      signedInAt: new Date().toISOString(),
+    };
+  }
+  try {
+    const parsed = JSON.parse(raw) as Partial<StoredAuthSession>;
+    if (parsed.role === 'admin' || parsed.role === 'researcher') {
+      return {
+        version: 2,
+        role: parsed.role,
+        researcherId: parsed.researcherId ?? null,
+        identifier: parsed.identifier || '',
+        signedInAt: parsed.signedInAt || new Date().toISOString(),
+      };
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function clearStoredSessions(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
+    sessionStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
+function persistSession(session: StoredAuthSession, rememberMe: boolean): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const serialized = JSON.stringify(session);
+    if (rememberMe) {
+      localStorage.setItem(AUTH_SESSION_STORAGE_KEY, serialized);
+      localStorage.setItem(AUTH_REMEMBER_ID_KEY, session.identifier);
+      sessionStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
+    } else {
+      sessionStorage.setItem(AUTH_SESSION_STORAGE_KEY, serialized);
+      localStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
+      localStorage.removeItem(AUTH_REMEMBER_ID_KEY);
+    }
+  } catch (err) {
+    console.warn('Failed to persist auth session:', err);
+  }
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [activeUser, setActiveUser] = useState<AuthUser>(DEMO_AUTH_USERS.admin);
   const [role, setRole] = useState<SystemAuthRole>('admin');
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [rememberedIdentifier, setRememberedIdentifier] = useState<string>('');
@@ -99,19 +156,39 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     try {
-      const savedRole = localStorage.getItem(AUTH_DEMO_ROLE_STORAGE_KEY);
-      if (savedRole !== 'admin') {
-        localStorage.setItem(AUTH_DEMO_ROLE_STORAGE_KEY, 'admin');
-      }
-      const hasPersistentSession =
-        localStorage.getItem(AUTH_SESSION_STORAGE_KEY) === 'authenticated';
-      const hasTabSession =
-        sessionStorage.getItem(AUTH_SESSION_STORAGE_KEY) === 'authenticated';
       const savedIdentifier = localStorage.getItem(AUTH_REMEMBER_ID_KEY) || '';
-
-      setRole('admin');
       setRememberedIdentifier(savedIdentifier);
-      setIsAuthenticated(hasPersistentSession || hasTabSession);
+
+      const stored =
+        parseStoredSession(localStorage.getItem(AUTH_SESSION_STORAGE_KEY)) ||
+        parseStoredSession(sessionStorage.getItem(AUTH_SESSION_STORAGE_KEY));
+
+      if (!stored) {
+        setIsAuthenticated(false);
+        return;
+      }
+
+      if (stored.role === 'admin') {
+        setRole('admin');
+        setActiveUser(DEMO_AUTH_USERS.admin);
+        setIsAuthenticated(true);
+        return;
+      }
+
+      const profiles = readLiveResearcherProfiles();
+      const matched = stored.researcherId
+        ? profiles.find((p) => p.id === stored.researcherId)
+        : findResearcherByIdentifier(profiles, stored.identifier);
+
+      if (!matched || matched.status === 'inactive') {
+        clearStoredSessions();
+        setIsAuthenticated(false);
+        return;
+      }
+
+      setRole('researcher');
+      setActiveUser(researcherProfileToAuthUser(matched));
+      setIsAuthenticated(true);
     } catch (err) {
       console.warn('Failed to restore auth session:', err);
     } finally {
@@ -120,15 +197,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
   /* eslint-enable react-hooks/set-state-in-effect */
 
-  const switchDemoUser = useCallback((_nextRole: SystemAuthRole) => {
-    setRole('admin');
-    try {
-      if (typeof window !== 'undefined') {
-        localStorage.setItem(AUTH_DEMO_ROLE_STORAGE_KEY, 'admin');
-      }
-    } catch (err) {
-      console.warn('Failed to persist demo auth role:', err);
-    }
+  const switchDemoUser = useCallback((nextRole: SystemAuthRole) => {
+    const nextUser = DEMO_AUTH_USERS[nextRole];
+    setRole(nextRole);
+    setActiveUser(nextUser);
+    persistSession(
+      {
+        version: 2,
+        role: nextRole,
+        researcherId: nextUser.researcherId,
+        identifier: nextUser.phone || nextUser.email,
+        signedInAt: new Date().toISOString(),
+      },
+      true
+    );
   }, []);
 
   const loginWithCredentials = useCallback(
@@ -139,7 +221,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!trimmedId) {
         return {
           success: false,
-          error: 'يرجى إدخال البريد الإلكتروني أو اسم المستخدم أو رقم الهاتف.',
+          error: 'يرجى إدخال رقم الموبايل أو البريد الإلكتروني.',
         };
       }
 
@@ -150,57 +232,121 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         };
       }
 
-      await new Promise((resolve) => setTimeout(resolve, 450));
+      await new Promise((resolve) => setTimeout(resolve, 350));
 
-      if (!isValidAdminIdentifier(trimmedId)) {
+      // 1. Check Admin account first
+      if (isAdminIdentifier(trimmedId)) {
+        const validAdmin = await verifyAdminPassword(trimmedPassword);
+        if (!validAdmin) {
+          return {
+            success: false,
+            error: 'كلمة المرور غير صحيحة، يرجى المحاولة مرة أخرى.',
+          };
+        }
+
+        const session: StoredAuthSession = {
+          version: 2,
+          role: 'admin',
+          researcherId: null,
+          identifier: trimmedId,
+          signedInAt: new Date().toISOString(),
+        };
+        persistSession(session, rememberMe);
+        setRememberedIdentifier(rememberMe ? trimmedId : '');
+        setRole('admin');
+        setActiveUser(DEMO_AUTH_USERS.admin);
+        setIsAuthenticated(true);
+        return { success: true, role: 'admin' };
+      }
+
+      // 2. Check live Field Researcher accounts
+      const liveProfiles = readLiveResearcherProfiles();
+      const researcher = findResearcherByIdentifier(liveProfiles, trimmedId);
+
+      if (!researcher) {
         return {
           success: false,
-          error: 'تعذر التحقق من الحساب. تأكد من إدخال بريد المشرف أو رقم الهاتف المسجل.',
+          error: 'بيانات الدخول غير مسجلة، تأكد من رقم الموبايل أو البريد الإلكتروني.',
         };
       }
 
-      try {
-        if (typeof window !== 'undefined') {
-          localStorage.setItem(AUTH_DEMO_ROLE_STORAGE_KEY, 'admin');
-          if (rememberMe) {
-            localStorage.setItem(AUTH_SESSION_STORAGE_KEY, 'authenticated');
-            localStorage.setItem(AUTH_REMEMBER_ID_KEY, trimmedId);
-            sessionStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
-          } else {
-            sessionStorage.setItem(AUTH_SESSION_STORAGE_KEY, 'authenticated');
-            localStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
-            localStorage.removeItem(AUTH_REMEMBER_ID_KEY);
-          }
-        }
-      } catch (err) {
-        console.warn('Failed to persist auth session:', err);
+      if (researcher.status === 'inactive') {
+        return {
+          success: false,
+          error: 'الحساب موقوف مؤقتاً، يرجى التواصل مع إدارة الجمعية.',
+        };
       }
 
+      const validResearcher = await verifyResearcherPassword(researcher, trimmedPassword);
+      if (!validResearcher) {
+        return {
+          success: false,
+          error: 'كلمة المرور غير صحيحة، تأكد منها أو اطلب إعادة تعيينها من الإدارة.',
+        };
+      }
+
+      const authUser = researcherProfileToAuthUser(researcher);
+      const session: StoredAuthSession = {
+        version: 2,
+        role: 'researcher',
+        researcherId: researcher.id,
+        identifier: trimmedId,
+        signedInAt: new Date().toISOString(),
+      };
+      persistSession(session, rememberMe);
       setRememberedIdentifier(rememberMe ? trimmedId : '');
-      setRole('admin');
+      setRole('researcher');
+      setActiveUser(authUser);
       setIsAuthenticated(true);
-      return { success: true };
+      return { success: true, role: 'researcher' };
     },
     []
   );
 
-  const logout = useCallback(() => {
-    try {
-      if (typeof window !== 'undefined') {
-        localStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
-        sessionStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
-      }
-    } catch (err) {
-      console.warn('Failed to clear auth session:', err);
-    }
-    setIsAuthenticated(false);
-  }, []);
+  // TEMP_DEV_PREVIEW_ACTION
+  const loginAsResearcherPreview = useCallback(
+    (researcherId: string): boolean => {
+      if (!isAuthenticated || role !== 'admin') return false;
+      const liveProfiles = readLiveResearcherProfiles();
+      const target = liveProfiles.find((p) => p.id === researcherId);
+      if (!target || target.status === 'inactive') return false;
 
-  const user = DEMO_AUTH_USERS.admin;
+      const authUser = researcherProfileToAuthUser(target);
+      const identifier =
+        target.phone && target.phone !== 'غير مسجل'
+          ? target.phone
+          : target.email && target.email !== 'غير مسجل'
+          ? target.email
+          : target.name;
+
+      persistSession(
+        {
+          version: 2,
+          role: 'researcher',
+          researcherId: target.id,
+          identifier,
+          signedInAt: new Date().toISOString(),
+        },
+        true
+      );
+      setRole('researcher');
+      setActiveUser(authUser);
+      setIsAuthenticated(true);
+      return true;
+    },
+    [isAuthenticated, role]
+  );
+
+  const logout = useCallback(() => {
+    clearStoredSessions();
+    setIsAuthenticated(false);
+    setRole('admin');
+    setActiveUser(DEMO_AUTH_USERS.admin);
+  }, []);
 
   const value = useMemo<AuthContextValue>(
     () => ({
-      user,
+      user: activeUser,
       role,
       isAuthenticated,
       rememberedIdentifier,
@@ -210,16 +356,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       demoUsers: DEMO_AUTH_USERS,
       switchDemoUser,
       loginWithCredentials,
+      // TEMP_DEV_PREVIEW_ACTION
+      loginAsResearcherPreview,
       logout,
     }),
     [
-      user,
+      activeUser,
       role,
       isAuthenticated,
       rememberedIdentifier,
       isAuthReady,
       switchDemoUser,
       loginWithCredentials,
+      loginAsResearcherPreview,
       logout,
     ]
   );

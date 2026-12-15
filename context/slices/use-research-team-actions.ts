@@ -5,11 +5,8 @@ import {
   CaseResearchReport,
   ScoringRulesConfig,
   CaseStatus,
-  MockAttachment,
   CaseNote,
   CaseStudyReport,
-  DocumentsChecklist,
-  HousingCondition,
   CaseSurveyAnswers,
   ResearcherProfile,
 } from '@/types';
@@ -21,6 +18,8 @@ import {
   recalculateCaseAssessmentScores,
   syncCaseFromMobileSurvey,
 } from '@/context/case-sync-helpers';
+import { useResearcherProfilesActions } from '@/context/slices/use-researcher-profiles-actions';
+import { extractCaseStudyReportDerived } from '@/context/slices/research-report-mappers';
 
 export interface UseResearchTeamActionsParams {
   cases: BeneficiaryCase[];
@@ -56,6 +55,21 @@ export function useResearchTeamActions({
   addAuditLog,
   syncDraftAllocationsWithCases,
 }: UseResearchTeamActionsParams) {
+  const {
+    addResearcher,
+    updateResearcher,
+    toggleResearcherStatus,
+    addCustomResearcher,
+  } = useResearcherProfilesActions({
+    researcherProfiles,
+    setResearcherProfiles,
+    setCases,
+    setVisits,
+    setResearchReports,
+    setCaseNotes,
+    addAuditLog,
+  });
+
   const addVisit = (visitData: Omit<FieldVisit, 'id'>) => {
     const resolvedResearcherId = resolveResearcherId(
       visitData.researcherName,
@@ -88,203 +102,6 @@ export function useResearchTeamActions({
     addAuditLog('تسجيل زيارة ميدانية', `توثيق زيارة ميدانية للحالة ${visitData.caseName} بواسطة ${visitData.researcherName}`);
   };
 
-  const addResearcher = useCallback(
-    (data: {
-      name: string;
-      roleTitle: string;
-      phone: string;
-      email?: string;
-      assignedDistricts: string[];
-      bio?: string;
-      status?: 'active' | 'inactive';
-    }): ResearcherProfile => {
-      const trimmedName = data.name.trim();
-      const existing = researcherProfiles.find(
-        (r) => r.name.trim() === trimmedName
-      );
-      if (existing) {
-        if (existing.status === 'inactive') {
-          setResearcherProfiles((prev) =>
-            prev.map((r) =>
-              r.id === existing.id ? { ...r, status: 'active' } : r
-            )
-          );
-          addAuditLog(
-            'إعادة تفعيل باحث ميداني',
-            `تم إعادة تفعيل حساب الباحث (${existing.name}) لإسناد الحالات الجديدة`
-          );
-        }
-        return { ...existing, status: 'active' };
-      }
-
-      const cleanedDistricts = data.assignedDistricts
-        .map((d) => d.trim())
-        .filter(Boolean);
-
-      const newProfile: ResearcherProfile = {
-        id: `res-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-        name: trimmedName,
-        roleTitle: data.roleTitle.trim() || 'باحث ميداني معتمد',
-        phone: data.phone.trim() || 'غير مسجل',
-        email: data.email?.trim() || 'غير مسجل',
-        assignedDistricts:
-          cleanedDistricts.length > 0 ? cleanedDistricts : ['نطاق عام'],
-        joinedDate: new Date().toISOString().split('T')[0],
-        totalVisitsConducted: 0,
-        activeAssignedCasesCount: 0,
-        pendingVisitsCount: 0,
-        completionRate: 100,
-        bio:
-          data.bio?.trim() ||
-          'باحث ميداني معتمد لمتابعة الأسر المستحقة وتوثيق الزيارات الدورية في منظومة إحسان.',
-        status: data.status || 'active',
-      };
-
-      setResearcherProfiles((prev) => [...prev, newProfile]);
-      addAuditLog(
-        'إضافة باحث ميداني جديد',
-        `تم تسجيل الباحث (${newProfile.name} — ${newProfile.roleTitle}) في فريق البحث الميداني`
-      );
-      return newProfile;
-    },
-    [researcherProfiles, setResearcherProfiles, addAuditLog]
-  );
-
-  const updateResearcher = useCallback(
-    (
-      id: string,
-      updates: Partial<
-        Pick<
-          ResearcherProfile,
-          'name' | 'roleTitle' | 'phone' | 'email' | 'assignedDistricts' | 'bio' | 'status'
-        >
-      >
-    ) => {
-      const target = researcherProfiles.find((r) => r.id === id);
-      if (!target) return;
-
-      const oldName = target.name.trim();
-      const nextName = updates.name ? updates.name.trim() : oldName;
-
-      setResearcherProfiles((prev) =>
-        prev.map((r) => {
-          if (r.id !== id) return r;
-          const cleanedDistricts = updates.assignedDistricts
-            ? updates.assignedDistricts.map((d) => d.trim()).filter(Boolean)
-            : r.assignedDistricts;
-          return {
-            ...r,
-            name: nextName || r.name,
-            roleTitle:
-              updates.roleTitle !== undefined
-                ? updates.roleTitle.trim() || r.roleTitle
-                : r.roleTitle,
-            phone:
-              updates.phone !== undefined
-                ? updates.phone.trim() || 'غير مسجل'
-                : r.phone,
-            email:
-              updates.email !== undefined
-                ? updates.email.trim() || 'غير مسجل'
-                : r.email,
-            assignedDistricts:
-              cleanedDistricts.length > 0 ? cleanedDistricts : r.assignedDistricts,
-            bio:
-              updates.bio !== undefined
-                ? updates.bio.trim() || r.bio
-                : r.bio,
-            status: updates.status !== undefined ? updates.status : r.status,
-          };
-        })
-      );
-
-      // تحديث الاسم في الحالات والزيارات والتقارير المرتبطة للحفاظ على سلامة السجل التاريخي 100%
-      if (nextName && nextName !== oldName) {
-        setCases((prev) =>
-          prev.map((c) =>
-            c.assignedResearcher?.trim() === oldName || c.researcherId === id
-              ? { ...c, assignedResearcher: nextName, researcherId: id }
-              : c
-          )
-        );
-        setVisits((prev) =>
-          prev.map((v) =>
-            v.researcherName?.trim() === oldName || v.researcherId === id
-              ? { ...v, researcherName: nextName, researcherId: id }
-              : v
-          )
-        );
-        setResearchReports((prev) =>
-          prev.map((rep) =>
-            rep.researcherName?.trim() === oldName || rep.researcherId === id
-              ? { ...rep, researcherName: nextName, researcherId: id }
-              : rep
-          )
-        );
-        setCaseNotes((prev) =>
-          prev.map((note) =>
-            note.authorName?.trim() === oldName
-              ? { ...note, authorName: nextName }
-              : note
-          )
-        );
-      }
-
-      addAuditLog(
-        'تعديل بيانات باحث ميداني',
-        `تم تحديث بيانات الباحث (${nextName}) في سجل فريق البحث الميداني`
-      );
-    },
-    [
-      researcherProfiles,
-      setResearcherProfiles,
-      setCases,
-      setVisits,
-      setResearchReports,
-      setCaseNotes,
-      addAuditLog,
-    ]
-  );
-
-  const toggleResearcherStatus = useCallback(
-    (id: string) => {
-      const target = researcherProfiles.find((r) => r.id === id);
-      if (!target) return;
-      const nextStatus: 'active' | 'inactive' =
-        target.status === 'inactive' ? 'active' : 'inactive';
-
-      setResearcherProfiles((prev) =>
-        prev.map((r) => (r.id === id ? { ...r, status: nextStatus } : r))
-      );
-
-      addAuditLog(
-        nextStatus === 'inactive'
-          ? 'إيقاف حساب باحث ميداني'
-          : 'إعادة تفعيل حساب باحث ميداني',
-        nextStatus === 'inactive'
-          ? `تم إيقاف حساب الباحث (${target.name}) عن إسناد الحالات الجديدة مع الاحتفاظ بكامل السجل التاريخي للحالات والزيارات وإثباتات التسليم`
-          : `تم إعادة تفعيل حساب الباحث (${target.name}) وإتاحته في قوائم إسناد الحالات الجديدة`
-      );
-    },
-    [researcherProfiles, setResearcherProfiles, addAuditLog]
-  );
-
-  const addCustomResearcher = useCallback(
-    (name: string) => {
-      const trimmed = name.trim();
-      if (!trimmed) return '';
-      addResearcher({
-        name: trimmed,
-        roleTitle: 'باحث ميداني معتمد',
-        phone: 'غير مسجل',
-        email: 'غير مسجل',
-        assignedDistricts: ['نطاق عام'],
-      });
-      return trimmed;
-    },
-    [addResearcher]
-  );
-
   const submitCaseStudyReport = useCallback(
     (report: CaseStudyReport) => {
       const now = new Date().toISOString().split('T')[0];
@@ -295,76 +112,21 @@ export function useResearchTeamActions({
         ? now
         : nextDueObj.toISOString().split('T')[0];
 
-      const mapHousingStatusToCondition = (status: string): HousingCondition => {
-        if (status === 'owned' || status.includes('ملك')) return 'owned';
-        if (status === 'rent_stable' || status.includes('قديم') || status.includes('شبه مستقر')) {
-          return 'rent_stable';
-        }
-        if (status === 'dilapidated_urgent' || status.includes('آيل للسقوط') || status.includes('غير لائق')) {
-          return 'dilapidated_urgent';
-        }
-        return 'rent_unstable';
-      };
-
       let targetCaseId = report.caseId;
       const existingTargetCase = targetCaseId
         ? cases.find((c) => c.id === targetCaseId)
         : undefined;
 
-      const coreChecklist: DocumentsChecklist = {
-        nationalIdsAdults: Boolean(report.attachments?.nationalIdsAdults),
-        birthCertificatesMinors: Boolean(report.attachments?.birthCertificatesMinors),
-        insurancePrintOut: Boolean(report.attachments?.insurancePrintOut),
-        recentMedicalProof: Boolean(report.attachments?.recentMedicalProof),
-        deathOrDivorceCertificates: Boolean(report.attachments?.deathOrDivorceCertificates),
-      };
-
-      const isIncompleteCoreDocs =
-        !coreChecklist.nationalIdsAdults ||
-        !coreChecklist.birthCertificatesMinors ||
-        !coreChecklist.recentMedicalProof;
-
-      const mappedAttachments: MockAttachment[] = (report.attachments?.uploadedFiles || []).map((f) => ({
-        id: f.id,
-        title: f.title,
-        category:
-          f.category === 'voiceRecording'
-            ? 'voice_memo'
-            : f.category === 'adultIds' || f.category === 'national_id'
-            ? 'national_id'
-            : f.category === 'minorCerts' || f.category === 'family_records'
-            ? 'family_records'
-            : f.category === 'medicalProof' || f.category === 'medical_report'
-            ? 'medical_report'
-            : f.category === 'income_proof'
-            ? 'income_proof'
-            : 'family_records',
-        fileName: f.fileName,
-        fileSize: f.category === 'voiceRecording' ? '320 KB' : '1.4 MB',
-        uploadDate: visitDateValue,
-        url: f.url,
-        durationSeconds: f.durationSeconds,
-      }));
-
-      const nonVoiceAttachmentsCount = mappedAttachments.filter((a) => a.category !== 'voice_memo').length;
-      const mappedHousingCondition = mapHousingStatusToCondition(String(report.housingStatus || ''));
-      const cleanCaseSummary = (report.caseSummary || '').trim();
-      const cleanRecommendation = (report.additionalNotesAndRemarks || '').trim();
-      const recMetaParts: string[] = [];
-      if (report.recommendedAssistanceType?.trim()) {
-        recMetaParts.push(`نوع المساعدة: ${report.recommendedAssistanceType.trim()}`);
-      }
-      if (typeof report.recommendedMonthlyAmount === 'number') {
-        recMetaParts.push(
-          `المبلغ المقترح: ${report.recommendedMonthlyAmount.toLocaleString('en-US')} ج.م/شهرياً`
-        );
-      }
-      const recMetaHeader = recMetaParts.join(' · ');
-      const combinedRecommendation = recMetaHeader
-        ? cleanRecommendation
-          ? `${recMetaHeader}\n${cleanRecommendation}`
-          : recMetaHeader
-        : cleanRecommendation;
+      const {
+        coreChecklist,
+        isIncompleteCoreDocs,
+        mappedAttachments,
+        nonVoiceAttachmentsCount,
+        mappedHousingCondition,
+        cleanCaseSummary,
+        cleanRecommendation,
+        combinedRecommendation,
+      } = extractCaseStudyReportDerived(report, visitDateValue);
       const researcherLabel = report.visitorName || 'أ. هبة الشامي';
 
       const completenessMeta =

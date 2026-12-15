@@ -196,6 +196,9 @@ export interface AppContextType {
       assignedDistricts: string[];
       bio?: string;
       status?: 'active' | 'inactive';
+      loginPassword?: string;
+      passwordHash?: string;
+      passwordUpdatedAt?: string;
     }
   ) => ResearcherProfile;
   updateResearcher: (
@@ -203,7 +206,16 @@ export interface AppContextType {
     updates: Partial<
       Pick<
         ResearcherProfile,
-        'name' | 'roleTitle' | 'phone' | 'email' | 'assignedDistricts' | 'bio' | 'status'
+        | 'name'
+        | 'roleTitle'
+        | 'phone'
+        | 'email'
+        | 'assignedDistricts'
+        | 'bio'
+        | 'status'
+        | 'loginPassword'
+        | 'passwordHash'
+        | 'passwordUpdatedAt'
       >
     >
   ) => void;
