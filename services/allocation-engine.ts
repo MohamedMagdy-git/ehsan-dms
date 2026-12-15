@@ -596,6 +596,7 @@ export function reconcileDraftAllocationWithCases(
         approvedAmount: 0,
         isManuallyAdjusted: prev.isManuallyAdjusted,
         adjustmentReason: prev.adjustmentReason,
+        ...(prev.deliveryNote !== undefined ? { deliveryNote: prev.deliveryNote } : {}),
       };
     }
 
@@ -605,10 +606,13 @@ export function reconcileDraftAllocationWithCases(
         approvedAmount: prev.approvedAmount,
         isManuallyAdjusted: true,
         adjustmentReason: prev.adjustmentReason,
+        ...(prev.deliveryNote !== undefined ? { deliveryNote: prev.deliveryNote } : {}),
       };
     }
 
-    return freshItem;
+    return prev.deliveryNote !== undefined
+      ? { ...freshItem, deliveryNote: prev.deliveryNote }
+      : freshItem;
   });
 
   const reconciledSummary = calculateAllocationSummary(mergedItems, existingDraft.totalBudget);

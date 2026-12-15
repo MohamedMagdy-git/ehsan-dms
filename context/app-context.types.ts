@@ -155,6 +155,11 @@ export interface AppContextType {
   syncDraftAllocations: (period?: string) => void;
   updateAllocationBatchConfig: (period: string, updates: AllocationBatchUpdatePayload) => void;
   updateAllocationItem: (period: string, itemId: string, updates: Partial<AllocationItem>) => void;
+  updateAllocationItemDeliveryNote: (
+    period: string,
+    itemId: string,
+    deliveryNote: string | undefined
+  ) => void;
   toggleExcludeItem: (period: string, itemId: string, isExcluded: boolean, reason?: string) => void;
   addDirectDeductionItem: (
     period: string,

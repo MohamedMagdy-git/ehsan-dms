@@ -72,6 +72,7 @@ export interface AllocationItem {
   isVisitOverdue?: boolean;
   overdueMonthsElapsed?: number;
   deliveredDate?: string;
+  deliveryNote?: string;
 }
 
 export type AllocationCycleType = 'regular' | 'exceptional';

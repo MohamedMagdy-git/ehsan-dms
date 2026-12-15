@@ -10,11 +10,15 @@ export function ServiceWorkerRegister() {
   const [waitingWorker, setWaitingWorker] = useState<ServiceWorker | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
+  const [isCompleted, setIsCompleted] = useState(false);
   const [isPageReady, setIsPageReady] = useState(false);
   const reloadingRef = useRef(false);
   const userRequestedUpdateRef = useRef(false);
+  const readyToReloadRef = useRef(false);
+  const pendingControllerReloadRef = useRef(false);
   const updatingStartedRef = useRef(false);
   const updateTimerRef = useRef<number | null>(null);
+  const completionTimerRef = useRef<number | null>(null);
   const fallbackReloadTimerRef = useRef<number | null>(null);
   const routesWarmedRef = useRef(false);
 
@@ -91,9 +95,13 @@ export function ServiceWorkerRegister() {
       };
     }
 
-    // Only reload when the user explicitly clicked "تحديث الآن" — never on background SW activation
+    // Only reload when the user explicitly clicked "تحديث الآن" AND the completion checkmark phase finished
     const onControllerChange = () => {
       if (!userRequestedUpdateRef.current || reloadingRef.current) return;
+      if (!readyToReloadRef.current) {
+        pendingControllerReloadRef.current = true;
+        return;
+      }
       reloadingRef.current = true;
       window.location.reload();
     };
@@ -145,6 +153,9 @@ export function ServiceWorkerRegister() {
       if (updateTimerRef.current !== null) {
         window.clearTimeout(updateTimerRef.current);
       }
+      if (completionTimerRef.current !== null) {
+        window.clearTimeout(completionTimerRef.current);
+      }
       if (fallbackReloadTimerRef.current !== null) {
         window.clearTimeout(fallbackReloadTimerRef.current);
       }
@@ -194,29 +205,40 @@ export function ServiceWorkerRegister() {
     if (updatingStartedRef.current || reloadingRef.current) return;
     userRequestedUpdateRef.current = true;
     updatingStartedRef.current = true;
+    readyToReloadRef.current = false;
+    pendingControllerReloadRef.current = false;
     setIsUpdating(true);
+    setIsCompleted(false);
 
     const prefersReducedMotion =
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const animationDelayMs = prefersReducedMotion ? 120 : 600;
+    const waveDurationMs = prefersReducedMotion ? 100 : 550;
+    const completionHoldMs = prefersReducedMotion ? 150 : 600;
 
     updateTimerRef.current = window.setTimeout(() => {
+      setIsCompleted(true);
       if (waitingWorker) {
         waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+      }
+
+      completionTimerRef.current = window.setTimeout(() => {
+        readyToReloadRef.current = true;
+        if (reloadingRef.current) return;
+
+        if (pendingControllerReloadRef.current || !waitingWorker) {
+          reloadingRef.current = true;
+          window.location.reload();
+          return;
+        }
+
         fallbackReloadTimerRef.current = window.setTimeout(() => {
           if (reloadingRef.current) return;
           reloadingRef.current = true;
           window.location.reload();
-        }, 900);
-        return;
-      }
-
-      if (typeof window !== 'undefined' && navigator.onLine && !reloadingRef.current) {
-        reloadingRef.current = true;
-        window.location.reload();
-      }
-    }, animationDelayMs);
+        }, 500);
+      }, completionHoldMs);
+    }, waveDurationMs);
   }, [waitingWorker]);
 
   // Session-only dismiss via local state (never persisted to localStorage)
@@ -229,6 +251,7 @@ export function ServiceWorkerRegister() {
     <PwaUpdateBanner
       visible={isPageReady && Boolean(waitingWorker) && !dismissed}
       isUpdating={isUpdating}
+      isCompleted={isCompleted}
       onUpdate={handleApplyUpdate}
       onDismiss={handleDismiss}
     />

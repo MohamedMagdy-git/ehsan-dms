@@ -28,6 +28,7 @@ import {
   Plus,
   Layers,
   History,
+  MessageSquarePlus,
   MessageSquareText,
   FileText,
   MapPin,
@@ -44,6 +45,7 @@ import {
 import { MoneyDisplay } from '@/components/common/money-display';
 import { NewAllocationCycleModal } from '@/components/allocation/new-allocation-cycle-modal';
 import { BudgetCeilingSliderRow } from '@/components/allocation/budget-ceiling-slider-row';
+import { DeliveryNoteModal } from '@/components/allocation/delivery-note-modal';
 import { EmergencyProposalsSection } from '@/components/allocation/emergency-proposals-section';
 import { CustomSelect } from '@/components/ui/custom-select';
 import { CASE_STATUS_META } from '@/lib/case-status';
@@ -612,6 +614,7 @@ export function AllocationView() {
     syncDraftAllocations,
     updateAllocationBatchConfig,
     updateAllocationItem,
+    updateAllocationItemDeliveryNote,
     toggleExcludeItem,
     addDirectDeductionItem,
     removeDirectDeductionItem,
@@ -673,6 +676,7 @@ export function AllocationView() {
 
   const [excludingItemId, setExcludingItemId] = useState<string | null>(null);
   const [exclusionReasonInput, setExclusionReasonInput] = useState<string>('');
+  const [deliveryNoteTarget, setDeliveryNoteTarget] = useState<AllocationItem | null>(null);
 
   const [showApprovalDialog, setShowApprovalDialog] = useState(false);
   const [approvedSuccessInfo, setApprovedSuccessInfo] = useState<{
@@ -2208,96 +2212,137 @@ export function AllocationView() {
 
                           {/* Actions / Field Delivery Status */}
                           <td className="py-2.5 px-3.5 text-center whitespace-nowrap">
-                            {!isApproved && permissions.canEditAllocation ? (
-                              isPinnedDirect ? (
+                            {(() => {
+                              const savedDeliveryNote = item.deliveryNote?.trim() || '';
+                              const hasDeliveryNote = Boolean(savedDeliveryNote);
+                              const noteButton = permissions.canEditAllocation ? (
                                 <button
                                   type="button"
-                                  onClick={() => {
-                                    removeDirectDeductionItem(currentPeriod, item.id);
-                                    toast.info('تمت إزالة البند من الاستقطاعات المباشرة وإعادة التوزيع');
-                                  }}
-                                  className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50/70 rounded-lg transition-colors cursor-pointer"
-                                  title="حذف الاستقطاع المباشر وإعادة التوزيع"
-                                  aria-label={`حذف ${item.caseName}`}
+                                  onClick={() => setDeliveryNoteTarget(item)}
+                                  className={`p-1.5 rounded-lg transition-colors cursor-pointer shrink-0 ${
+                                    hasDeliveryNote
+                                      ? 'text-[#005756] bg-[#005756]/10 hover:bg-[#005756]/15'
+                                      : 'text-slate-400 hover:text-slate-600 hover:bg-slate-100'
+                                  }`}
+                                  title={hasDeliveryNote ? savedDeliveryNote : 'إضافة ملاحظة تسليم'}
+                                  aria-label={
+                                    hasDeliveryNote
+                                      ? `تعديل ملاحظة تسليم ${item.caseName}`
+                                      : `إضافة ملاحظة تسليم لـ ${item.caseName}`
+                                  }
                                 >
-                                  <Trash2 size={15} />
+                                  <MessageSquarePlus size={15} />
                                 </button>
-                              ) : (
-                                <div className="flex items-center justify-center gap-1.5">
-                                  {!isExcluded ? (
+                              ) : null;
+
+                              if (!isApproved && permissions.canEditAllocation) {
+                                return isPinnedDirect ? (
+                                  <div className="flex items-center justify-center gap-1.5">
+                                    {noteButton}
                                     <button
                                       type="button"
-                                      onClick={() => setExcludingItemId(item.id)}
+                                      onClick={() => {
+                                        removeDirectDeductionItem(currentPeriod, item.id);
+                                        toast.info('تمت إزالة البند من الاستقطاعات المباشرة وإعادة التوزيع');
+                                      }}
                                       className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50/70 rounded-lg transition-colors cursor-pointer"
-                                      title="استبعاد مؤقت من الدفعة"
+                                      title="حذف الاستقطاع المباشر وإعادة التوزيع"
+                                      aria-label={`حذف ${item.caseName}`}
                                     >
-                                      <Ban size={15} />
+                                      <Trash2 size={15} />
                                     </button>
-                                  ) : (
-                                    <button
-                                      type="button"
-                                      onClick={() => toggleExcludeItem(currentPeriod, item.id, false)}
-                                      className="px-2.5 py-1 text-[11px] font-semibold text-slate-700 bg-white border border-slate-200/80 hover:border-[var(--brand-tint-border)] hover:text-[var(--brand-primary)] rounded-lg cursor-pointer transition-colors"
-                                    >
-                                      إلغاء الاستبعاد
-                                    </button>
-                                  )}
-                                </div>
-                              )
-                            ) : isExcluded || item.approvedAmount <= 0 ? (
-                              <span className="inline-flex items-center justify-center gap-1 text-[11px] text-slate-400 font-medium">
-                                <span>مستبعد من الصرف</span>
-                              </span>
-                            ) : isApproved ? (
-                              isDelivered ? (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setDeliveryConfirmTarget({
-                                      custodyItem: buildCycleCustodyDeliveryItem({
-                                        allocation: currentAllocation,
-                                        item,
-                                        caseObj: c,
-                                        isDelivered: true,
-                                        deliveredDate,
-                                      }),
-                                      isDelivered: true,
-                                      deliveredDate,
-                                    })
-                                  }
-                                  className="inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--brand-tint)] hover:bg-teal-100/70 text-[var(--brand-primary)] border border-[var(--brand-tint-border)] text-[11px] font-semibold transition-colors cursor-pointer tabular-nums"
-                                >
-                                  <CheckCircle2 size={12} className="text-[var(--brand-primary)] shrink-0" />
-                                  <span>
-                                    {deliveredDate ? `تم التسليم · ${deliveredDate}` : 'تم التسليم'}
+                                  </div>
+                                ) : (
+                                  <div className="flex items-center justify-center gap-1.5">
+                                    {noteButton}
+                                    {!isExcluded ? (
+                                      <button
+                                        type="button"
+                                        onClick={() => setExcludingItemId(item.id)}
+                                        className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50/70 rounded-lg transition-colors cursor-pointer"
+                                        title="استبعاد مؤقت من الدفعة"
+                                      >
+                                        <Ban size={15} />
+                                      </button>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        onClick={() => toggleExcludeItem(currentPeriod, item.id, false)}
+                                        className="px-2.5 py-1 text-[11px] font-semibold text-slate-700 bg-white border border-slate-200/80 hover:border-[var(--brand-tint-border)] hover:text-[var(--brand-primary)] rounded-lg cursor-pointer transition-colors"
+                                      >
+                                        إلغاء الاستبعاد
+                                      </button>
+                                    )}
+                                  </div>
+                                );
+                              }
+
+                              if (isExcluded || item.approvedAmount <= 0) {
+                                return (
+                                  <span className="inline-flex items-center justify-center gap-1 text-[11px] text-slate-400 font-medium">
+                                    <span>مستبعد من الصرف</span>
                                   </span>
-                                </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setDeliveryConfirmTarget({
-                                      custodyItem: buildCycleCustodyDeliveryItem({
-                                        allocation: currentAllocation,
-                                        item,
-                                        caseObj: c,
-                                        isDelivered: false,
-                                      }),
-                                      isDelivered: false,
-                                    })
-                                  }
-                                  className="inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-slate-600 hover:text-slate-800 border border-slate-200/80 text-[11px] font-medium transition-colors cursor-pointer"
-                                >
-                                  <Clock size={11} className="text-slate-400 shrink-0" />
-                                  <span>بانتظار التسليم</span>
-                                </button>
-                              )
-                            ) : (
-                              <span className="inline-flex items-center justify-center gap-1 text-[11px] text-slate-500 font-medium">
-                                <Lock size={12} className="text-slate-400" />
-                                <span>معتمد</span>
-                              </span>
-                            )}
+                                );
+                              }
+
+                              if (isApproved) {
+                                return (
+                                  <div className="inline-flex items-center justify-center gap-1.5">
+                                    {noteButton}
+                                    {isDelivered ? (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setDeliveryConfirmTarget({
+                                            custodyItem: buildCycleCustodyDeliveryItem({
+                                              allocation: currentAllocation,
+                                              item,
+                                              caseObj: c,
+                                              isDelivered: true,
+                                              deliveredDate,
+                                            }),
+                                            isDelivered: true,
+                                            deliveredDate,
+                                          })
+                                        }
+                                        className="inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--brand-tint)] hover:bg-teal-100/70 text-[var(--brand-primary)] border border-[var(--brand-tint-border)] text-[11px] font-semibold transition-colors cursor-pointer tabular-nums"
+                                      >
+                                        <CheckCircle2 size={12} className="text-[var(--brand-primary)] shrink-0" />
+                                        <span>
+                                          {deliveredDate ? `تم التسليم · ${deliveredDate}` : 'تم التسليم'}
+                                        </span>
+                                      </button>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setDeliveryConfirmTarget({
+                                            custodyItem: buildCycleCustodyDeliveryItem({
+                                              allocation: currentAllocation,
+                                              item,
+                                              caseObj: c,
+                                              isDelivered: false,
+                                            }),
+                                            isDelivered: false,
+                                          })
+                                        }
+                                        className="inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200/80 text-slate-600 hover:text-slate-800 border border-slate-200/80 text-[11px] font-medium transition-colors cursor-pointer"
+                                      >
+                                        <Clock size={11} className="text-slate-400 shrink-0" />
+                                        <span>بانتظار التسليم</span>
+                                      </button>
+                                    )}
+                                  </div>
+                                );
+                              }
+
+                              return (
+                                <span className="inline-flex items-center justify-center gap-1 text-[11px] text-slate-500 font-medium">
+                                  <Lock size={12} className="text-slate-400" />
+                                  <span>معتمد</span>
+                                </span>
+                              );
+                            })()}
                           </td>
                         </tr>
 
@@ -2589,38 +2634,62 @@ export function AllocationView() {
                     </AnimatePresence>
                   </div>
 
-                  {!isApproved && permissions.canEditAllocation && (
+                  {permissions.canEditAllocation && (!isApproved || (!isExcluded && item.approvedAmount > 0)) && (
                     <div className="flex items-center justify-end gap-2 pt-1.5 border-t border-slate-100">
-                      {isPinnedDirect ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            removeDirectDeductionItem(currentPeriod, item.id);
-                            toast.info('تمت إزالة البند من الاستقطاعات المباشرة وإعادة التوزيع');
-                          }}
-                          className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-rose-600 bg-white hover:bg-rose-50/70 text-xs font-semibold rounded-xl transition-colors cursor-pointer border border-rose-200/80"
-                        >
-                          <Trash2 size={13} />
-                          <span>حذف من الاستقطاعات المباشرة</span>
-                        </button>
-                      ) : !isExcluded ? (
-                        <button
-                          type="button"
-                          onClick={() => setExcludingItemId(item.id)}
-                          className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-rose-600 bg-white hover:bg-rose-50/70 text-xs font-semibold rounded-xl transition-colors cursor-pointer border border-rose-200/80"
-                          title="استبعاد مؤقت من الدفعة"
-                        >
-                          <Ban size={13} />
-                          <span>استبعاد مؤقت من الدفعة</span>
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => toggleExcludeItem(currentPeriod, item.id, false)}
-                          className="w-full py-1.5 bg-white text-slate-700 text-xs font-semibold rounded-xl hover:bg-slate-50 hover:text-[var(--brand-primary)] transition-colors cursor-pointer border border-slate-200/80"
-                        >
-                          إلغاء الاستبعاد
-                        </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeliveryNoteTarget(item)}
+                        className={`p-1.5 rounded-lg transition-colors cursor-pointer shrink-0 ${
+                          item.deliveryNote?.trim()
+                            ? 'text-[#005756] bg-[#005756]/10 hover:bg-[#005756]/15'
+                            : 'text-slate-400 hover:text-slate-600 hover:bg-slate-100'
+                        }`}
+                        title={
+                          item.deliveryNote?.trim()
+                            ? item.deliveryNote.trim()
+                            : 'إضافة ملاحظة تسليم'
+                        }
+                        aria-label={
+                          item.deliveryNote?.trim()
+                            ? `تعديل ملاحظة تسليم ${item.caseName}`
+                            : `إضافة ملاحظة تسليم لـ ${item.caseName}`
+                        }
+                      >
+                        <MessageSquarePlus size={15} />
+                      </button>
+
+                      {!isApproved && (
+                        isPinnedDirect ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              removeDirectDeductionItem(currentPeriod, item.id);
+                              toast.info('تمت إزالة البند من الاستقطاعات المباشرة وإعادة التوزيع');
+                            }}
+                            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-rose-600 bg-white hover:bg-rose-50/70 text-xs font-semibold rounded-xl transition-colors cursor-pointer border border-rose-200/80"
+                          >
+                            <Trash2 size={13} />
+                            <span>حذف من الاستقطاعات المباشرة</span>
+                          </button>
+                        ) : !isExcluded ? (
+                          <button
+                            type="button"
+                            onClick={() => setExcludingItemId(item.id)}
+                            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-rose-600 bg-white hover:bg-rose-50/70 text-xs font-semibold rounded-xl transition-colors cursor-pointer border border-rose-200/80"
+                            title="استبعاد مؤقت من الدفعة"
+                          >
+                            <Ban size={13} />
+                            <span>استبعاد مؤقت من الدفعة</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => toggleExcludeItem(currentPeriod, item.id, false)}
+                            className="flex-1 py-1.5 bg-white text-slate-700 text-xs font-semibold rounded-xl hover:bg-slate-50 hover:text-[var(--brand-primary)] transition-colors cursor-pointer border border-slate-200/80"
+                          >
+                            إلغاء الاستبعاد
+                          </button>
+                        )
                       )}
                     </div>
                   )}
@@ -3140,6 +3209,21 @@ export function AllocationView() {
             </div>
           </div>
         </ModalPortal>
+      )}
+      {/* Optional Delivery Note Modal */}
+      {deliveryNoteTarget && (
+        <DeliveryNoteModal
+          key={deliveryNoteTarget.id}
+          item={deliveryNoteTarget}
+          onClose={() => setDeliveryNoteTarget(null)}
+          onSave={(itemId, note) => {
+            updateAllocationItemDeliveryNote(currentPeriod, itemId, note);
+            setDeliveryNoteTarget(null);
+            toast.success(
+              note ? 'تم حفظ ملاحظة التسليم' : 'تم مسح ملاحظة التسليم'
+            );
+          }}
+        />
       )}
     </>
   );

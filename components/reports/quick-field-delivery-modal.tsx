@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { Printer, X, User } from 'lucide-react';
 import { MonthlyAllocation, BeneficiaryCase, AllocationItem } from '@/types';
 import { tafqeetNumberToArabicWords } from '@/lib/tafqeet';
-import { getDefaultDeliveryNote } from '@/lib/payout-helpers';
+import { resolveEffectiveDeliveryNote } from '@/lib/payout-helpers';
 import { CustomSelect } from '@/components/ui/custom-select';
 import { IhsanLogo } from '@/components/ui/ihsan-logo';
 
@@ -156,7 +156,7 @@ export function QuickFieldDeliveryModal({
             const noteText =
               fieldNotes[item.id] !== undefined
                 ? fieldNotes[item.id]
-                : getDefaultDeliveryNote(caseObj);
+                : resolveEffectiveDeliveryNote(item, caseObj);
             const globalIndex = startIndex + idx + 1;
 
             return (

@@ -9,6 +9,7 @@ import {
   ChevronDown,
   HandCoins,
   MapPin,
+  MessageSquareText,
   Pencil,
   Smartphone,
 } from 'lucide-react';
@@ -358,6 +359,19 @@ export function DeliveryView({
                           )}
                         </span>
                       </div>
+
+                      {entry.deliveryNote && (
+                        <div className="mt-2.5 bg-slate-50 border-r-2 border-[#005756] rounded-lg px-3 py-2 text-xs text-slate-700 flex items-start gap-2">
+                          <MessageSquareText
+                            size={13}
+                            className="text-[#005756] shrink-0 mt-0.5"
+                            aria-hidden="true"
+                          />
+                          <p className="leading-relaxed break-words min-w-0">
+                            {entry.deliveryNote}
+                          </p>
+                        </div>
+                      )}
 
                       {/* Row 3: Action Footer */}
                       <div className="mt-3.5 pt-3 border-t border-slate-100">

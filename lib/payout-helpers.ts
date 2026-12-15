@@ -1,4 +1,4 @@
-import { BeneficiaryCase, PayoutMethod } from '@/types';
+import { AllocationItem, BeneficiaryCase, PayoutMethod } from '@/types';
 
 export function getEffectivePayoutMethod(payoutMethod?: PayoutMethod): PayoutMethod {
   return payoutMethod === 'e_wallet' ? 'e_wallet' : 'cash_researcher';
@@ -34,6 +34,16 @@ export function getDefaultDeliveryNote(
     return `محفظة إلكترونية: ${caseObj.walletNumber.trim()}`;
   }
   return '';
+}
+
+export function resolveEffectiveDeliveryNote(
+  item?: Pick<AllocationItem, 'deliveryNote'>,
+  caseObj?: Pick<BeneficiaryCase, 'payoutMethod' | 'walletNumber'>
+): string {
+  if (item?.deliveryNote !== undefined) {
+    return item.deliveryNote;
+  }
+  return getDefaultDeliveryNote(caseObj);
 }
 
 /**

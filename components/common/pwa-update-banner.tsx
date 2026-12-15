@@ -2,11 +2,12 @@
 
 import React from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { ArrowDownToLine, RefreshCw, X } from 'lucide-react';
+import { ArrowDownToLine, Check, RefreshCw, X } from 'lucide-react';
 
 interface PwaUpdateBannerProps {
   visible: boolean;
   isUpdating: boolean;
+  isCompleted: boolean;
   onUpdate: () => void;
   onDismiss: () => void;
 }
@@ -17,6 +18,7 @@ const IDLE_GLOW_GRADIENT =
 export function PwaUpdateBanner({
   visible,
   isUpdating,
+  isCompleted,
   onUpdate,
   onDismiss,
 }: PwaUpdateBannerProps) {
@@ -39,12 +41,16 @@ export function PwaUpdateBanner({
         >
           <div className="pointer-events-auto w-full max-w-sm rounded-2xl bg-white border border-slate-200 shadow-sm px-3.5 py-3 flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-slate-100 border border-slate-200/80 text-slate-600 flex items-center justify-center shrink-0">
-              <RefreshCw
-                size={16}
-                strokeWidth={1.8}
-                className={isUpdating && !prefersReducedMotion ? 'animate-spin' : ''}
-                aria-hidden="true"
-              />
+              {isCompleted ? (
+                <Check size={16} strokeWidth={2.2} className="text-[#005756]" aria-hidden="true" />
+              ) : (
+                <RefreshCw
+                  size={16}
+                  strokeWidth={1.8}
+                  className={isUpdating && !prefersReducedMotion ? 'animate-spin' : ''}
+                  aria-hidden="true"
+                />
+              )}
             </div>
 
             <p className="flex-1 min-w-0 text-xs font-semibold text-slate-800 leading-snug">
@@ -67,27 +73,29 @@ export function PwaUpdateBanner({
                   type="button"
                   onClick={onUpdate}
                   disabled={isUpdating}
-                  className="relative z-10 inline-flex items-center justify-center min-w-[92px] h-8 px-3 rounded-[10.5px] bg-[#005756] hover:bg-[#004746] text-white text-xs font-semibold overflow-hidden transition-colors cursor-pointer disabled:cursor-default whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/40"
+                  className="relative z-10 inline-flex items-center justify-center min-w-[116px] h-8 px-3 rounded-[10.5px] bg-[#005756] hover:bg-[#004746] text-white text-xs font-semibold overflow-hidden transition-colors cursor-pointer disabled:cursor-default whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/40"
                 >
                   {isUpdating && (
                     <motion.div
                       aria-hidden="true"
-                      initial={{ y: prefersReducedMotion ? '0%' : '105%' }}
-                      animate={{ y: '-12%' }}
+                      initial={{ y: prefersReducedMotion ? '-25%' : '105%' }}
+                      animate={{ y: isCompleted ? '-25%' : '-8%' }}
                       transition={{
-                        duration: prefersReducedMotion ? 0.08 : 0.55,
+                        duration: prefersReducedMotion ? 0.08 : isCompleted ? 0.22 : 0.55,
                         ease: 'easeOut',
                       }}
                       className="pointer-events-none absolute -inset-x-3 -bottom-2 h-[140%] rounded-t-[100%] bg-[#007a78]"
                     >
-                      <div className="absolute inset-x-0 top-0 h-3 rounded-t-[100%] bg-white/20" />
+                      {!isCompleted && (
+                        <div className="absolute inset-x-0 top-0 h-3 rounded-t-[100%] bg-white/20" />
+                      )}
                     </motion.div>
                   )}
 
                   <AnimatePresence mode="wait" initial={false}>
                     {!isUpdating ? (
                       <motion.span
-                        key="label"
+                        key="idle"
                         initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 4 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
@@ -96,21 +104,40 @@ export function PwaUpdateBanner({
                       >
                         تحديث الآن
                       </motion.span>
-                    ) : (
+                    ) : !isCompleted ? (
                       <motion.span
-                        key="download-icon"
+                        key="updating"
                         initial={
                           prefersReducedMotion
                             ? { opacity: 1 }
-                            : { opacity: 0, scale: 0.78, y: 4 }
+                            : { opacity: 0, scale: 0.9, y: 4 }
                         }
                         animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 0.18, ease: 'easeOut' }}
-                        className="relative z-10 inline-flex items-center justify-center"
-                        aria-label="تحديث الآن"
+                        exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                        transition={{ duration: 0.16, ease: 'easeOut' }}
+                        className="relative z-10 inline-flex items-center justify-center gap-1.5"
                       >
-                        <ArrowDownToLine size={15} strokeWidth={2.2} aria-hidden="true" />
+                        <ArrowDownToLine size={13} strokeWidth={2.2} aria-hidden="true" />
+                        <span>جاري التحديث...</span>
+                      </motion.span>
+                    ) : (
+                      <motion.span
+                        key="completed"
+                        initial={
+                          prefersReducedMotion
+                            ? { opacity: 1 }
+                            : { opacity: 0, scale: 0.6 }
+                        }
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{
+                          duration: prefersReducedMotion ? 0.08 : 0.22,
+                          ease: 'easeOut',
+                        }}
+                        className="relative z-10 inline-flex items-center justify-center gap-1.5"
+                      >
+                        <Check size={14} strokeWidth={2.5} aria-hidden="true" />
+                        <span>تم التحديث</span>
                       </motion.span>
                     )}
                   </AnimatePresence>

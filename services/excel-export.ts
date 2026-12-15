@@ -1,7 +1,7 @@
 import { MonthlyAllocation, BeneficiaryCase, AllocationItem, Donation } from '@/types';
 import { getPriorityLabel } from './scoring-engine';
 import { tafqeetNumberToArabicWords } from '@/lib/tafqeet';
-import { getDefaultDeliveryNote } from '@/lib/payout-helpers';
+import { resolveEffectiveDeliveryNote } from '@/lib/payout-helpers';
 import { formatAllocationItemNatureLabel } from '@/lib/allocation-waterfall';
 
 /**
@@ -325,7 +325,7 @@ export async function exportQuickFieldDeliveryToExcel(
       const noteText =
         fieldNotes[item.id] !== undefined
           ? fieldNotes[item.id]
-          : getDefaultDeliveryNote(caseObj);
+          : resolveEffectiveDeliveryNote(item, caseObj);
 
       aoa.push([
         index + 1,

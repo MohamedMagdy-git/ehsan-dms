@@ -115,6 +115,7 @@ export function useAllocationActions({
             approvedAmount: 0,
             isManuallyAdjusted: prev.isManuallyAdjusted,
             adjustmentReason: prev.adjustmentReason,
+            ...(prev.deliveryNote !== undefined ? { deliveryNote: prev.deliveryNote } : {}),
           };
         }
         if (prev.isManuallyAdjusted) {
@@ -123,9 +124,12 @@ export function useAllocationActions({
             approvedAmount: prev.approvedAmount,
             isManuallyAdjusted: true,
             adjustmentReason: prev.adjustmentReason,
+            ...(prev.deliveryNote !== undefined ? { deliveryNote: prev.deliveryNote } : {}),
           };
         }
-        return freshItem;
+        return prev.deliveryNote !== undefined
+          ? { ...freshItem, deliveryNote: prev.deliveryNote }
+          : freshItem;
       });
 
       return {
@@ -486,6 +490,28 @@ export function useAllocationActions({
       };
     });
   };
+
+  const updateAllocationItemDeliveryNote = useCallback(
+    (period: string, itemId: string, deliveryNote: string | undefined) => {
+      setAllocations((prev) => {
+        const current = prev[period];
+        if (!current) return prev;
+
+        const updatedItems = current.items.map((item) =>
+          item.id === itemId ? { ...item, deliveryNote } : item
+        );
+
+        return {
+          ...prev,
+          [period]: {
+            ...current,
+            items: updatedItems,
+          },
+        };
+      });
+    },
+    [setAllocations]
+  );
 
   const toggleExcludeItem = (period: string, itemId: string, isExcluded: boolean, reason?: string) => {
     setAllocations((prev) => {
@@ -1001,6 +1027,7 @@ export function useAllocationActions({
     createAllocationCycle,
     updateAllocationBatchConfig,
     updateAllocationItem,
+    updateAllocationItemDeliveryNote,
     toggleExcludeItem,
     addDirectDeductionItem,
     removeDirectDeductionItem,

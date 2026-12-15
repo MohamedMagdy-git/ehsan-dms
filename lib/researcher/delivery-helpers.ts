@@ -19,6 +19,7 @@ export interface ResearcherDeliveryEntry {
   walletNumber?: string;
   isDelivered: boolean;
   deliveredDate?: string;
+  deliveryNote?: string;
   cyclePeriod: string;
   cycleLabel: string;
   custodyItem: CustodyDeliveryItem;
@@ -171,6 +172,7 @@ export function buildResearcherDeliveryCycles(params: {
         walletNumber: custodyItem.walletNumber,
         isDelivered,
         deliveredDate,
+        deliveryNote: item.deliveryNote?.trim() || undefined,
         cyclePeriod: cycle.period,
         cycleLabel,
         custodyItem,
