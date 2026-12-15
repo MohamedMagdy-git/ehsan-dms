@@ -8,13 +8,28 @@ export function ServiceWorkerRegister() {
   const [waitingWorker, setWaitingWorker] = useState<ServiceWorker | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
+  const [isPageReady, setIsPageReady] = useState(false);
   const reloadingRef = useRef(false);
+  const userRequestedUpdateRef = useRef(false);
   const updatingStartedRef = useRef(false);
   const updateTimerRef = useRef<number | null>(null);
   const fallbackReloadTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
+
+    let readyRafId: number | null = null;
+    const markPageReady = () => {
+      readyRafId = window.requestAnimationFrame(() => {
+        setIsPageReady(true);
+      });
+    };
+
+    if (document.readyState === 'complete') {
+      markPageReady();
+    } else {
+      window.addEventListener('load', markPageReady, { once: true });
+    }
 
     const tryRecoverChunkError = (err: unknown) => {
       if (typeof navigator !== 'undefined' && !navigator.onLine) return;
@@ -32,6 +47,8 @@ export function ServiceWorkerRegister() {
 
     if (!('serviceWorker' in navigator)) {
       return () => {
+        if (readyRafId !== null) window.cancelAnimationFrame(readyRafId);
+        window.removeEventListener('load', markPageReady);
         window.removeEventListener('error', onWindowError);
         window.removeEventListener('unhandledrejection', onUnhandledRejection);
       };
@@ -64,13 +81,16 @@ export function ServiceWorkerRegister() {
           .catch(() => {});
       }
       return () => {
+        if (readyRafId !== null) window.cancelAnimationFrame(readyRafId);
+        window.removeEventListener('load', markPageReady);
         window.removeEventListener('error', onWindowError);
         window.removeEventListener('unhandledrejection', onUnhandledRejection);
       };
     }
 
+    // Only reload when the user explicitly clicked "تحديث الآن" — never on background SW activation
     const onControllerChange = () => {
-      if (reloadingRef.current) return;
+      if (!userRequestedUpdateRef.current || reloadingRef.current) return;
       reloadingRef.current = true;
       window.location.reload();
     };
@@ -113,6 +133,8 @@ export function ServiceWorkerRegister() {
     }
 
     return () => {
+      if (readyRafId !== null) window.cancelAnimationFrame(readyRafId);
+      window.removeEventListener('load', markPageReady);
       window.removeEventListener('load', registerSw);
       window.removeEventListener('error', onWindowError);
       window.removeEventListener('unhandledrejection', onUnhandledRejection);
@@ -128,6 +150,7 @@ export function ServiceWorkerRegister() {
 
   const handleApplyUpdate = useCallback(() => {
     if (updatingStartedRef.current || reloadingRef.current) return;
+    userRequestedUpdateRef.current = true;
     updatingStartedRef.current = true;
     setIsUpdating(true);
 
@@ -162,7 +185,7 @@ export function ServiceWorkerRegister() {
 
   return (
     <PwaUpdateBanner
-      visible={Boolean(waitingWorker) && !dismissed}
+      visible={isPageReady && Boolean(waitingWorker) && !dismissed}
       isUpdating={isUpdating}
       onUpdate={handleApplyUpdate}
       onDismiss={handleDismiss}

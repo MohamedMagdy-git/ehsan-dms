@@ -1,12 +1,16 @@
-// Service Worker for Ehsan Researcher PWA (منظومة إحسان)
-// Offline-First caching for /researcher shell, static JS/CSS bundles, and local WOFF2 fonts.
+// Service Worker for Ehsan PWA (منظومة إحسان)
+// Network-First for HTML navigations & /_next/static/ bundles to prevent Vercel FOUC/CSS mismatch,
+// with offline fallback and explicit user-triggered SKIP_WAITING activation.
 
-const CACHE_SUFFIX = '-v4';
+const CACHE_SUFFIX = '-v5';
 const STATIC_CACHE = `ehsan-static${CACHE_SUFFIX}`;
 const PAGES_CACHE = `ehsan-pages${CACHE_SUFFIX}`;
+const NEXT_ASSETS_CACHE = `ehsan-next-assets${CACHE_SUFFIX}`;
 
+const ACTIVE_CACHES = new Set([STATIC_CACHE, PAGES_CACHE, NEXT_ASSETS_CACHE]);
+
+// Precache only immutable shell metadata/icons (never stale HTML snapshots during deploy)
 const PRECACHE_ASSETS = [
-  '/researcher',
   '/manifest.webmanifest',
   '/icon.svg?v=2',
   '/api/pwa-icon?size=192&purpose=any&v=3',
@@ -39,6 +43,7 @@ const OFFLINE_FALLBACK_HTML = `<!DOCTYPE html>
 </body>
 </html>`;
 
+// Do NOT call self.skipWaiting() automatically here; wait for explicit SKIP_WAITING message
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(STATIC_CACHE).then(async (cache) => {
@@ -46,9 +51,7 @@ self.addEventListener('install', (event) => {
         PRECACHE_ASSETS.map(async (assetUrl) => {
           const response = await fetch(assetUrl, { cache: 'reload' });
           if (response && response.ok) {
-            const targetCache =
-              assetUrl === '/researcher' ? await caches.open(PAGES_CACHE) : cache;
-            await targetCache.put(assetUrl, response);
+            await cache.put(assetUrl, response);
           }
         })
       );
@@ -56,6 +59,7 @@ self.addEventListener('install', (event) => {
   );
 });
 
+// Clean up all outdated caches completely on activate so old HTML/CSS references never linger
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
@@ -63,13 +67,33 @@ self.addEventListener('activate', (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key !== STATIC_CACHE && key !== PAGES_CACHE)
+            .filter((key) => !ACTIVE_CACHES.has(key))
             .map((key) => caches.delete(key))
         )
       )
       .then(() => self.clients.claim())
   );
 });
+
+function isHtmlRequest(request) {
+  if (request.mode === 'navigate') return true;
+  const accept = request.headers.get('accept') || '';
+  return accept.includes('text/html');
+}
+
+function isValidAssetResponse(request, response) {
+  if (!response || response.status !== 200 || response.type !== 'basic') {
+    return false;
+  }
+  const contentType = (response.headers.get('content-type') || '').toLowerCase();
+  const pathname = new URL(request.url).pathname;
+
+  // Never cache an HTML 404/fallback document under a CSS/JS/font asset URL
+  if (/\.(css|js|mjs|woff2?|png|jpe?g|svg|webp|ico)$/i.test(pathname) && contentType.includes('text/html')) {
+    return false;
+  }
+  return true;
+}
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
@@ -84,27 +108,29 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 1. Navigation requests: Network-First with offline fallback to cached /researcher shell
-  if (request.mode === 'navigate') {
+  // 1. HTML Navigation requests: Strict Network-First (no-store) with offline-only cache fallback
+  if (isHtmlRequest(request)) {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: 'no-store' })
         .then((response) => {
-          if (response && response.status === 200) {
+          const contentType = (response.headers.get('content-type') || '').toLowerCase();
+          if (response && response.ok && response.type === 'basic' && contentType.includes('text/html')) {
             const copy = response.clone();
             caches.open(PAGES_CACHE).then((cache) => cache.put(request, copy));
           }
           return response;
         })
         .catch(async () => {
-          const exactMatch = await caches.match(request);
+          const pagesCache = await caches.open(PAGES_CACHE);
+          const exactMatch = await pagesCache.match(request);
           if (exactMatch) return exactMatch;
 
           if (url.pathname.startsWith('/researcher')) {
-            const researcherShell = await caches.match('/researcher');
+            const researcherShell = await pagesCache.match('/researcher');
             if (researcherShell) return researcherShell;
           }
 
-          const rootShell = await caches.match('/');
+          const rootShell = await pagesCache.match('/');
           if (rootShell) return rootShell;
 
           return new Response(OFFLINE_FALLBACK_HTML, {
@@ -116,13 +142,33 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 2. Manifest: Stale-While-Revalidate
+  // 2. Next.js build chunks & CSS (/_next/static/): Network-First so Vercel never serves stale/mismatched CSS
+  if (url.pathname.startsWith('/_next/static/')) {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (isValidAssetResponse(request, response)) {
+            const copy = response.clone();
+            caches.open(NEXT_ASSETS_CACHE).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(async () => {
+          const cached = await caches.match(request);
+          if (cached) return cached;
+          return new Response('', { status: 504, statusText: 'Offline' });
+        })
+    );
+    return;
+  }
+
+  // 3. Manifest: Stale-While-Revalidate
   if (url.pathname === '/manifest.webmanifest') {
     event.respondWith(
       caches.match(request).then((cached) => {
         const networkPromise = fetch(request)
           .then((response) => {
-            if (response && response.status === 200) {
+            if (response && response.ok) {
               caches.open(STATIC_CACHE).then((cache) => cache.put(request, response.clone()));
             }
             return response;
@@ -134,20 +180,19 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 3. Static bundles, local WOFF2 fonts, and icons: Cache-First for instant 100% offline load
-  const isImmutableStatic =
-    url.pathname.startsWith('/_next/static/') ||
+  // 4. Immutable icons, fonts, and media assets: Cache-First with valid-MIME caching
+  const isStaticIconOrMedia =
     url.pathname === '/api/pwa-icon' ||
     url.pathname === '/apple-icon' ||
     url.pathname === '/icon' ||
-    /\.(woff2?|css|js|png|jpe?g|svg|webp|ico)$/i.test(url.pathname);
+    /\.(woff2?|png|jpe?g|svg|webp|ico)$/i.test(url.pathname);
 
-  if (isImmutableStatic) {
+  if (isStaticIconOrMedia) {
     event.respondWith(
       caches.match(request).then((cached) => {
         if (cached) return cached;
         return fetch(request).then((response) => {
-          if (response && response.status === 200) {
+          if (isValidAssetResponse(request, response)) {
             const copy = response.clone();
             caches.open(STATIC_CACHE).then((cache) => cache.put(request, copy));
           }
@@ -158,7 +203,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 4. Default: Network-First with cache fallback
+  // 5. Default: Network-First with cache fallback
   event.respondWith(
     fetch(request).catch(() => caches.match(request))
   );
