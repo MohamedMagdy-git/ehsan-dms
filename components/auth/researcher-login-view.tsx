@@ -129,7 +129,7 @@ export function ResearcherLoginView() {
                   htmlFor="researcher-login-identifier"
                   className="block text-xs font-semibold text-slate-700"
                 >
-                  رقم الموبايل أو البريد الإلكتروني
+                  البريد الإلكتروني أو رقم الهاتف
                 </label>
                 <div className="relative">
                   <User
@@ -142,14 +142,14 @@ export function ResearcherLoginView() {
                     name="identifier"
                     type="text"
                     autoComplete="username"
-                    dir="auto"
+                    dir={identifier ? 'auto' : 'rtl'}
                     value={identifier}
                     onChange={(e) => {
                       setIdentifier(e.target.value);
                       if (errorMessage) setErrorMessage(null);
                     }}
-                    placeholder="01011223344 أو البريد الإلكتروني"
-                    className="w-full h-11 pr-10 pl-3.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/20 focus-visible:border-[#005756] transition-colors"
+                    placeholder="أدخل البريد الإلكتروني أو رقم الهاتف"
+                    className="w-full h-11 pr-10 pl-3.5 bg-white border border-slate-200 rounded-xl text-sm text-right text-slate-900 placeholder:text-slate-400 placeholder:text-right focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/20 focus-visible:border-[#005756] transition-colors"
                   />
                 </div>
               </div>

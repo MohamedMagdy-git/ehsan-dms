@@ -12,10 +12,13 @@ interface CasesFilterBarProps {
   onSearchChange: (value: string) => void;
   statusFilter: string;
   onStatusFilterChange: (value: string) => void;
+  statusCounts: Record<string, number>;
   priorityFilter: string;
   onPriorityFilterChange: (value: string) => void;
+  priorityCounts: Record<string, number>;
   researcherFilter: string;
   onResearcherFilterChange: (value: string) => void;
+  researcherCounts: Record<string, number>;
   researchers: string[];
   overdueOnly: boolean;
   onOverdueOnlyChange: (checked: boolean) => void;
@@ -29,10 +32,13 @@ export function CasesFilterBar({
   onSearchChange,
   statusFilter,
   onStatusFilterChange,
+  statusCounts,
   priorityFilter,
   onPriorityFilterChange,
+  priorityCounts,
   researcherFilter,
   onResearcherFilterChange,
+  researcherCounts,
   researchers,
   overdueOnly,
   onOverdueOnlyChange,
@@ -61,11 +67,16 @@ export function CasesFilterBar({
           value={statusFilter}
           onChange={onStatusFilterChange}
           options={[
-            { value: 'all', label: 'كل الحالات' },
-            { value: 'awaiting_approval', label: 'بانتظار المراجعة أو الاستكمال' },
+            { value: 'all', label: 'كل الحالات', count: statusCounts.all ?? 0 },
+            {
+              value: 'awaiting_approval',
+              label: 'بانتظار المراجعة أو الاستكمال',
+              count: statusCounts.awaiting_approval ?? 0,
+            },
             ...CANONICAL_CASE_STATUS_OPTIONS.map((opt) => ({
               value: opt.value,
               label: opt.label,
+              count: statusCounts[opt.value] ?? 0,
             })),
           ]}
           ariaLabel="تصفية حسب حالة الملف"
@@ -75,7 +86,10 @@ export function CasesFilterBar({
         <CustomSelect
           value={priorityFilter}
           onChange={onPriorityFilterChange}
-          options={UNIFIED_PRIORITY_FILTER_OPTIONS}
+          options={UNIFIED_PRIORITY_FILTER_OPTIONS.map((opt) => ({
+            ...opt,
+            count: priorityCounts[opt.value] ?? 0,
+          }))}
           ariaLabel="تصفية حسب الأولوية"
           triggerClassName="h-10 bg-slate-50/60 border-slate-200/80 font-medium"
         />
@@ -90,13 +104,17 @@ export function CasesFilterBar({
               value={researcherFilter}
               onChange={onResearcherFilterChange}
               options={[
-                { value: 'all', label: 'كل الباحثين' },
-                ...researchers.map((r) => ({ value: r, label: r })),
+                { value: 'all', label: 'كل الباحثين', count: researcherCounts.all ?? 0 },
+                ...researchers.map((r) => ({
+                  value: r,
+                  label: r,
+                  count: researcherCounts[r] ?? 0,
+                })),
               ]}
               ariaLabel="تصفية حسب الباحث"
-              className="w-auto min-w-[140px]"
+              className="w-auto min-w-[165px]"
               triggerClassName="h-8 py-1 px-2.5 bg-slate-50/60 border-slate-200/80 rounded-lg text-xs font-medium"
-              menuMinWidth={170}
+              menuMinWidth={205}
             />
           </div>
 
@@ -105,7 +123,9 @@ export function CasesFilterBar({
             checked={overdueOnly}
             onChange={(e) => onOverdueOnlyChange(e.target.checked)}
             label={`تحديث البيانات فقط (تجاوزت ${updateIntervalDays} يوم)`}
-            labelClassName={overdueOnly ? 'text-xs font-semibold text-amber-700' : 'text-xs font-medium text-slate-600'}
+            labelClassName={
+              overdueOnly ? 'text-xs font-semibold text-amber-700' : 'text-xs font-medium text-slate-600'
+            }
           />
         </div>
 

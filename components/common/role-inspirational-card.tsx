@@ -60,11 +60,11 @@ function RoleCardVisual({
       <div className="absolute inset-0 ring-1 ring-inset ring-white/10 pointer-events-none" />
 
       {/* Smooth Feathered Bottom Gradient Overlay (Zero Hard Edges) */}
-      <div className="absolute inset-x-0 bottom-0 z-10 w-full px-3 pt-12 pb-2.5 bg-gradient-to-t from-black/85 via-black/40 to-transparent flex items-center justify-between gap-2">
-        <span className="text-white/95 text-xs font-medium tracking-wide drop-shadow-sm truncate">
+      <div className="absolute inset-x-0 bottom-0 z-10 w-full px-3.5 pt-14 pb-2.5 bg-gradient-to-t from-black/85 via-black/45 to-transparent flex items-end justify-between gap-2">
+        <span className="text-white/95 text-xs font-medium tracking-wide drop-shadow-sm truncate pb-0.5">
           {caption}
         </span>
-        <span className="font-aref-ruqaa font-normal text-teal-300 text-base leading-none drop-shadow-sm shrink-0">
+        <span className="font-aref-ruqaa font-normal text-teal-200/95 text-xl sm:text-2xl leading-none drop-shadow-[0_1px_3px_rgba(0,0,0,0.45)] shrink-0">
           إحسان
         </span>
       </div>
@@ -106,7 +106,7 @@ export function RoleInspirationalCard({ role, className = '' }: RoleInspirationa
           </div>
 
           <div className="py-1.5">
-            <blockquote className="text-lg sm:text-xl lg:text-2xl font-bold text-slate-900 leading-loose font-quran tracking-normal text-right">
+            <blockquote className="text-lg sm:text-xl lg:text-2xl font-normal text-slate-900 leading-[2.3] font-amiri-quran tracking-normal text-right">
               <span className="text-amber-600 font-serif font-normal text-xl sm:text-2xl select-none ml-1.5">
                 ﴿
               </span>

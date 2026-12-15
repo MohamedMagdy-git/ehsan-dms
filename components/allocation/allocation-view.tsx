@@ -632,6 +632,7 @@ export function AllocationView() {
     revertCustodyItemDelivery,
     setActiveSection,
     setReportsTargetPeriod,
+    setIsNewDonationModalOpen,
   } = useApp();
 
   // عزل اختيار الدورة محلياً داخل شاشة توزيع الميزانية (Local State) لمنع تسريب الفلتر للصفحة الرئيسية
@@ -1636,18 +1637,14 @@ export function AllocationView() {
               <span className="text-xs font-medium text-slate-500">
                 الرصيد المتاح بالخزينة
               </span>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <span className="text-[11px] text-slate-400">الخزينة الموحدة</span>
-                <button
-                  type="button"
-                  onClick={() => setActiveSection('donations')}
-                  aria-label="الانتقال إلى التبرعات والخزينة"
-                  title="إضافة تبرع للخزينة"
-                  className="w-7 h-7 rounded-lg bg-[#005756]/10 text-[#005756] hover:bg-[#005756] hover:text-white active:scale-95 transition-all flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/30 shrink-0"
-                >
-                  <Plus size={15} strokeWidth={2.25} />
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setIsNewDonationModalOpen(true)}
+                className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg bg-[#005756]/10 text-[#005756] hover:bg-[#005756] hover:text-white active:scale-95 transition-colors text-[11px] font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/30 whitespace-nowrap shrink-0"
+              >
+                <Plus size={13} strokeWidth={2.25} aria-hidden="true" className="shrink-0" />
+                <span>إضافة تبرع</span>
+              </button>
             </div>
             <div className="tabular-nums">
               <MoneyDisplay amount={actualUnrestricted} size="lg" variant="neutral" />

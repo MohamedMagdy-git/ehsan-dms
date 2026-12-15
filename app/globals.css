@@ -5,8 +5,12 @@
   font-family: var(--font-amiri), serif;
 }
 
+.font-amiri-quran {
+  font-family: var(--font-amiri-quran), var(--font-amiri), serif;
+}
+
 .font-aref-ruqaa {
-  font-family: var(--font-amiri), serif;
+  font-family: var(--font-aref-ruqaa), serif;
 }
 
 @theme {

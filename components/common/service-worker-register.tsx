@@ -9,6 +9,9 @@ export function ServiceWorkerRegister() {
   const [dismissed, setDismissed] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
   const reloadingRef = useRef(false);
+  const updatingStartedRef = useRef(false);
+  const updateTimerRef = useRef<number | null>(null);
+  const fallbackReloadTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -114,22 +117,46 @@ export function ServiceWorkerRegister() {
       window.removeEventListener('error', onWindowError);
       window.removeEventListener('unhandledrejection', onUnhandledRejection);
       navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange);
+      if (updateTimerRef.current !== null) {
+        window.clearTimeout(updateTimerRef.current);
+      }
+      if (fallbackReloadTimerRef.current !== null) {
+        window.clearTimeout(fallbackReloadTimerRef.current);
+      }
     };
   }, []);
 
   const handleApplyUpdate = useCallback(() => {
-    if (!waitingWorker) {
-      if (typeof window !== 'undefined' && navigator.onLine) {
+    if (updatingStartedRef.current || reloadingRef.current) return;
+    updatingStartedRef.current = true;
+    setIsUpdating(true);
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const animationDelayMs = prefersReducedMotion ? 120 : 600;
+
+    updateTimerRef.current = window.setTimeout(() => {
+      if (waitingWorker) {
+        waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+        fallbackReloadTimerRef.current = window.setTimeout(() => {
+          if (reloadingRef.current) return;
+          reloadingRef.current = true;
+          window.location.reload();
+        }, 900);
+        return;
+      }
+
+      if (typeof window !== 'undefined' && navigator.onLine && !reloadingRef.current) {
+        reloadingRef.current = true;
         window.location.reload();
       }
-      return;
-    }
-
-    setIsUpdating(true);
-    waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+    }, animationDelayMs);
   }, [waitingWorker]);
 
+  // Session-only dismiss via local state (never persisted to localStorage)
   const handleDismiss = useCallback(() => {
+    if (updatingStartedRef.current) return;
     setDismissed(true);
   }, []);
 

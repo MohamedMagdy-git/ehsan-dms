@@ -54,16 +54,15 @@ export function useDashboardSelectors({
   const metrics = useMemo(() => {
     const totalCases = cases.length;
 
-    const approvedOrNeedsUpdateCases = cases.filter((c) => {
-      const canonical = normalizeCaseStatus(c.status, c.isVisitOverdue);
-      return canonical === 'approved' || canonical === 'needs_update';
-    });
+    const approvedReadyCases = cases.filter(
+      (c) => normalizeCaseStatus(c.status, c.isVisitOverdue) === 'approved'
+    );
 
-    const approvedExceptionCases = approvedOrNeedsUpdateCases.filter(
+    const approvedExceptionCases = approvedReadyCases.filter(
       (c) => Boolean(c.vulnerability?.exceptionApproved)
     ).length;
 
-    const eligibleCases = approvedOrNeedsUpdateCases.length;
+    const eligibleCases = approvedReadyCases.length;
     const activeEligibleStandardCases = Math.max(0, eligibleCases - approvedExceptionCases);
 
     const fundedCasesCount = dashboardCycle?.summary.fundedCasesCount ?? eligibleCases;
@@ -136,7 +135,7 @@ export function useDashboardSelectors({
     const treasuryStatus: 'surplus' | 'deficit' = netTreasuryBalance >= 0 ? 'surplus' : 'deficit';
     const totalAvailableLiquidity = Math.max(0, netTreasuryBalance);
 
-    const totalFamiliesNeedGap = approvedOrNeedsUpdateCases.reduce(
+    const totalFamiliesNeedGap = approvedReadyCases.reduce(
       (sum, c) => sum + (c.financials.netFinancialGap || 0),
       0
     );

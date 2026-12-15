@@ -6,8 +6,13 @@ import { FilePlus2 } from 'lucide-react';
 import { useApp } from '@/context/app-context';
 import type { BeneficiaryCase } from '@/types';
 import { CaseReviewApprovalModal } from '@/components/cases/case-review-approval-modal';
-import { normalizeCaseStatus } from '@/lib/case-status';
-import { getDataUpdateIntervalDays, matchesPriorityFilter } from '@/services/scoring-engine';
+import { CANONICAL_CASE_STATUS_OPTIONS, normalizeCaseStatus } from '@/lib/case-status';
+import {
+  getDataUpdateIntervalDays,
+  matchesPriorityFilter,
+  UNIFIED_PRIORITY_FILTER_OPTIONS,
+} from '@/services/scoring-engine';
+import { formatFamiliesCount } from '@/components/dashboard/families-pipeline-card';
 import { CasesDesktopTable } from './cases-desktop-table';
 import { CasesFilterBar } from './cases-filter-bar';
 import { CasesMobileList } from './cases-mobile-list';
@@ -71,38 +76,104 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
     [cases]
   );
 
-  const filteredCases = useMemo(() => {
-    return cases.filter((c) => {
-      const canonicalStatus = normalizeCaseStatus(c.status, c.isVisitOverdue);
-      const q = searchQuery.trim().toLowerCase();
-      const matchesSearch =
-        q === '' ||
-        (c.primaryName && c.primaryName.toLowerCase().includes(q)) ||
-        (c.secondaryName && c.secondaryName.toLowerCase().includes(q)) ||
-        c.fullName.toLowerCase().includes(q) ||
-        c.nationalId.includes(searchQuery.trim()) ||
-        c.code.toLowerCase().includes(q) ||
-        c.district.toLowerCase().includes(q);
+  const { filteredCases, statusCounts, priorityCounts, researcherCounts } = useMemo(() => {
+    const trimmedQuery = searchQuery.trim();
+    const q = trimmedQuery.toLowerCase();
 
-      const matchesStatus =
-        statusFilter === 'all' ||
-        (statusFilter === 'awaiting_approval'
-          ? canonicalStatus === 'pending_review' || canonicalStatus === 'needs_revision'
-          : canonicalStatus === statusFilter);
-      const matchesPriority = matchesPriorityFilter(c, priorityFilter);
-      const matchesOverdue =
-        !overdueOnly || canonicalStatus === 'needs_update' || Boolean(c.isVisitOverdue);
-      const matchesResearcher =
-        researcherFilter === 'all' || c.assignedResearcher === researcherFilter;
+    const matchesSearch = (c: BeneficiaryCase) =>
+      q === '' ||
+      Boolean(c.primaryName && c.primaryName.toLowerCase().includes(q)) ||
+      Boolean(c.secondaryName && c.secondaryName.toLowerCase().includes(q)) ||
+      c.fullName.toLowerCase().includes(q) ||
+      c.nationalId.includes(trimmedQuery) ||
+      c.code.toLowerCase().includes(q) ||
+      c.district.toLowerCase().includes(q);
 
-      return (
-        matchesSearch && matchesStatus && matchesPriority && matchesOverdue && matchesResearcher
-      );
-    });
-  }, [cases, searchQuery, statusFilter, priorityFilter, overdueOnly, researcherFilter]);
+    const matchesStatusValue = (canonical: string, target: string) =>
+      target === 'all' ||
+      (target === 'awaiting_approval'
+        ? canonical === 'pending_review' || canonical === 'needs_revision'
+        : canonical === target);
+
+    const matchesOverdue = (c: BeneficiaryCase, canonical: string) =>
+      !overdueOnly || canonical === 'needs_update' || Boolean(c.isVisitOverdue);
+
+    const matchesResearcher = (c: BeneficiaryCase, target: string) =>
+      target === 'all' || c.assignedResearcher === target;
+
+    const nextStatusCounts: Record<string, number> = {
+      all: 0,
+      awaiting_approval: 0,
+    };
+    for (const opt of CANONICAL_CASE_STATUS_OPTIONS) {
+      nextStatusCounts[opt.value] = 0;
+    }
+
+    const nextPriorityCounts: Record<string, number> = {};
+    for (const opt of UNIFIED_PRIORITY_FILTER_OPTIONS) {
+      nextPriorityCounts[opt.value] = 0;
+    }
+
+    const nextResearcherCounts: Record<string, number> = { all: 0 };
+    for (const r of researchers) {
+      nextResearcherCounts[r] = 0;
+    }
+
+    const matched: BeneficiaryCase[] = [];
+
+    for (const c of cases) {
+      const canonical = normalizeCaseStatus(c.status, c.isVisitOverdue);
+      const okSearch = matchesSearch(c);
+      const okOverdue = matchesOverdue(c, canonical);
+      if (!okSearch || !okOverdue) continue;
+
+      const okStatus = matchesStatusValue(canonical, statusFilter);
+      const okPriority = matchesPriorityFilter(c, priorityFilter);
+      const okResearcher = matchesResearcher(c, researcherFilter);
+
+      // Faceted count for Status dropdown (all active filters except status)
+      if (okPriority && okResearcher) {
+        nextStatusCounts.all += 1;
+        if (canonical === 'pending_review' || canonical === 'needs_revision') {
+          nextStatusCounts.awaiting_approval += 1;
+        }
+        nextStatusCounts[canonical] = (nextStatusCounts[canonical] ?? 0) + 1;
+      }
+
+      // Faceted count for Priority dropdown (all active filters except priority)
+      if (okStatus && okResearcher) {
+        nextPriorityCounts.all += 1;
+        for (const opt of UNIFIED_PRIORITY_FILTER_OPTIONS) {
+          if (opt.value !== 'all' && matchesPriorityFilter(c, opt.value)) {
+            nextPriorityCounts[opt.value] = (nextPriorityCounts[opt.value] ?? 0) + 1;
+          }
+        }
+      }
+
+      // Faceted count for Researcher dropdown (all active filters except researcher)
+      if (okStatus && okPriority) {
+        nextResearcherCounts.all += 1;
+        if (c.assignedResearcher) {
+          nextResearcherCounts[c.assignedResearcher] =
+            (nextResearcherCounts[c.assignedResearcher] ?? 0) + 1;
+        }
+      }
+
+      if (okStatus && okPriority && okResearcher) {
+        matched.push(c);
+      }
+    }
+
+    return {
+      filteredCases: matched,
+      statusCounts: nextStatusCounts,
+      priorityCounts: nextPriorityCounts,
+      researcherCounts: nextResearcherCounts,
+    };
+  }, [cases, researchers, searchQuery, statusFilter, priorityFilter, overdueOnly, researcherFilter]);
 
   const hasActiveFilters =
-    Boolean(searchQuery) ||
+    Boolean(searchQuery.trim()) ||
     statusFilter !== 'all' ||
     priorityFilter !== 'all' ||
     overdueOnly ||
@@ -128,7 +199,13 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
           <div>
             <h2 className="text-lg font-bold text-slate-900 tracking-tight">سجل الحالات</h2>
             <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
-              بيانات الأسر المسجلة وملفاتها الميدانية · إجمالي {cases.length} أسرة
+              بيانات الأسر المسجلة وملفاتها الميدانية · إجمالي {formatFamiliesCount(cases.length)}
+              {hasActiveFilters && (
+                <span className="text-[#005756] font-semibold">
+                  {' '}
+                  · عرض {filteredCases.length} من أصل {cases.length}
+                </span>
+              )}
             </p>
           </div>
 
@@ -159,10 +236,13 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
           onSearchChange={setSearchQuery}
           statusFilter={statusFilter}
           onStatusFilterChange={setStatusFilter}
+          statusCounts={statusCounts}
           priorityFilter={priorityFilter}
           onPriorityFilterChange={setPriorityFilter}
+          priorityCounts={priorityCounts}
           researcherFilter={researcherFilter}
           onResearcherFilterChange={setResearcherFilter}
+          researcherCounts={researcherCounts}
           researchers={researchers}
           overdueOnly={overdueOnly}
           onOverdueOnlyChange={setOverdueOnly}

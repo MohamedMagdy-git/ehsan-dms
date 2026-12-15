@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Amiri, Vazirmatn } from 'next/font/google';
+import { Amiri, Amiri_Quran, Aref_Ruqaa, Vazirmatn } from 'next/font/google';
 import './globals.css';
 import { ServiceWorkerRegister } from '@/components/common/service-worker-register';
 import { ToastProvider } from '@/context/toast-context';
@@ -15,6 +15,20 @@ const amiri = Amiri({
   subsets: ['arabic', 'latin'],
   weight: ['400', '700'],
   variable: '--font-amiri',
+  display: 'swap',
+});
+
+const amiriQuran = Amiri_Quran({
+  subsets: ['arabic'],
+  weight: '400',
+  variable: '--font-amiri-quran',
+  display: 'swap',
+});
+
+const arefRuqaa = Aref_Ruqaa({
+  subsets: ['arabic'],
+  weight: ['400', '700'],
+  variable: '--font-aref-ruqaa',
   display: 'swap',
 });
 
@@ -69,7 +83,7 @@ export default function RootLayout({
     <html
       lang="ar"
       dir="rtl"
-      className={`${vazirmatn.variable} ${amiri.variable} h-full overflow-x-hidden`}
+      className={`${vazirmatn.variable} ${amiri.variable} ${amiriQuran.variable} ${arefRuqaa.variable} h-full overflow-x-hidden`}
       suppressHydrationWarning
     >
       <head>

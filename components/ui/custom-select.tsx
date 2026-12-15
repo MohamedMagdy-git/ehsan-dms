@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 export interface CustomSelectOption {
   label: string;
   value: string;
+  count?: number;
   disabled?: boolean;
   group?: string;
   isAction?: boolean;
@@ -264,7 +265,21 @@ export function CustomSelect({
                         : 'text-slate-700 hover:bg-slate-50 font-normal cursor-pointer'
                     )}
                   >
-                    <span className="truncate">{option.label}</span>
+                    <span className="truncate">
+                      {option.label}
+                      {option.count !== undefined && (
+                        <span
+                          className={cn(
+                            'mr-1 tabular-nums',
+                            isSelected
+                              ? 'text-[var(--brand-primary)]/80'
+                              : 'text-slate-400 font-normal'
+                          )}
+                        >
+                          ({option.count})
+                        </span>
+                      )}
+                    </span>
                     {isSelected && (
                       <Check size={15} className="text-[var(--brand-primary)] shrink-0" />
                     )}
@@ -319,7 +334,18 @@ export function CustomSelect({
               selectedOption ? 'text-slate-800' : 'text-slate-400'
             )}
           >
-            {selectedOption ? selectedOption.label : placeholder}
+            {selectedOption ? (
+              <>
+                {selectedOption.label}
+                {selectedOption.count !== undefined && (
+                  <span className="mr-1 tabular-nums text-slate-400 font-normal">
+                    ({selectedOption.count})
+                  </span>
+                )}
+              </>
+            ) : (
+              placeholder
+            )}
           </span>
         </span>
         <ChevronDown

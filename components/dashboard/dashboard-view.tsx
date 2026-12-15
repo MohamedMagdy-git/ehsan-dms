@@ -5,24 +5,24 @@ import dynamic from 'next/dynamic';
 import { motion, useReducedMotion } from 'motion/react';
 import { useApp } from '@/context/app-context';
 import {
-  Users,
   AlertTriangle,
   Clock,
   ChevronLeft,
   CheckCircle2,
   X,
-  Check,
   Printer,
   AlertCircle,
-  Plus,
   MapPin,
 } from 'lucide-react';
-import { InfoTooltip } from '@/components/common/info-tooltip';
 import { RoleInspirationalCard } from '@/components/common/role-inspirational-card';
 import { MoneyDisplay } from '@/components/common/money-display';
-import { CASE_STATUS_META, normalizeCaseStatus } from '@/lib/case-status';
+import { normalizeCaseStatus } from '@/lib/case-status';
 import { CumulativeFamilySupportCard } from '@/components/dashboard/cumulative-family-support-card';
 import { TreasuryOverviewCards } from '@/components/dashboard/treasury-overview-cards';
+import {
+  FamiliesPipelineCard,
+  formatFamiliesCount,
+} from '@/components/dashboard/families-pipeline-card';
 import { ModalPortal } from '@/components/ui/modal-portal';
 import { InlinePanelLoader, ModalChunkLoader } from '@/components/common/dynamic-chunk-loader';
 
@@ -80,13 +80,6 @@ function describeDonutSector(
   ].join(' ');
 }
 
-function formatFamiliesCount(count: number): string {
-  if (count === 1) return 'أسرة واحدة';
-  if (count === 2) return 'أسرتان';
-  if (count >= 3 && count <= 10) return `${count} أسر`;
-  return `${count} أسرة`;
-}
-
 type AuditFilterCategory = 'all' | 'cases' | 'finance' | 'settings';
 
 function normalizeAuditDigits(val: string): string {
@@ -135,6 +128,9 @@ export function DashboardView() {
     cases,
     donations,
     dashboardCycle,
+    deliveredCustodyIds,
+    deliveredDates,
+    getDeliveredDate,
     setActiveSection,
     setCurrentPeriod,
     setCasesTargetFilter,
@@ -235,26 +231,6 @@ export function DashboardView() {
   );
   const featuredOverdueCase = overdueVisitCases[0];
 
-  // Modal 2: Dynamic eligible and non-eligible cases for current cycle
-  const eligibleCasesList = cases.filter((c) => {
-    const canonical = normalizeCaseStatus(c.status, c.isVisitOverdue);
-    return canonical === 'approved' || canonical === 'needs_update';
-  });
-
-  const nonEligibleCases = cases.filter((c) => {
-    const canonical = normalizeCaseStatus(c.status, c.isVisitOverdue);
-    return canonical !== 'approved' && canonical !== 'needs_update';
-  });
-
-  const approvedCasesCount = cases.filter(
-    (c) => normalizeCaseStatus(c.status, c.isVisitOverdue) === 'approved'
-  ).length;
-  const needsUpdateCasesCount = overdueVisitCases.length;
-  const awaitingReviewCasesCount = cases.filter((c) => {
-    const canonical = normalizeCaseStatus(c.status, c.isVisitOverdue);
-    return canonical === 'pending_review' || canonical === 'needs_revision';
-  }).length;
-
   const isAnyDashboardModalOpen =
     showDonationBreakdownModal || showFamiliesStatusModal || showAuditLogModal;
 
@@ -312,12 +288,6 @@ export function DashboardView() {
     setActiveSection('allocation');
   };
 
-  const safeTotalCases = metrics.totalCases || 1;
-  const approvedPercent = Math.round((approvedCasesCount / safeTotalCases) * 100);
-  const needsUpdatePercent = (needsUpdateCasesCount / safeTotalCases) * 100;
-  const underReviewPercent = (metrics.underInvestigationCases / safeTotalCases) * 100;
-  const closedPercent = (metrics.closedCases / safeTotalCases) * 100;
-
   return (
     <>
       <motion.div
@@ -344,219 +314,35 @@ export function DashboardView() {
       />
 
       {/* 3. Family Status & Beneficiary Pipeline (موقف الأسر هذا الشهر) */}
-      <div className="p-5 bg-white rounded-xl border border-slate-200/80 shadow-none space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <span className="p-2 rounded-xl bg-slate-50 text-slate-400 border border-slate-200/80 shrink-0">
-              <Users className="w-4 h-4 text-slate-400 shrink-0" />
-            </span>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-sm font-bold text-slate-900 tracking-tight">
-                  موقف الأسر هذا الشهر (إجمالي {metrics.totalCases} أسرة)
-                </h3>
-                <InfoTooltip
-                  title="توزيع الأسر المسجلة"
-                  badge={dashboardCyclePeriodLabel}
-                  badgeColor="slate"
-                  icon="help"
-                  iconSize={13}
-                  content={
-                    <div className="space-y-1.5 text-xs">
-                      <p>
-                        ملخص حالة الأسر المسجلة ({metrics.totalCases} أسرة) بعد المراجعة الميدانية:
-                      </p>
-                      <div className="pt-1 border-t border-slate-800 space-y-1 text-[11px]">
-                        <div>• <strong>{approvedCasesCount} معتمدة:</strong> مستوفية للبحث وجاهزة للصرف.</div>
-                        <div>• <strong>{needsUpdateCasesCount} تحديث البيانات:</strong> معتمدة وتحتاج زيارة تحديث دوري.</div>
-                        <div>• <strong>{metrics.underInvestigationCases} قيد البحث والمراجعة:</strong> مسودة أو قيد المراجعة أو استكمال البيانات.</div>
-                        <div>• <strong>{metrics.closedCases} محذوفة:</strong> ملفات محذوفة محفوظة للأرشفة والتدقيق.</div>
-                      </div>
-                    </div>
-                  }
-                />
-              </div>
-              <p className="text-xs text-slate-500 mt-0.5">
-                متابعة وضع كل أسرة من التسجيل حتى تسليم المساعدة
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 self-start sm:self-auto">
-            <button
-              type="button"
-              onClick={() => setIsNewCaseModalOpen(true)}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/80 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-            >
-              <Plus size={14} />
-              <span>إضافة حالة</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowFamiliesStatusModal(true)}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-[#005756] bg-white hover:bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/80 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-            >
-              <span>عرض التفاصيل</span>
-              <ChevronLeft size={14} />
-            </button>
-          </div>
-        </div>
-
-        {/* Calm Uniform Pipeline Indicators */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
-          <div className="p-3 bg-white rounded-xl border border-slate-200/80">
-            <span className="text-[11px] text-slate-500 block">كل الأسر المسجلة</span>
-            <span className="text-base font-bold text-slate-900 mt-0.5 block tabular-nums">
-              <span className="tabular-nums" dir="ltr">{metrics.totalCases}</span> أسرة
-            </span>
-            <span className="text-[10px] text-slate-400">قاعدة البيانات</span>
-          </div>
-
-          <div className="p-3 bg-white rounded-xl border border-slate-200/80">
-            <span className="text-[11px] text-slate-600 block font-medium">جاهزة للصرف</span>
-            <span className="text-base font-bold text-[#005756] mt-0.5 block tabular-nums">
-              <span className="tabular-nums" dir="ltr">{metrics.eligibleCases}</span> أسر
-            </span>
-            <span className="text-[10px] text-slate-500">
-              {metrics.activeEligibleStandardCases} أساسي + {metrics.approvedExceptionCases} استثناء
-            </span>
-          </div>
-
-          <div className="p-3 bg-white rounded-xl border border-slate-200/80">
-            <span className="text-[11px] text-slate-500 block">مدرجة في الكشف</span>
-            <span className="text-base font-bold text-slate-900 mt-0.5 block tabular-nums">
-              <span className="tabular-nums" dir="ltr">{fundedFamiliesCount}</span> أسر
-            </span>
-            <span className="text-[10px] text-slate-400 truncate block">{dashboardCyclePeriodLabel}</span>
-          </div>
-
-          <div className="p-3 bg-white rounded-xl border border-slate-200/80">
-            <span className="text-[11px] text-slate-500 block">معتمد لها الصرف</span>
-            <span className="text-base font-bold text-slate-900 mt-0.5 block tabular-nums">
-              <span className="tabular-nums" dir="ltr">{fundedFamiliesCount}</span> أسر
-            </span>
-            <span className="text-[10px] text-slate-500 tabular-nums" suppressHydrationWarning>
-              {metrics.approvedAssistanceTotal.toLocaleString('en-US')} ج.م
-            </span>
-          </div>
-
-          <div className="p-3 bg-white rounded-xl border border-slate-200/80">
-            <span className="text-[11px] text-slate-500 block">تسليم المساعدة</span>
-            <span className="text-base font-bold text-slate-900 mt-0.5 block tabular-nums">
-              {isAllocationApproved ? (
-                <>
-                  <span className="tabular-nums" dir="ltr">{fundedFamiliesCount}</span> أسر
-                </>
-              ) : (
-                'جاهزة للصرف'
-              )}
-            </span>
-            <span className="text-[10px] text-slate-500">تغطية {coveragePercentage}% للعجز</span>
-          </div>
-
-          <div className="p-3 bg-white rounded-xl border border-slate-200/80">
-            <span className="text-[11px] text-slate-500 block">غير مشمولة حالياً</span>
-            <span className="text-base font-bold text-slate-900 mt-0.5 block tabular-nums">
-              <span className="tabular-nums" dir="ltr">
-                {metrics.excludedOrClosedCases + metrics.underInvestigationCases}
-              </span>{' '}
-              أسر
-            </span>
-            <button
-              type="button"
-              onClick={() => setShowFamiliesStatusModal(true)}
-              className="text-[10px] text-slate-600 hover:text-[#005756] underline font-medium cursor-pointer"
-            >
-              عرض الأسباب
-            </button>
-          </div>
-        </div>
-
-        {/* Calm Cohesive Progress Bar (Teal + Slate shades only) */}
-        <div>
-          <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden flex">
-            <div
-              style={{ width: `${(approvedCasesCount / safeTotalCases) * 100}%` }}
-              className="bg-[#005756] h-full transition-all"
-              title={`${approvedCasesCount} معتمدة (${approvedPercent}%)`}
-            />
-            <div
-              style={{ width: `${needsUpdatePercent}%` }}
-              className="bg-slate-500 h-full transition-all"
-              title={`${needsUpdateCasesCount} تحديث البيانات`}
-            />
-            <div
-              style={{ width: `${underReviewPercent}%` }}
-              className="bg-slate-400 h-full transition-all"
-              title={`${metrics.underInvestigationCases} قيد البحث والمراجعة`}
-            />
-            <div
-              style={{ width: `${closedPercent}%` }}
-              className="bg-slate-300 h-full transition-all"
-              title={`${metrics.closedCases} محذوفة`}
-            />
-          </div>
-
-          {/* Calm Interactive Legend Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2.5 text-xs">
-            <button
-              type="button"
-              onClick={() => setShowFamiliesStatusModal(true)}
-              className="w-full p-2.5 rounded-xl bg-white border border-slate-200/80 flex items-center justify-between text-right hover:border-slate-300 hover:bg-slate-50/70 transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-xs bg-[#005756] shrink-0" />
-                <span className="font-semibold text-slate-800 text-[11px]">معتمدة</span>
-              </div>
-              <span className="font-bold text-slate-900 text-xs tabular-nums">
-                <span className="tabular-nums" dir="ltr">{approvedCasesCount}</span> أسر ({approvedPercent}%)
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowFamiliesStatusModal(true)}
-              className="w-full p-2.5 rounded-xl bg-white border border-slate-200/80 flex items-center justify-between text-right hover:border-slate-300 hover:bg-slate-50/70 transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-xs bg-slate-500 shrink-0" />
-                <span className="font-semibold text-slate-700 text-[11px]">تحديث البيانات</span>
-              </div>
-              <span className="font-bold text-slate-800 text-xs tabular-nums">
-                <span className="tabular-nums" dir="ltr">{needsUpdateCasesCount}</span> أسرة
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowFamiliesStatusModal(true)}
-              className="w-full p-2.5 rounded-xl bg-white border border-slate-200/80 flex items-center justify-between text-right hover:border-slate-300 hover:bg-slate-50/70 transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-xs bg-slate-400 shrink-0" />
-                <span className="font-semibold text-slate-700 text-[11px]">قيد البحث والمراجعة</span>
-              </div>
-              <span className="font-bold text-slate-800 text-xs tabular-nums">
-                <span className="tabular-nums" dir="ltr">{metrics.underInvestigationCases}</span> أسرة
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowFamiliesStatusModal(true)}
-              className="w-full p-2.5 rounded-xl bg-white border border-slate-200/80 flex items-center justify-between text-right hover:border-slate-300 hover:bg-slate-50/70 transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-xs bg-slate-300 shrink-0" />
-                <span className="font-semibold text-slate-700 text-[11px]">محذوفة</span>
-              </div>
-              <span className="font-bold text-slate-800 text-xs tabular-nums">
-                <span className="tabular-nums" dir="ltr">{metrics.closedCases}</span> أسرة
-              </span>
-            </button>
-          </div>
-        </div>
-      </div>
+      <FamiliesPipelineCard
+        cases={cases}
+        dashboardCycle={dashboardCycle}
+        deliveredCustodyIds={deliveredCustodyIds}
+        deliveredDates={deliveredDates}
+        getDeliveredDate={getDeliveredDate}
+        totalCases={metrics.totalCases}
+        eligibleCases={metrics.eligibleCases}
+        activeEligibleStandardCases={metrics.activeEligibleStandardCases}
+        approvedExceptionCases={metrics.approvedExceptionCases}
+        underInvestigationCases={metrics.underInvestigationCases}
+        closedCases={metrics.closedCases}
+        fundedFamiliesCount={fundedFamiliesCount}
+        totalAllocated={totalAllocated}
+        coveragePercentage={coveragePercentage}
+        isAllocationApproved={isAllocationApproved}
+        dashboardCycleTitle={dashboardCycleTitle}
+        dashboardCyclePeriodLabel={dashboardCyclePeriodLabel}
+        isModalOpen={showFamiliesStatusModal}
+        onOpenModal={() => setShowFamiliesStatusModal(true)}
+        onCloseModal={() => setShowFamiliesStatusModal(false)}
+        onOpenNewCase={() => setIsNewCaseModalOpen(true)}
+        onSelectCase={(caseId) => setSelectedCaseId(caseId)}
+        onOpenAwaitingApprovalCases={() => {
+          setCasesTargetFilter('awaiting_approval');
+          setActiveSection('cases');
+        }}
+        onOpenAllCases={() => setActiveSection('cases')}
+      />
 
       {/* 4. Actionable Management Decisions & Alerts (قرارات وتنبيهات اليوم) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -584,8 +370,8 @@ export function DashboardView() {
             </h4>
             <p className="text-xs text-slate-600 mt-1.5 leading-relaxed" suppressHydrationWarning>
               {isAllocationApproved
-                ? `تم اعتماد صرف ${metrics.approvedAssistanceTotal.toLocaleString('en-US')} ج.م لـ ${fundedFamiliesCount} أسر بواسطة ${dashboardCycle?.approvedBy || 'الإدارة'}.`
-                : `إجمالي المبلغ: ${metrics.approvedAssistanceTotal.toLocaleString('en-US')} ج.م لـ ${fundedFamiliesCount} أسر بتغطية ${coveragePercentage}% للعجز.`}
+                ? `تم اعتماد صرف ${metrics.approvedAssistanceTotal.toLocaleString('en-US')} ج.م لـ ${formatFamiliesCount(fundedFamiliesCount)} بواسطة ${dashboardCycle?.approvedBy || 'الإدارة'}.`
+                : `إجمالي المبلغ: ${metrics.approvedAssistanceTotal.toLocaleString('en-US')} ج.م لـ ${formatFamiliesCount(fundedFamiliesCount)} بتغطية ${coveragePercentage}% للعجز.`}
             </p>
             {metrics.approvedCyclesCount > 1 && (
               <p className="text-[11px] text-slate-500 mt-1 tabular-nums" suppressHydrationWarning>
@@ -1190,189 +976,6 @@ export function DashboardView() {
         </ModalPortal>
       )}
 
-      {/* Modal 2: Families Status & Distribution Modal */}
-      {showFamiliesStatusModal && (
-        <ModalPortal>
-          <div
-            role="dialog"
-            aria-modal="true"
-            className="fixed inset-0 z-[60] bg-slate-950/40 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200"
-            onClick={() => setShowFamiliesStatusModal(false)}
-          >
-          <div
-            className="bg-white rounded-2xl max-w-3xl w-full border border-slate-200 shadow-xl overflow-hidden flex flex-col max-h-[90vh] text-right"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-4 shrink-0">
-              <div>
-                <h3 className="text-lg font-bold text-slate-800">
-                  توزيع الأسر المسجلة (إجمالي {metrics.totalCases} أسرة)
-                </h3>
-                <p className="text-xs text-slate-500 mt-1">
-                  توضيح الحالات الجاهزة للصرف والأسباب الخاصة بباقي الأسر لـ «{dashboardCycleTitle}»
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowFamiliesStatusModal(false)}
-                className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 rounded-lg transition-colors cursor-pointer"
-                aria-label="إغلاق"
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            <div className="p-6 space-y-5 overflow-y-auto text-xs text-slate-700">
-              <div className="px-3.5 py-2.5 bg-slate-50 border border-slate-200/80 rounded-xl text-[11px] text-slate-600 space-y-1 leading-relaxed">
-                <p className="font-semibold text-slate-700 flex items-center gap-1.5">
-                  <Check size={14} className="text-slate-400 shrink-0" />
-                  <span>ملخص استحقاق الأسر في «{dashboardCycleTitle}»</span>
-                </p>
-                <p suppressHydrationWarning>
-                  من بين {metrics.totalCases} أسرة مسجلة، توجد {metrics.eligibleCases} أسر جاهزة للصرف ({metrics.activeEligibleStandardCases} أساسي + {metrics.approvedExceptionCases} استثناء معتمد) بإجمالي مخصص ({metrics.approvedAssistanceTotal.toLocaleString('en-US')} ج.م)، بينما باقي الحالات مؤجلة أو قيد المراجعة للأسباب الموضحة أدناه.
-                </p>
-              </div>
-
-              {/* Category 1: Funded Cases */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <h4 className="font-bold text-slate-700 text-xs flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-xs bg-[#005756] inline-block" />
-                    <span>المجموعة الأولى: {metrics.eligibleCases} أسر جاهزة ومشمولة بالصرف</span>
-                  </h4>
-                  <span className="text-[11px] font-bold text-slate-700 bg-slate-50 px-2.5 py-0.5 rounded-md border border-slate-200 inline-flex items-center gap-1">
-                    <span>المعتمد:</span>
-                    <MoneyDisplay amount={metrics.approvedAssistanceTotal} size="xs" variant="teal" />
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-                  {eligibleCasesList.map((c) => {
-                    const canonicalStatus = normalizeCaseStatus(c.status, c.isVisitOverdue);
-                    const statusMeta = CASE_STATUS_META[canonicalStatus];
-                    return (
-                      <div
-                        key={c.id}
-                        onClick={() => {
-                          setShowFamiliesStatusModal(false);
-                          setSelectedCaseId(c.id);
-                        }}
-                        className="p-2.5 bg-white hover:bg-slate-50 rounded-xl border border-slate-200 hover:border-[#005756]/40 transition-colors cursor-pointer space-y-1.5"
-                      >
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="font-bold text-slate-800 text-[11px] truncate">
-                            {c.fullName}
-                          </span>
-                          <span className="text-[10px] tabular-nums text-slate-500 shrink-0">{c.code}</span>
-                        </div>
-                        <div className="flex items-center justify-between gap-1 text-[10px] text-slate-500">
-                          <span className="truncate">{c.district}</span>
-                          <span className={statusMeta.badgeClassName}>{statusMeta.label}</span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Category 2: Non-Eligible (Draft / Pending Review / Needs Revision / Deleted) */}
-              <div className="space-y-3 pt-3 border-t border-slate-100">
-                <div className="flex items-center justify-between">
-                  <h4 className="font-bold text-slate-700 text-xs flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-xs bg-slate-400 inline-block" />
-                    <span>
-                      المجموعة الثانية: {formatFamiliesCount(nonEligibleCases.length)} غير مشمولة في{' '}
-                      {dashboardCyclePeriodLabel}
-                    </span>
-                  </h4>
-                  <span className="text-[11px] text-slate-500">مراجعة إدارية</span>
-                </div>
-
-                {nonEligibleCases.length > 0 ? (
-                  <div className="space-y-2 text-xs">
-                    {nonEligibleCases.map((c) => {
-                      const canonicalStatus = normalizeCaseStatus(c.status, c.isVisitOverdue);
-                      const statusMeta = CASE_STATUS_META[canonicalStatus];
-                      return (
-                        <div
-                          key={c.id}
-                          onClick={() => {
-                            setShowFamiliesStatusModal(false);
-                            setSelectedCaseId(c.id);
-                          }}
-                          className="p-3 bg-slate-50 hover:bg-slate-100/80 rounded-xl border border-slate-200 hover:border-[#005756]/40 transition-colors cursor-pointer space-y-1.5"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="font-bold text-slate-800">
-                                {c.fullName}{' '}
-                                <span className="tabular-nums text-xs font-normal text-slate-500">
-                                  ({c.code})
-                                </span>
-                              </span>
-                              <span className={statusMeta.badgeClassName}>
-                                {statusMeta.label}
-                              </span>
-                            </div>
-                            <span className="text-[11px] text-slate-500 font-medium shrink-0">
-                              {c.district}
-                            </span>
-                          </div>
-                          <p className="text-slate-600 text-[11.5px] leading-relaxed">
-                            <strong>السبب:</strong>{' '}
-                            {c.notes?.trim() ||
-                              c.adminRevisionNote?.trim() ||
-                              c.researcherJustification?.trim() ||
-                              'قيد المراجعة الإدارية واستكمال البيانات الميدانية.'}
-                          </p>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="p-4 bg-slate-50 rounded-xl border border-slate-200/80 text-center text-xs text-slate-500">
-                    جميع الأسر المسجلة مشمولة حالياً في كشف الصرف.
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap justify-end gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setShowFamiliesStatusModal(false)}
-                className="px-4 py-2 text-xs font-semibold text-slate-600 rounded-xl hover:bg-slate-200/70 transition-colors cursor-pointer"
-              >
-                إغلاق
-              </button>
-              {awaitingReviewCasesCount > 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowFamiliesStatusModal(false);
-                    setCasesTargetFilter('awaiting_approval');
-                    setActiveSection('cases');
-                  }}
-                  className="px-4 py-2 text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer tabular-nums"
-                >
-                  مراجعة الحالات المنتظرة ({awaitingReviewCasesCount})
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  setShowFamiliesStatusModal(false);
-                  setActiveSection('cases');
-                }}
-                className="px-5 py-2 text-xs font-bold bg-[#005756] text-white rounded-xl hover:bg-[#004746] transition-colors cursor-pointer"
-              >
-                عرض سجل الحالات
-              </button>
-            </div>
-            </div>
-          </div>
-        </ModalPortal>
-      )}
 
       {/* Modal 3: Shared Quick Field Delivery Print Preview Modal (A4 / PDF) */}
       {isQuickPrintModalOpen && dashboardCycle && (
