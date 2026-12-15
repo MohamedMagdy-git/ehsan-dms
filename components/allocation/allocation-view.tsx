@@ -44,6 +44,7 @@ import {
 import { MoneyDisplay } from '@/components/common/money-display';
 import { NewAllocationCycleModal } from '@/components/allocation/new-allocation-cycle-modal';
 import { BudgetCeilingSliderRow } from '@/components/allocation/budget-ceiling-slider-row';
+import { EmergencyProposalsSection } from '@/components/allocation/emergency-proposals-section';
 import { CustomSelect } from '@/components/ui/custom-select';
 import { CASE_STATUS_META } from '@/lib/case-status';
 import {
@@ -141,9 +142,9 @@ function getConciseAllocationReason(item: AllocationItem): {
   if (item.itemNature === 'one_time_emergency') {
     const cleanReason = raw.replace(/^طارئ مقطوع\s*:\s*/i, '').trim();
     return {
-      summary: 'صرف طارئ مقطوع',
-      detail: cleanReason || 'صرف طارئ لمرة واحدة بتوصية الباحث',
-      toneClass: 'text-amber-800',
+      summary: 'صرف لمرة واحدة',
+      detail: cleanReason || 'صرف لمرة واحدة بتوصية الباحث',
+      toneClass: 'text-[#005756]',
     };
   }
 
@@ -1898,7 +1899,7 @@ export function AllocationView() {
           ))}
         </div>
 
-        {/* Manual Exception Trigger Integrated Inside Toolbar */}
+        {/* Emergency Case Trigger Integrated Inside Toolbar */}
         {!isApproved && permissions.canEditAllocation && manualExceptionCandidates.length > 0 && (
           <button
             type="button"
@@ -1906,10 +1907,27 @@ export function AllocationView() {
             className="inline-flex items-center justify-center gap-1.5 px-3.5 h-9 bg-white border border-slate-200/80 hover:bg-slate-50 hover:text-[var(--brand-primary)] text-slate-700 text-xs font-semibold rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <Plus size={14} className="text-slate-400" />
-            <span>إضافة استثناء يدوي</span>
+            <span>إضافة حالة طارئة</span>
           </button>
         )}
       </div>
+
+      {/* Full-Width Calm UI Pending One-Time Emergency Cases Section */}
+      {!isApproved && pendingOneTimeProposals.length > 0 && (
+        <EmergencyProposalsSection
+          proposals={pendingOneTimeProposals}
+          proposalAmounts={proposalAmounts}
+          canEdit={permissions.canEditAllocation}
+          onChangeAmount={(caseId, amount) =>
+            setProposalAmounts((prev) => ({
+              ...prev,
+              [caseId]: amount,
+            }))
+          }
+          onApproveProposal={handleApprovePendingProposal}
+          onOpenCaseDetails={(caseId) => openCaseDetails(caseId, 'profile')}
+        />
+      )}
 
       {/* 5. Clean Data-Only Unified Pinned Disbursement Table Card */}
       <div className="bg-white rounded-xl border border-slate-200/80 shadow-none overflow-hidden">
@@ -1946,82 +1964,6 @@ export function AllocationView() {
             </span>
           )}
         </div>
-
-        {/* Inline Pending One-Time Emergency Recommendations Strip (Only shown if pending items exist) */}
-        {!isApproved && pendingOneTimeProposals.length > 0 && (
-          <div className="px-4 py-2.5 bg-amber-50/45 border-b border-amber-200/70 space-y-2">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-amber-900">
-                توصيات طارئة معلقة بانتظار التثبيت أعلى الكشف ({pendingOneTimeProposals.length})
-              </span>
-            </div>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
-              {pendingOneTimeProposals.map((proposal) => {
-                const currentAmount =
-                  proposalAmounts[proposal.caseItem.id] !== undefined
-                    ? proposalAmounts[proposal.caseItem.id]
-                    : proposal.suggestedAmount;
-                return (
-                  <div
-                    key={proposal.caseItem.id}
-                    className="px-3 py-2 bg-white border border-amber-200/80 rounded-xl flex flex-wrap items-center justify-between gap-2 text-xs"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <button
-                          type="button"
-                          onClick={() => openCaseDetails(proposal.caseItem.id, 'profile')}
-                          className="font-bold text-slate-900 hover:text-[var(--brand-primary)] hover:underline cursor-pointer"
-                        >
-                          {proposal.caseItem.fullName}
-                        </button>
-                        <span className="text-[11px] text-slate-400 tabular-nums">
-                          {proposal.caseItem.code}
-                        </span>
-                        <span className="px-1.5 py-0.5 rounded bg-amber-100/80 text-amber-800 text-[10px] font-semibold">
-                          طارئ مقطوع
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-slate-500 truncate mt-0.5">
-                        {proposal.justification}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <input
-                        type="number"
-                        lang="en"
-                        dir="ltr"
-                        min={50}
-                        step={50}
-                        disabled={!permissions.canEditAllocation}
-                        value={currentAmount || ''}
-                        onChange={(e) =>
-                          setProposalAmounts((prev) => ({
-                            ...prev,
-                            [proposal.caseItem.id]: Math.max(0, Number(e.target.value) || 0),
-                          }))
-                        }
-                        className="w-20 h-7 px-2 bg-slate-50/80 focus:bg-white border border-slate-200/80 focus:border-[var(--brand-primary)] rounded-lg text-xs tabular-nums font-semibold text-slate-900 text-right focus:outline-hidden"
-                      />
-                      <span className="text-[11px] text-slate-500">ج.م</span>
-                      {permissions.canEditAllocation && (
-                        <button
-                          type="button"
-                          onClick={() => handleApprovePendingProposal(proposal)}
-                          className="inline-flex items-center gap-1 px-2.5 h-7 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-[11px] font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap"
-                        >
-                          <CheckCircle2 size={12} />
-                          <span>اعتماد وتثبيت</span>
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
 
         {/* Desktop Table View (>= 1024px) */}
         <div className="hidden lg:block">
@@ -2147,10 +2089,16 @@ export function AllocationView() {
                                 {item.caseName}
                               </span>
                               {isPinnedDirect && (
-                                <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-100/80 text-amber-800 border border-amber-200/80 text-[10px] font-semibold whitespace-nowrap">
+                                <span
+                                  className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium whitespace-nowrap ${
+                                    item.itemNature === 'manual_exception'
+                                      ? 'bg-slate-100 text-slate-700'
+                                      : 'bg-[#005756]/10 text-[#005756]'
+                                  }`}
+                                >
                                   {item.itemNature === 'manual_exception'
                                     ? 'استثناء يدوي'
-                                    : 'طارئ مقطوع'}
+                                    : 'صرف لمرة واحدة'}
                                 </span>
                               )}
                             </div>
@@ -2443,8 +2391,14 @@ export function AllocationView() {
                           {item.caseName}
                         </span>
                         {isPinnedDirect && (
-                          <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-100/80 text-amber-800 border border-amber-200/80 text-[10px] font-semibold">
-                            {item.itemNature === 'manual_exception' ? 'استثناء يدوي' : 'طارئ مقطوع'}
+                          <span
+                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium ${
+                              item.itemNature === 'manual_exception'
+                                ? 'bg-slate-100 text-slate-700'
+                                : 'bg-[#005756]/10 text-[#005756]'
+                            }`}
+                          >
+                            {item.itemNature === 'manual_exception' ? 'استثناء يدوي' : 'صرف لمرة واحدة'}
                           </span>
                         )}
                         {isApproved && !isExcluded && item.approvedAmount > 0 && (

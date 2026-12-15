@@ -24,7 +24,7 @@ export function isDirectDeductionItem(item: Pick<AllocationItem, 'itemNature'>):
 export function formatAllocationItemNatureLabel(nature?: AllocationItemNature): string {
   switch (nature) {
     case 'one_time_emergency':
-      return 'طارئ مقطوع (مرة واحدة)';
+      return 'صرف لمرة واحدة';
     case 'manual_exception':
       return 'استثناء يدوي مباشر';
     case 'recurring_regular':
