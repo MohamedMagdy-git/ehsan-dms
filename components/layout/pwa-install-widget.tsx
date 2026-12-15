@@ -156,46 +156,42 @@ export function PWAInstallWidget({ collapsed = false }: PWAInstallWidgetProps) {
     );
   }
 
-  // Full Expanded Bento Card (Matching User Attachment)
+  // Compact Horizontal Sidebar Install Card
   return (
     <>
-      <div className="relative overflow-hidden rounded-2xl p-4 mx-3 my-2 text-white bg-white/[0.07] border border-white/15 shrink-0 select-none animate-in fade-in duration-200">
-        {/* Top Header: Official Ihsan Logo + Subtle Close Button */}
-        <div className="relative z-10 flex items-center justify-between">
-          <div className="w-8 h-8 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
-            <IhsanLogo variant="white" className="w-5 h-5" />
+      <div className="mx-3 my-2 bg-white/10 border border-white/10 rounded-xl px-3 py-2.5 text-white shrink-0 select-none animate-in fade-in duration-200 space-y-2">
+        {/* Top Row: Small Install Icon + Title (Right) & Quiet Dismiss Button (Left) */}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <Download className="w-4 h-4 text-white/90 shrink-0" aria-hidden="true" />
+            <h4 className="text-xs font-semibold text-white leading-snug truncate">
+              تثبيت تطبيق إحسان
+            </h4>
           </div>
 
           <button
             type="button"
             onClick={handleDismiss}
-            className="w-6 h-6 rounded-full flex items-center justify-center text-white/70 hover:text-white hover:bg-white/15 active:scale-90 transition-all cursor-pointer"
-            title="إخفاء التنبيه"
-            aria-label="إخفاء التنبيه"
+            className="p-0.5 rounded-md text-white/60 hover:text-white transition-colors shrink-0 cursor-pointer"
+            title="إخفاء"
+            aria-label="إخفاء"
           >
-            <X size={14} />
+            <X className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
         </div>
 
-        {/* Typography Content */}
-        <div className="relative z-10 mt-3 text-right">
-          <h4 className="text-white font-bold text-sm tracking-tight leading-snug">
-            تثبيت تطبيق إحسان
-          </h4>
-          <p className="text-white/75 text-[11.5px] mt-0.5 leading-normal">
-            لتشغيل أسرع وإشعارات مباشرة
+        {/* Bottom Row: Concise Subtext (Right) & Compact Install CTA (Left) */}
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-[11px] text-white/75 leading-snug truncate">
+            وصول أسرع من جهازك
           </p>
-        </div>
 
-        {/* Action Button (CTA) */}
-        <div className="relative z-10 mt-3.5">
           <button
             type="button"
             onClick={handleInstallClick}
-            className="w-full py-2 rounded-xl font-bold text-xs bg-[var(--brand-accent)] hover:opacity-90 text-white transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]"
+            className="bg-white/15 hover:bg-white/25 text-white text-[11px] font-medium px-2.5 py-1 rounded-lg shrink-0 transition-colors cursor-pointer"
           >
-            <Download size={14} className="shrink-0" />
-            <span>تثبيت الآن</span>
+            تثبيت
           </button>
         </div>
       </div>

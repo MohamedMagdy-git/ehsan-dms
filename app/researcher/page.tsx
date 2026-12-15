@@ -1,26 +1,45 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { AuthProvider, useAuth } from '@/context/auth-context';
 import { AppProvider, useApp } from '@/context/app-context';
 import { AuthGate } from '@/components/auth/auth-gate';
 import { useToast } from '@/context/toast-context';
 import { HomeView } from '@/components/researcher/home-view';
-import { CasesList } from '@/components/researcher/cases-list';
-import { CaseDetail } from '@/components/researcher/case-detail';
-import {
-  IntakeView,
-  type IntakeSubmitMeta,
-  type IntakeSubmitResult,
+import type {
+  IntakeSubmitMeta,
+  IntakeSubmitResult,
 } from '@/components/researcher/intake-view';
-import { DeliveryView } from '@/components/researcher/delivery-view';
-import { MoreView } from '@/components/researcher/researcher-extra-views';
 import {
   ResearcherShell,
   ResearcherTabId,
   ResearcherViewMode,
 } from '@/components/researcher/researcher-shell';
 import { ChunkErrorBoundary } from '@/components/common/chunk-error-boundary';
+import PageLoading from '@/app/loading';
+import { retryDynamicImport } from '@/lib/dynamic-with-retry';
+
+const CasesList = dynamic(
+  () => retryDynamicImport(() => import('@/components/researcher/cases-list').then((m) => m.CasesList)),
+  { ssr: false, loading: () => <PageLoading fullScreen={false} /> }
+);
+const CaseDetail = dynamic(
+  () => retryDynamicImport(() => import('@/components/researcher/case-detail').then((m) => m.CaseDetail)),
+  { ssr: false, loading: () => <PageLoading fullScreen={false} /> }
+);
+const IntakeView = dynamic(
+  () => retryDynamicImport(() => import('@/components/researcher/intake-view').then((m) => m.IntakeView)),
+  { ssr: false, loading: () => <PageLoading fullScreen={false} /> }
+);
+const DeliveryView = dynamic(
+  () => retryDynamicImport(() => import('@/components/researcher/delivery-view').then((m) => m.DeliveryView)),
+  { ssr: false, loading: () => <PageLoading fullScreen={false} /> }
+);
+const MoreView = dynamic(
+  () => retryDynamicImport(() => import('@/components/researcher/researcher-extra-views').then((m) => m.MoreView)),
+  { ssr: false, loading: () => <PageLoading fullScreen={false} /> }
+);
 import {
   buildResearcherDeliveryCycles,
   type ResearcherDeliveryEntry,

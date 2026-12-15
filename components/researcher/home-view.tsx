@@ -17,6 +17,8 @@ import {
 } from '@/lib/researcher/assignment';
 import type { ResearcherNotificationItem } from '@/lib/researcher/notifications';
 import { Case, CaseStatus } from '@/types/field-case';
+import { IhsanLogo } from '@/components/ui/ihsan-logo';
+import { RoleInspirationalCard } from '@/components/common/role-inspirational-card';
 import { CaseCard } from './case-card';
 import { HomeUtilityHeader } from './home-utility-header';
 
@@ -110,41 +112,42 @@ export function HomeView({
           onMarkAlertsRead={onMarkAlertsRead}
         />
 
-        {/* Centered Action Hero Card (Login Identity Canvas) */}
+        {/* Centered Action Hero Card (Calm Brand Petrol Surface + Subtle Logo Watermark) */}
         <button
           type="button"
           onClick={onNewCase}
           aria-label="بدء حالة جديدة — اضغط هنا وأجب على الأسئلة خطوة بخطوة"
-          className="group relative block w-full overflow-hidden rounded-3xl bg-[#121E22] text-white p-7 text-center shadow-xl border border-white/10 cursor-pointer active:scale-[0.99] transition-transform duration-150 ease-out select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/40"
+          className="group relative block w-full overflow-hidden rounded-3xl bg-gradient-to-br from-[#005756] to-[#004746] text-white px-6 py-5 text-center shadow-sm border border-[#004746]/30 cursor-pointer active:scale-[0.99] transition-transform duration-150 ease-out select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/40"
         >
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff0a_1px,transparent_1px),linear-gradient(to_bottom,#ffffff0a_1px,transparent_1px)] bg-[size:20px_20px] pointer-events-none"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-36 h-36 bg-[#005756]/35 rounded-full blur-2xl pointer-events-none"
-          />
+            className="pointer-events-none select-none absolute -bottom-7 -left-6 opacity-[0.07]"
+          >
+            <IhsanLogo variant="white" className="w-32 h-32" />
+          </div>
 
           <div className="relative z-10">
             <span
               aria-hidden="true"
-              className="w-14 h-14 mx-auto rounded-full bg-white/10 group-hover:bg-white/15 backdrop-blur-md border border-white/20 flex items-center justify-center text-white shadow-[0_4px_20px_rgba(0,0,0,0.25)] transition-all duration-200 group-active:scale-95"
+              className="w-12 h-12 mx-auto rounded-full bg-white/15 group-hover:bg-white/20 backdrop-blur-xs border border-white/20 flex items-center justify-center text-white transition-all duration-200 group-active:scale-95"
             >
               <Plus
-                className="w-7 h-7 stroke-[2.2] group-hover:rotate-90 transition-transform duration-300"
+                className="w-6 h-6 stroke-[2.2] group-hover:rotate-90 transition-transform duration-300"
                 aria-hidden="true"
               />
             </span>
 
-            <h2 className="text-xl font-bold text-white tracking-tight mt-3.5">
+            <h2 className="text-lg font-bold text-white tracking-tight mt-3">
               بدء حالة جديدة
             </h2>
-            <p className="text-xs text-slate-300/80 mt-1.5 leading-relaxed font-normal">
+            <p className="text-xs text-white/80 mt-1 leading-relaxed font-normal">
               اضغط هنا وأجب على الأسئلة خطوة بخطوة
             </p>
           </div>
         </button>
+
+        {/* Compact Daily Quranic Reminder tailored for Field Researcher */}
+        <RoleInspirationalCard role="researcher" variant="compact" showImage={true} />
       </div>
 
       {/* Contextual Follow-Up Section: Header + Integrated Telemetry Filter Bar + Cards */}

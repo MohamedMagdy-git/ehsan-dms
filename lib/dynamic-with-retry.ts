@@ -3,13 +3,14 @@ const RELOAD_COOLDOWN_MS = 10_000;
 
 export function isChunkLoadError(error: unknown): boolean {
   if (!error) return false;
-  const err = error as { name?: string; message?: string };
+  const err = typeof error === 'string' ? { name: '', message: error } : (error as { name?: string; message?: string });
   const name = String(err.name || '');
   const message = String(err.message || '');
   return (
     name === 'ChunkLoadError' ||
     message.includes('ChunkLoadError') ||
     message.includes('Loading chunk') ||
+    message.includes('Loading CSS chunk') ||
     message.includes('Failed to fetch dynamically imported module') ||
     message.includes("Unexpected token '<'")
   );

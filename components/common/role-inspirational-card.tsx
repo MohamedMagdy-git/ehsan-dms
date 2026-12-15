@@ -1,7 +1,8 @@
 'use client';
 
-import React from 'react';
-import { BookOpen } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { BookOpen, RefreshCw } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useApp } from '@/context/app-context';
 import type { AppUserRole } from '@/types';
 import {
@@ -24,6 +25,69 @@ export {
   getDailyQuoteIndex,
 };
 export type { InspirationalCardData, RoleCardConfig, RoleDailyQuote };
+
+const RESEARCHER_SIGNATURE_PHRASES = [
+  'إحسان',
+  'هل جزاء الإحسان إلا الإحسان',
+] as const;
+
+function ResearcherCompactSignature({
+  overImage,
+  enableCycle,
+}: {
+  overImage: boolean;
+  enableCycle: boolean;
+}) {
+  const prefersReducedMotion = useReducedMotion();
+  const [phraseIndex, setPhraseIndex] = useState(0);
+
+  const shouldCycle = enableCycle && !prefersReducedMotion;
+
+  useEffect(() => {
+    if (!shouldCycle) return;
+    const timer = window.setInterval(() => {
+      setPhraseIndex((prev) => (prev + 1) % RESEARCHER_SIGNATURE_PHRASES.length);
+    }, 6000);
+    return () => window.clearInterval(timer);
+  }, [shouldCycle]);
+
+  const activeIndex = shouldCycle ? phraseIndex : 0;
+  const activeText = RESEARCHER_SIGNATURE_PHRASES[activeIndex];
+  const isLongPhrase = activeIndex === 1;
+
+  const textClass = overImage
+    ? isLongPhrase
+      ? 'font-aref-ruqaa font-normal text-xs sm:text-sm text-white leading-none drop-shadow-xs whitespace-nowrap'
+      : 'font-aref-ruqaa font-normal text-base text-white leading-none drop-shadow-xs whitespace-nowrap'
+    : isLongPhrase
+      ? 'font-aref-ruqaa font-normal text-[11px] sm:text-xs text-[#005756]/70 leading-none whitespace-nowrap'
+      : 'font-aref-ruqaa font-normal text-sm text-[#005756]/70 leading-none whitespace-nowrap';
+
+  if (!shouldCycle) {
+    return (
+      <span className={`inline-flex items-center min-h-[20px] select-none shrink-0 ${textClass}`}>
+        {activeText}
+      </span>
+    );
+  }
+
+  return (
+    <span className="inline-flex items-center justify-end min-h-[20px] select-none shrink-0">
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.span
+          key={activeText}
+          initial={{ opacity: 0, y: 4 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -4 }}
+          transition={{ duration: 0.6, ease: 'easeInOut' }}
+          className={textClass}
+        >
+          {activeText}
+        </motion.span>
+      </AnimatePresence>
+    </span>
+  );
+}
 
 function RoleCardVisual({
   imageSrc,
@@ -74,12 +138,118 @@ function RoleCardVisual({
 
 interface RoleInspirationalCardProps {
   role?: AppUserRole;
+  variant?: 'default' | 'compact';
+  showImage?: boolean;
   className?: string;
 }
 
-export function RoleInspirationalCard({ role, className = '' }: RoleInspirationalCardProps) {
+export function RoleInspirationalCard({
+  role,
+  variant = 'default',
+  showImage = true,
+  className = '',
+}: RoleInspirationalCardProps) {
   const { currentUserRole } = useApp();
   const activeRole = role || currentUserRole;
+  const roleConfig = ROLE_CARD_CONFIGS[activeRole] || ROLE_CARD_CONFIGS.admin;
+  const [quoteOffset, setQuoteOffset] = useState(0);
+  const [compactImageFailed, setCompactImageFailed] = useState(false);
+
+  if (variant === 'compact') {
+    const quotes = roleConfig.quotes;
+    const baseIndex = getDailyQuoteIndex(quotes.length);
+    const activeQuote = quotes[(baseIndex + quoteOffset) % quotes.length] || quotes[0];
+    const hasCompactImage = showImage && Boolean(roleConfig.imageSrc) && !compactImageFailed;
+    const isResearcherCompact = activeRole === 'researcher';
+
+    return (
+      <section
+        dir="rtl"
+        aria-label={roleConfig.roleBadge}
+        className={`${
+          hasCompactImage ? 'bg-white' : 'bg-slate-50/90'
+        } border border-slate-200/70 rounded-2xl overflow-hidden ${className}`}
+      >
+        {hasCompactImage && (
+          <div className="relative h-28 sm:h-32 w-full overflow-hidden select-none bg-[#005756]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={roleConfig.imageSrc}
+              alt={roleConfig.artCaption}
+              decoding="async"
+              referrerPolicy="no-referrer"
+              onError={() => setCompactImageFailed(true)}
+              className="w-full h-full object-cover object-[50%_18%]"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-0 left-0 w-3/4 h-20"
+              style={{
+                background:
+                  'radial-gradient(ellipse 90% 95% at 0% 100%, rgba(0, 87, 86, 0.94) 0%, rgba(0, 87, 86, 0.58) 45%, rgba(0, 87, 86, 0) 78%)',
+              }}
+            />
+            <div className="absolute inset-x-0 bottom-0 z-10 px-3.5 pb-2.5 flex items-end justify-end">
+              <div className="relative z-10">
+                <ResearcherCompactSignature
+                  overImage={true}
+                  enableCycle={isResearcherCompact}
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className="p-3.5 space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span
+                className="text-[11px] font-medium text-slate-400 truncate"
+                suppressHydrationWarning
+              >
+                {activeQuote.reference}
+              </span>
+              {quotes.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setQuoteOffset((prev) => (prev + 1) % quotes.length)}
+                  aria-label="عرض آية أخرى"
+                  className="w-5 h-5 rounded-md text-slate-400 hover:text-[#005756] hover:bg-slate-200/60 inline-flex items-center justify-center transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/30"
+                >
+                  <RefreshCw size={11} strokeWidth={1.9} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+
+            {!hasCompactImage && (
+              <ResearcherCompactSignature
+                overImage={false}
+                enableCycle={isResearcherCompact}
+              />
+            )}
+          </div>
+
+          <blockquote
+            className="font-amiri-quran font-normal text-base sm:text-lg leading-[2.15] text-slate-800 text-right"
+            suppressHydrationWarning
+          >
+            <span className="text-[#005756]/55 font-serif font-normal text-base select-none ml-1">
+              ﴿
+            </span>
+            {activeQuote.verse}
+            <span className="text-[#005756]/55 font-serif font-normal text-base select-none mr-1">
+              ﴾
+            </span>
+          </blockquote>
+
+          <p className="text-xs text-slate-500 leading-relaxed" suppressHydrationWarning>
+            {activeQuote.reflectionText}
+          </p>
+        </div>
+      </section>
+    );
+  }
+
   const cardData = getDailyInspirationalCard(activeRole);
   const IconComponent = cardData.Icon;
 

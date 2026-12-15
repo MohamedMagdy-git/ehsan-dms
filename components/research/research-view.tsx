@@ -11,12 +11,9 @@ import { Clock, Plus, CheckCircle2, MapPin, UserPlus, AlertCircle } from 'lucide
 import { CaseReviewApprovalModal } from '@/components/cases/case-review-approval-modal';
 import { FieldResearchTaskCard } from './field-research-task-card';
 import { QuickVisitModal } from './quick-visit-modal';
-import { ResearchReminderBanner } from './research-reminder-banner';
 import { ResearchTabsNav, type ResearchTabId } from './research-tabs-nav';
 import { ResearchVisitsArchive } from './research-visits-archive';
 import { getAccessibleCaseNotesCount } from './research-notes-helpers';
-
-const RESEARCHER_REMINDER_DISMISSED_KEY = 'ehsan_researcher_reminder_dismissed_v1';
 
 export function ResearchView() {
   const { user } = useAuth();
@@ -58,23 +55,6 @@ export function ResearchView() {
   const [showNewVisitModal, setShowNewVisitModal] = useState(false);
   const [reviewCaseId, setReviewCaseId] = useState<string | null>(null);
   const reviewCase = reviewCaseId ? cases.find((c) => c.id === reviewCaseId) ?? null : null;
-  const [isReminderDismissed, setIsReminderDismissed] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    try {
-      return window.localStorage.getItem(RESEARCHER_REMINDER_DISMISSED_KEY) === '1';
-    } catch {
-      return false;
-    }
-  });
-
-  const handleDismissReminder = () => {
-    setIsReminderDismissed(true);
-    try {
-      window.localStorage.setItem(RESEARCHER_REMINDER_DISMISSED_KEY, '1');
-    } catch {
-      // ignore storage errors
-    }
-  };
 
   const [selectedCaseForVisit, setSelectedCaseForVisit] = useState(cases[0]?.id || '');
   const [visitDate, setVisitDate] = useState(new Date().toISOString().split('T')[0]);
@@ -191,8 +171,6 @@ export function ResearchView() {
             </button>
           </div>
         </div>
-
-        {!isReminderDismissed && <ResearchReminderBanner onDismiss={handleDismissReminder} />}
 
         <ResearchTabsNav
           activeTab={activeTab}
