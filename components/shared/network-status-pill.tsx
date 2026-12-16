@@ -128,10 +128,6 @@ export function NetworkStatusPill() {
               </>
             ) : (
               <>
-                <span
-                  className="w-1.5 h-1.5 rounded-full bg-[#005756] shrink-0"
-                  aria-hidden="true"
-                />
                 <Wifi
                   size={15}
                   strokeWidth={1.9}
