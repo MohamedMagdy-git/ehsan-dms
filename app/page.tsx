@@ -6,13 +6,18 @@ import { AuthProvider } from '@/context/auth-context';
 import { AppProvider, useApp } from '@/context/app-context';
 import { AuthGate } from '@/components/auth/auth-gate';
 import { Header } from '@/components/layout/header';
-import { GlobalConnectivityBanner } from '@/components/common/global-connectivity-banner';
 import PageLoading from './loading';
 import { Footer } from '@/components/layout/footer';
 import { MobileBottomNav } from '@/components/layout/mobile-bottom-nav';
 import { ModalChunkLoader } from '@/components/common/dynamic-chunk-loader';
 import { ChunkErrorBoundary } from '@/components/common/chunk-error-boundary';
 import { retryDynamicImport } from '@/lib/dynamic-with-retry';
+
+interface NavigatorWithConnection extends Navigator {
+  connection?: {
+    saveData?: boolean;
+  };
+}
 
 const Sidebar = dynamic(
   () => retryDynamicImport(() => import('@/components/layout/sidebar').then((m) => m.Sidebar)),
@@ -113,31 +118,63 @@ function MainApp() {
     }
   }, [effectiveSection]);
 
-  // Silent background preloading of modal chunks in production only so dev server isn't saturated
+  // Silent idle preloading of core admin tabs and modals in production (respects online & saveData)
   useEffect(() => {
     if (process.env.NODE_ENV !== 'production') return;
+    if (typeof window === 'undefined' || typeof navigator === 'undefined') return;
 
-    const preloadModals = () => {
-      void import('@/components/cases/case-details-modal');
-      void import('@/components/cases/edit-case-modal');
-      void import('@/components/cases/new-case-modal');
-      void import('@/components/donations/new-donation-modal');
-      void import('@/components/research/case-study-modal');
+    const nav = navigator as NavigatorWithConnection;
+    if (!navigator.onLine || nav.connection?.saveData) return;
+
+    let cancelled = false;
+    const stepTimers: number[] = [];
+
+    const preloadQueue: Array<() => Promise<unknown>> = [
+      () => import('@/components/cases/cases-view'),
+      () => import('@/components/research/research-view'),
+      () => import('@/components/allocation/allocation-view'),
+      () => import('@/components/donations/donations-view'),
+      () => import('@/components/reports/reports-view'),
+      () => import('@/components/settings/settings-view'),
+      () => import('@/components/cases/case-details-modal'),
+      () => import('@/components/cases/edit-case-modal'),
+      () => import('@/components/cases/new-case-modal'),
+      () => import('@/components/donations/new-donation-modal'),
+      () => import('@/components/research/case-study-modal'),
+    ];
+
+    const runPreloadQueue = () => {
+      preloadQueue.forEach((loader, index) => {
+        const timerId = window.setTimeout(() => {
+          if (cancelled || !navigator.onLine || nav.connection?.saveData) return;
+          void loader().catch(() => {});
+        }, index * 280);
+        stepTimers.push(timerId);
+      });
     };
 
-    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-      const idleId = window.requestIdleCallback(preloadModals, { timeout: 2000 });
-      return () => window.cancelIdleCallback(idleId);
+    let idleId: number | null = null;
+    let startTimer: number | null = null;
+    if (typeof window.requestIdleCallback === 'function') {
+      idleId = window.requestIdleCallback(runPreloadQueue, { timeout: 2500 });
+    } else {
+      startTimer = setTimeout(runPreloadQueue, 900) as unknown as number;
     }
-    const timer = setTimeout(preloadModals, 600);
-    return () => clearTimeout(timer);
+
+    return () => {
+      cancelled = true;
+      if (idleId !== null && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(idleId);
+      }
+      if (startTimer !== null) {
+        clearTimeout(startTimer);
+      }
+      stepTimers.forEach((id) => clearTimeout(id));
+    };
   }, []);
 
   return (
     <div className="min-h-screen bg-[var(--app-canvas)] flex flex-col text-slate-900 font-sans">
-      {/* Floating slide-down connectivity banner */}
-      <GlobalConnectivityBanner />
-
       {/* Sidebar */}
       {!isDonorPortal && (
         <Sidebar
@@ -168,23 +205,25 @@ function MainApp() {
 
         {/* View Content Viewport (Admin Perspective) */}
         <main className="flex-1 px-3.5 pt-3.5 sm:px-4 sm:pt-4 lg:px-8 lg:pt-8 max-w-7xl w-full mx-auto pb-28 md:pb-6">
-          {effectiveSection === 'dashboard' && <DashboardView />}
-          {effectiveSection === 'research' && <ResearchView />}
-          {effectiveSection === 'researcher-profile' && (
-            <ResearcherProfileView />
-          )}
-          {effectiveSection === 'cases' && (
-            <CasesView onOpenNewCase={() => setIsNewCaseModalOpen(true)} />
-          )}
-          {effectiveSection === 'donations' && (
-            <DonationsView
-              onOpenNewDonation={() => setIsNewDonationModalOpen(true)}
-            />
-          )}
-          {effectiveSection === 'allocation' && <AllocationView />}
-          {effectiveSection === 'donor-portal' && <DonorPortalView />}
-          {effectiveSection === 'reports' && <ReportsView />}
-          {effectiveSection === 'settings' && <SettingsView />}
+          <ChunkErrorBoundary resetKey={effectiveSection}>
+            {effectiveSection === 'dashboard' && <DashboardView />}
+            {effectiveSection === 'research' && <ResearchView />}
+            {effectiveSection === 'researcher-profile' && (
+              <ResearcherProfileView />
+            )}
+            {effectiveSection === 'cases' && (
+              <CasesView onOpenNewCase={() => setIsNewCaseModalOpen(true)} />
+            )}
+            {effectiveSection === 'donations' && (
+              <DonationsView
+                onOpenNewDonation={() => setIsNewDonationModalOpen(true)}
+              />
+            )}
+            {effectiveSection === 'allocation' && <AllocationView />}
+            {effectiveSection === 'donor-portal' && <DonorPortalView />}
+            {effectiveSection === 'reports' && <ReportsView />}
+            {effectiveSection === 'settings' && <SettingsView />}
+          </ChunkErrorBoundary>
         </main>
 
         {/* Footer */}
@@ -222,14 +261,12 @@ function MainApp() {
 
 export default function Page() {
   return (
-    <ChunkErrorBoundary>
-      <AuthProvider>
-        <AuthGate portal="admin">
-          <AppProvider>
-            <MainApp />
-          </AppProvider>
-        </AuthGate>
-      </AuthProvider>
-    </ChunkErrorBoundary>
+    <AuthProvider>
+      <AuthGate portal="admin">
+        <AppProvider>
+          <MainApp />
+        </AppProvider>
+      </AuthGate>
+    </AuthProvider>
   );
 }

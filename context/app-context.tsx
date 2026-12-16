@@ -76,10 +76,41 @@ export {
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
+const ADMIN_ACTIVE_TAB_STORAGE_KEY = 'ehsan_admin_active_tab_v1';
+
+const ALL_KNOWN_TABS = new Set(
+  Object.values(ROLE_PROFILES).flatMap((profile) => profile.allowedTabs)
+);
+
+function readSavedActiveSection(): string {
+  if (typeof window === 'undefined') return 'dashboard';
+  try {
+    const saved = window.sessionStorage.getItem(ADMIN_ACTIVE_TAB_STORAGE_KEY);
+    if (saved && ALL_KNOWN_TABS.has(saved)) {
+      return saved;
+    }
+  } catch {
+    // Ignore sessionStorage access restrictions
+  }
+  return 'dashboard';
+}
+
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const { user: authUser, switchDemoUser } = useAuth();
 
-  const [activeSection, setActiveSection] = useState<string>('dashboard');
+  const [activeSection, setActiveSectionState] = useState<string>(readSavedActiveSection);
+
+  const setActiveSection = useCallback((nextSection: string) => {
+    setActiveSectionState(nextSection);
+    if (typeof window === 'undefined') return;
+    try {
+      if (ALL_KNOWN_TABS.has(nextSection)) {
+        window.sessionStorage.setItem(ADMIN_ACTIVE_TAB_STORAGE_KEY, nextSection);
+      }
+    } catch {
+      // Ignore sessionStorage access restrictions
+    }
+  }, []);
   const [reportsTargetPeriod, setReportsTargetPeriod] = useState<string | null>(null);
   const [casesTargetFilter, setCasesTargetFilter] = useState<string | null>(null);
   const [researchTargetTab, setResearchTargetTab] = useState<ResearchTargetTab | null>(null);

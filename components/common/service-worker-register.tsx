@@ -2,7 +2,6 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { isChunkLoadError, triggerGuardedPageReload } from '@/lib/dynamic-with-retry';
 import { PwaUpdateBanner } from './pwa-update-banner';
 
 export function ServiceWorkerRegister() {
@@ -38,26 +37,10 @@ export function ServiceWorkerRegister() {
       window.addEventListener('load', markPageReady, { once: true });
     }
 
-    const tryRecoverChunkError = (err: unknown) => {
-      if (typeof navigator !== 'undefined' && !navigator.onLine) return;
-      if (!isChunkLoadError(err)) return;
-      triggerGuardedPageReload();
-    };
-
-    const onWindowError = (event: ErrorEvent) =>
-      tryRecoverChunkError(event.error ?? event.message);
-    const onUnhandledRejection = (event: PromiseRejectionEvent) =>
-      tryRecoverChunkError(event.reason);
-
-    window.addEventListener('error', onWindowError);
-    window.addEventListener('unhandledrejection', onUnhandledRejection);
-
     if (!('serviceWorker' in navigator)) {
       return () => {
         if (readyRafId !== null) window.cancelAnimationFrame(readyRafId);
         window.removeEventListener('load', markPageReady);
-        window.removeEventListener('error', onWindowError);
-        window.removeEventListener('unhandledrejection', onUnhandledRejection);
       };
     }
 
@@ -90,8 +73,6 @@ export function ServiceWorkerRegister() {
       return () => {
         if (readyRafId !== null) window.cancelAnimationFrame(readyRafId);
         window.removeEventListener('load', markPageReady);
-        window.removeEventListener('error', onWindowError);
-        window.removeEventListener('unhandledrejection', onUnhandledRejection);
       };
     }
 
@@ -147,8 +128,6 @@ export function ServiceWorkerRegister() {
       if (readyRafId !== null) window.cancelAnimationFrame(readyRafId);
       window.removeEventListener('load', markPageReady);
       window.removeEventListener('load', registerSw);
-      window.removeEventListener('error', onWindowError);
-      window.removeEventListener('unhandledrejection', onUnhandledRejection);
       navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange);
       if (updateTimerRef.current !== null) {
         window.clearTimeout(updateTimerRef.current);

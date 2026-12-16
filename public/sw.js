@@ -1,8 +1,8 @@
 // Service Worker for Ehsan PWA (منظومة إحسان)
-// Network-First for HTML navigations & /_next/static/ bundles to prevent Vercel FOUC/CSS mismatch,
-// with offline fallback and explicit user-triggered SKIP_WAITING activation.
+// Network-First for HTML navigations (prevents stale HTML/CSS mismatch) and Cache-First for
+// immutable content-hashed /_next/static/ assets, with explicit user-triggered SKIP_WAITING.
 
-const CACHE_SUFFIX = '-v6';
+const CACHE_SUFFIX = '-v7';
 const STATIC_CACHE = `ehsan-static${CACHE_SUFFIX}`;
 const PAGES_CACHE = `ehsan-pages${CACHE_SUFFIX}`;
 const NEXT_ASSETS_CACHE = `ehsan-next-assets${CACHE_SUFFIX}`;
@@ -180,22 +180,35 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 2. Next.js build chunks & CSS (/_next/static/): Network-First so Vercel never serves stale/mismatched CSS
+  // 2. Next.js build chunks & CSS (/_next/static/): Cache-First (content-hashed immutable assets)
   if (url.pathname.startsWith('/_next/static/')) {
     event.respondWith(
-      fetch(request)
-        .then((response) => {
+      caches.open(NEXT_ASSETS_CACHE).then(async (cache) => {
+        const cached = await cache.match(request);
+        if (cached && isValidAssetResponse(request, cached)) {
+          return cached;
+        }
+
+        try {
+          const response = await fetch(request);
           if (isValidAssetResponse(request, response)) {
-            const copy = response.clone();
-            caches.open(NEXT_ASSETS_CACHE).then((cache) => cache.put(request, copy));
+            cache.put(request, response.clone()).catch(() => {});
+            return response;
+          }
+          // Do not pass through 5xx or captive-portal HTML if a valid cached copy exists
+          const fallbackCached = await caches.match(request);
+          if (fallbackCached && isValidAssetResponse(request, fallbackCached)) {
+            return fallbackCached;
           }
           return response;
-        })
-        .catch(async () => {
-          const cached = await caches.match(request);
-          if (cached) return cached;
+        } catch {
+          const fallbackCached = await caches.match(request);
+          if (fallbackCached && isValidAssetResponse(request, fallbackCached)) {
+            return fallbackCached;
+          }
           return new Response('', { status: 504, statusText: 'Offline' });
-        })
+        }
+      })
     );
     return;
   }

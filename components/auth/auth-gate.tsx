@@ -7,6 +7,7 @@ import { useAuth } from '@/context/auth-context';
 import PageLoading from '@/app/loading';
 import { retryDynamicImport } from '@/lib/dynamic-with-retry';
 import { ResearcherAuthEntry } from '@/components/auth/researcher-auth-entry';
+import { NetworkStatusPill } from '@/components/shared/network-status-pill';
 
 const LoginView = dynamic(
   () => retryDynamicImport(() => import('@/components/auth/login-view').then((m) => m.LoginView)),
@@ -33,20 +34,27 @@ export function AuthGate({ portal, children }: AuthGateProps) {
     }
   }, [router, shouldRedirectToResearcher]);
 
+  let content: React.ReactNode;
+
   if (!isAuthReady) {
-    if (portal === 'researcher') {
-      return <div className="min-h-dvh w-full bg-[#F8FAFC]" aria-busy="true" />;
-    }
-    return <PageLoading />;
+    content =
+      portal === 'researcher' ? (
+        <div className="min-h-dvh w-full bg-[#F8FAFC]" aria-busy="true" />
+      ) : (
+        <PageLoading />
+      );
+  } else if (!isAuthenticated) {
+    content = portal === 'researcher' ? <ResearcherAuthEntry /> : <LoginView />;
+  } else if (shouldRedirectToResearcher) {
+    content = <PageLoading />;
+  } else {
+    content = children;
   }
 
-  if (!isAuthenticated) {
-    return portal === 'researcher' ? <ResearcherAuthEntry /> : <LoginView />;
-  }
-
-  if (shouldRedirectToResearcher) {
-    return <PageLoading />;
-  }
-
-  return <>{children}</>;
+  return (
+    <>
+      <NetworkStatusPill />
+      {content}
+    </>
+  );
 }
