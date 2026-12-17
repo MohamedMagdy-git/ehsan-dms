@@ -6,14 +6,14 @@ export default function manifest(): MetadataRoute.Manifest {
     name: 'منظومة إحسان',
     short_name: 'إحسان',
     description: 'منظومة إدارة المستحقين والبحث الميداني وتخصيص المساعدات',
-    start_url: '/',
+    start_url: '/researcher',
     scope: '/',
     display: 'standalone',
     orientation: 'portrait',
     dir: 'rtl',
     lang: 'ar',
     theme_color: '#005756',
-    background_color: '#F8FAFC',
+    background_color: '#005756',
     icons: [
       {
         src: '/api/pwa-icon?size=192&purpose=any&v=3',
