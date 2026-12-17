@@ -71,7 +71,7 @@ export const metadata: Metadata = {
     type: 'website',
     images: [
       {
-        url: '/og-image.jpg',
+        url: '/og-image.jpeg',
         width: 1200,
         height: 630,
         alt: 'منظومة إحسان',
@@ -83,7 +83,7 @@ export const metadata: Metadata = {
     title: 'منظومة إحسان — إدارة المساعدات الإنسانية',
     description:
       '﴿ هَلْ جَزَاءُ الْإِحْسَانِ إِلَّا الْإِحْسَانُ ﴾ — منظومة متكاملة لإدارة المساعدات الإنسانية والبحث الميداني.',
-    images: ['/og-image.jpg'],
+    images: ['/og-image.jpeg'],
   },
 };
 
