@@ -19,6 +19,14 @@ export interface ScheduleViewProps {
 const isNeedsVisit = (status: CanonicalCaseStatus): boolean =>
   status === 'needs_revision' || status === 'needs_update' || status === 'draft';
 
+function formatVisitsCount(count: number): string {
+  if (count === 0) return '0 زيارة';
+  if (count === 1) return 'زيارة واحدة';
+  if (count === 2) return 'زيارتان';
+  if (count >= 3 && count <= 10) return `${count} زيارات`;
+  return `${count} زيارة`;
+}
+
 export function ScheduleView({ cases, onSelectCase, onStartVisit, onBack }: ScheduleViewProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState<VisitFilterId>('all');
@@ -126,12 +134,12 @@ export function ScheduleView({ cases, onSelectCase, onStartVisit, onBack }: Sche
         )}
         <h1 className="text-xl font-bold text-slate-800 tracking-tight">زياراتي الميدانية</h1>
         <span className="rounded-full bg-[#005756]/[0.08] border border-[#005756]/25 px-3 py-1 text-xs font-semibold text-[#005756] tabular-nums whitespace-nowrap">
-          {activeCases.length} زيارات
+          {formatVisitsCount(activeCases.length)}
         </span>
       </div>
 
       {/* Clean White Search Bar with Integrated Sort/Filter Toggle */}
-      <div className="rounded-2xl bg-white border border-slate-200/80 h-11 px-3 flex items-center gap-2 focus-within:border-[#005756] focus-within:ring-2 focus-within:ring-[#005756]/15 transition-all">
+      <div className="rounded-2xl bg-white border border-slate-200/70 h-11 px-3 flex items-center gap-2 focus-within:border-[#005756] focus-within:ring-2 focus-within:ring-[#005756]/15 transition-all">
         <Search size={16} className="text-slate-400 shrink-0" aria-hidden="true" />
         <input
           type="search"
@@ -193,7 +201,7 @@ export function ScheduleView({ cases, onSelectCase, onStartVisit, onBack }: Sche
           ))}
         </div>
       ) : (
-        <div className="rounded-2xl bg-white border border-slate-200/80 px-5 py-10 text-center flex flex-col items-center gap-3">
+        <div className="rounded-2xl bg-white border border-slate-200/70 px-5 py-10 text-center flex flex-col items-center gap-3">
           <div className="w-11 h-11 rounded-xl bg-slate-100/80 text-slate-400 flex items-center justify-center">
             <Inbox size={20} strokeWidth={1.7} aria-hidden="true" />
           </div>

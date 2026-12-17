@@ -6,13 +6,11 @@ import { AlertCircle, Eye, EyeOff, Info, Loader2, Lock, User, X } from 'lucide-r
 import { IhsanCheckbox } from '@/components/ui/ihsan-checkbox';
 import { IhsanLogo } from '@/components/ui/ihsan-logo';
 import { useAuth } from '@/context/auth-context';
-import { useToast } from '@/context/toast-context';
 import { DEMO_ADMIN_CREDENTIALS } from '@/lib/auth-credentials';
 import { LoginBrandPanel } from './login-brand-panel';
 
 export function LoginView() {
-  const { loginWithCredentials, rememberedIdentifier } = useAuth();
-  const { toast } = useToast();
+  const { loginWithCredentials, rememberedIdentifier, isDemoMode } = useAuth();
   const router = useRouter();
 
   const [identifier, setIdentifier] = useState(() => rememberedIdentifier || '');
@@ -44,14 +42,8 @@ export function LoginView() {
       }
 
       if (result.role === 'researcher') {
-        toast.success('تم تسجيل الدخول بنجاح', {
-          description: 'مرحباً بك في بورتال الباحث الميداني',
-        });
         router.replace('/researcher');
       } else {
-        toast.success('تم تسجيل الدخول بنجاح', {
-          description: 'مرحباً بك في لوحة إدارة منظومة إحسان',
-        });
         router.replace('/');
       }
     } finally {
@@ -118,7 +110,7 @@ export function LoginView() {
                   <div className="flex items-start gap-2">
                     <Info size={15} className="shrink-0 mt-0.5 text-[#005756]" />
                     <span>
-                      لإعادة تعيين كلمة المرور، تواصل مع إدارة الجمعية لتوليد كلمة مرور مؤقتة جديدة.
+                      لإعادة تعيين كلمة المرور، تواصل مع الدعم الفني أو مسؤول النظام.
                     </span>
                   </div>
                   <button
@@ -138,7 +130,7 @@ export function LoginView() {
                   htmlFor="unified-login-identifier"
                   className="block text-xs font-semibold text-slate-700"
                 >
-                  البريد الإلكتروني أو رقم الهاتف
+                  {isDemoMode ? 'البريد الإلكتروني أو رقم الهاتف' : 'البريد الإلكتروني'}
                 </label>
                 <div className="relative">
                   <User
@@ -149,7 +141,8 @@ export function LoginView() {
                   <input
                     id="unified-login-identifier"
                     name="identifier"
-                    type="text"
+                    type={isDemoMode ? 'text' : 'email'}
+                    inputMode={isDemoMode ? undefined : 'email'}
                     autoComplete="username"
                     dir={identifier ? 'auto' : 'rtl'}
                     value={identifier}
@@ -157,7 +150,9 @@ export function LoginView() {
                       setIdentifier(e.target.value);
                       if (errorMessage) setErrorMessage(null);
                     }}
-                    placeholder="أدخل البريد الإلكتروني أو رقم الهاتف"
+                    placeholder={
+                      isDemoMode ? 'أدخل البريد الإلكتروني أو رقم الهاتف' : 'name@ehsan.eg'
+                    }
                     className="w-full h-11 pr-10 pl-3.5 bg-white border border-slate-200 rounded-xl text-sm text-right text-slate-900 placeholder:text-slate-400 placeholder:text-right focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/20 focus-visible:border-[#005756] transition-colors"
                   />
                 </div>
@@ -237,16 +232,18 @@ export function LoginView() {
                 )}
               </button>
 
-              {/* Quiet Demo Quick-Fill Link */}
-              <div className="pt-1 text-center">
-                <button
-                  type="button"
-                  onClick={handleFillAdminDemo}
-                  className="text-xs font-medium text-slate-500 hover:text-[#005756] transition-colors cursor-pointer py-1"
-                >
-                  تعبئة بيانات الحساب التجريبي
-                </button>
-              </div>
+              {/* Quiet Demo Quick-Fill Link (Demo Mode Only) */}
+              {isDemoMode && (
+                <div className="pt-1 text-center">
+                  <button
+                    type="button"
+                    onClick={handleFillAdminDemo}
+                    className="text-xs font-medium text-slate-500 hover:text-[#005756] transition-colors cursor-pointer py-1"
+                  >
+                    تعبئة بيانات الحساب التجريبي
+                  </button>
+                </div>
+              )}
             </form>
           </div>
         </div>

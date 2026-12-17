@@ -58,7 +58,19 @@ export function IntakeView({
       ? initialStepIndex
       : (initialDraft?.currentIndex ?? 0)
   );
-  const [skippedKeys, setSkippedKeys] = useState<string[]>(() => initialDraft?.skippedKeys ?? []);
+  const [skippedStepIds, setSkippedStepIds] = useState<Set<string>>(
+    () => new Set(initialDraft?.skippedKeys ?? [])
+  );
+  const skippedKeys = useMemo(() => Array.from(skippedStepIds), [skippedStepIds]);
+  const [isExistingOrDraft, setIsExistingOrDraft] = useState<boolean>(() =>
+    Boolean(
+      caseId ||
+        (initialDraft &&
+          (Object.values(initialDraft.answers).some(isAnswerFilled) ||
+            initialDraft.skippedKeys.length > 0)) ||
+        (initialAnswers && Object.values(initialAnswers).some(isAnswerFilled))
+    )
+  );
   const [isReviewMode, setIsReviewMode] = useState(false);
   const [returnToReview, setReturnToReview] = useState(false);
   const [isStepsDrawerOpen, setIsStepsDrawerOpen] = useState(false);
@@ -95,10 +107,23 @@ export function IntakeView({
   const missingCount = unansweredQuestions.length;
   const isCurrentAnswered = Boolean(currentQuestion && isAnswerFilled(answers[currentQuestion.id]));
   const isCurrentBlocked = Boolean(!isReviewMode && !isCurrentAnswered);
+  const isCurrentSkipped = Boolean(currentQuestion && skippedStepIds.has(currentQuestion.id));
+  const badgeStatus: 'complete' | 'missing' | null = isCurrentAnswered
+    ? 'complete'
+    : isExistingOrDraft || isCurrentSkipped
+      ? 'missing'
+      : null;
 
   const handleAnswerChange = useCallback((key: string, val: unknown) => {
     setAnswers((prev) => ({ ...prev, [key]: val }));
-    if (isAnswerFilled(val)) setSkippedKeys((prev) => prev.filter((k) => k !== key));
+    if (isAnswerFilled(val)) {
+      setSkippedStepIds((prev) => {
+        if (!prev.has(key)) return prev;
+        const next = new Set(prev);
+        next.delete(key);
+        return next;
+      });
+    }
   }, []);
 
   const handleGpsChange = useCallback((gps: ResearcherGpsPoint | undefined) => setAnswers((prev) => ({ ...prev, gps_location: gps })), []);
@@ -118,13 +143,23 @@ export function IntakeView({
 
   const handleSkip = useCallback(() => {
     if (!currentQuestion) return;
-    setSkippedKeys((prev) => (prev.includes(currentQuestion.id) ? prev : [...prev, currentQuestion.id]));
+    setSkippedStepIds((prev) => {
+      if (prev.has(currentQuestion.id)) return prev;
+      const next = new Set(prev);
+      next.add(currentQuestion.id);
+      return next;
+    });
     advanceStep();
   }, [advanceStep, currentQuestion]);
 
   const handleSaveAndContinue = useCallback(() => {
     if (!currentQuestion || isCurrentBlocked) return;
-    setSkippedKeys((prev) => prev.filter((k) => k !== currentQuestion.id));
+    setSkippedStepIds((prev) => {
+      if (!prev.has(currentQuestion.id)) return prev;
+      const next = new Set(prev);
+      next.delete(currentQuestion.id);
+      return next;
+    });
     advanceStep();
   }, [advanceStep, currentQuestion, isCurrentBlocked]);
 
@@ -160,7 +195,8 @@ export function IntakeView({
     clearResearcherDraft(undefined);
     setAnswers({});
     setCurrentIndex(0);
-    setSkippedKeys([]);
+    setSkippedStepIds(new Set());
+    setIsExistingOrDraft(false);
     setIsReviewMode(false);
     setReturnToReview(false);
     setIsStepsDrawerOpen(false);
@@ -212,7 +248,10 @@ export function IntakeView({
                 <ChevronDown size={14} className="text-slate-400" aria-hidden="true" />
               </button>
 
-              <span className="rounded-full bg-[#005756]/[0.08] text-[#005756] px-3 py-1 text-[11px] font-bold truncate max-w-[128px]">
+              <span
+                key={activeSectionLabel}
+                className="rounded-full bg-[#005756]/[0.08] text-[#005756] px-3 py-1 text-[11px] font-bold truncate max-w-[128px] animate-in fade-in zoom-in-95 duration-300 ease-out motion-reduce:animate-none"
+              >
                 {activeSectionLabel}
               </span>
             </div>
@@ -240,14 +279,25 @@ export function IntakeView({
               <div className="space-y-4">
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2 text-xs min-h-[20px]">
-                    <span className={isCurrentAnswered ? 'font-semibold text-[#005756]' : 'font-medium text-amber-700'}>
-                      {isCurrentAnswered ? 'مكتمل' : 'ناقص'}
-                    </span>
+                    {badgeStatus ? (
+                      <span
+                        key={badgeStatus}
+                        className={`inline-flex items-center h-5 animate-in fade-in zoom-in-95 duration-200 ease-out motion-reduce:animate-none ${
+                          badgeStatus === 'complete'
+                            ? 'font-semibold text-[#005756]'
+                            : 'font-medium text-amber-700'
+                        }`}
+                      >
+                        {badgeStatus === 'complete' ? 'مكتمل' : 'ناقص'}
+                      </span>
+                    ) : (
+                      <span aria-hidden="true" className="inline-block h-5" />
+                    )}
                     {!isCurrentAnswered && (
                       <button
                         type="button"
                         onClick={handleSkip}
-                        className="text-xs font-semibold text-slate-500 hover:text-[#005756] transition-colors cursor-pointer whitespace-nowrap"
+                        className="inline-flex items-center h-5 text-xs font-semibold text-slate-500 hover:text-[#005756] transition-colors cursor-pointer whitespace-nowrap"
                       >
                         تخطي مؤقتاً
                       </button>

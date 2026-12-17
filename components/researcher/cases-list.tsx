@@ -101,7 +101,7 @@ export function CasesList({
       </div>
 
       {/* Unified White Search Bar with Integrated Sort Toggle */}
-      <div className="rounded-2xl bg-white border border-slate-200/80 h-11 px-3 flex items-center gap-2 focus-within:border-[#005756] focus-within:ring-2 focus-within:ring-[#005756]/15 transition-all">
+      <div className="rounded-2xl bg-white border border-slate-200/70 h-11 px-3 flex items-center gap-2 focus-within:border-[#005756] focus-within:ring-2 focus-within:ring-[#005756]/15 transition-all">
         <Search size={16} className="text-slate-400 shrink-0" aria-hidden="true" />
         <input
           type="search"
@@ -224,7 +224,7 @@ export function CasesList({
           ))}
         </div>
       ) : (
-        <div className="rounded-xl bg-white border border-slate-200/80 px-5 py-10 text-center flex flex-col items-center gap-3">
+        <div className="rounded-xl bg-white border border-slate-200/70 px-5 py-10 text-center flex flex-col items-center gap-3">
           <div className="w-11 h-11 rounded-xl bg-slate-100/80 text-slate-400 flex items-center justify-center">
             <Inbox size={20} strokeWidth={1.7} aria-hidden="true" />
           </div>

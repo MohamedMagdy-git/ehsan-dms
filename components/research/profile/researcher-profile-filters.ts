@@ -39,7 +39,7 @@ export function computeResearcherStats(params: {
   const commitmentRate =
     activeAssignedCases.length > 0
       ? Math.round((onTimeCasesCount / activeAssignedCases.length) * 100)
-      : currentResearcher?.completionRate ?? 100;
+      : 0;
 
   const districtSet = new Set<string>(currentResearcher?.assignedDistricts || []);
   assignedCases.forEach((c) => {

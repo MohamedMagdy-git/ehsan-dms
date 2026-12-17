@@ -2,12 +2,11 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    id: '/researcher',
-    name: 'منظومة إحسان — الباحث الميداني',
+    id: '/',
+    name: 'منظومة إحسان',
     short_name: 'إحسان',
-    description:
-      'تطبيق الباحث الميداني لمتابعة الحالات وإجراء البحوث والعمل أوفلاين ضمن منظومة إحسان.',
-    start_url: '/researcher',
+    description: 'منظومة إدارة المستحقين والبحث الميداني وتخصيص المساعدات',
+    start_url: '/',
     scope: '/',
     display: 'standalone',
     orientation: 'portrait',

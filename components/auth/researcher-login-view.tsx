@@ -6,7 +6,6 @@ import { AlertCircle, Eye, EyeOff, Info, Loader2, Lock, User, X } from 'lucide-r
 import { IhsanCheckbox } from '@/components/ui/ihsan-checkbox';
 import { IhsanLogo } from '@/components/ui/ihsan-logo';
 import { useAuth } from '@/context/auth-context';
-import { useToast } from '@/context/toast-context';
 import { DEMO_RESEARCHER_CREDENTIALS } from '@/lib/auth-credentials';
 import {
   QuranicVerseBanner,
@@ -14,8 +13,7 @@ import {
 } from './researcher-calm-backdrop';
 
 export function ResearcherLoginView() {
-  const { loginWithCredentials, rememberedIdentifier } = useAuth();
-  const { toast } = useToast();
+  const { loginWithCredentials, rememberedIdentifier, isDemoMode } = useAuth();
   const router = useRouter();
 
   const [identifier, setIdentifier] = useState(() => rememberedIdentifier || '');
@@ -47,14 +45,7 @@ export function ResearcherLoginView() {
       }
 
       if (result.role === 'admin') {
-        toast.success('تم تسجيل الدخول بنجاح', {
-          description: 'مرحباً بك في لوحة إدارة منظومة إحسان',
-        });
         router.replace('/');
-      } else {
-        toast.success('تم تسجيل الدخول بنجاح', {
-          description: 'مرحباً بك في بورتال الباحث الميداني',
-        });
       }
     } finally {
       setIsSubmitting(false);
@@ -129,7 +120,7 @@ export function ResearcherLoginView() {
                   htmlFor="researcher-login-identifier"
                   className="block text-xs font-semibold text-slate-700"
                 >
-                  البريد الإلكتروني أو رقم الهاتف
+                  {isDemoMode ? 'البريد الإلكتروني أو رقم الهاتف' : 'البريد الإلكتروني'}
                 </label>
                 <div className="relative">
                   <User
@@ -140,7 +131,8 @@ export function ResearcherLoginView() {
                   <input
                     id="researcher-login-identifier"
                     name="identifier"
-                    type="text"
+                    type={isDemoMode ? 'text' : 'email'}
+                    inputMode={isDemoMode ? undefined : 'email'}
                     autoComplete="username"
                     dir={identifier ? 'auto' : 'rtl'}
                     value={identifier}
@@ -148,7 +140,9 @@ export function ResearcherLoginView() {
                       setIdentifier(e.target.value);
                       if (errorMessage) setErrorMessage(null);
                     }}
-                    placeholder="أدخل البريد الإلكتروني أو رقم الهاتف"
+                    placeholder={
+                      isDemoMode ? 'أدخل البريد الإلكتروني أو رقم الهاتف' : 'name@ehsan.eg'
+                    }
                     className="w-full h-11 pr-10 pl-3.5 bg-white border border-slate-200 rounded-xl text-sm text-right text-slate-900 placeholder:text-slate-400 placeholder:text-right focus:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/20 focus-visible:border-[#005756] transition-colors"
                   />
                 </div>
@@ -225,16 +219,18 @@ export function ResearcherLoginView() {
                 )}
               </button>
 
-              {/* Quiet Demo Quick-Fill Link */}
-              <div className="pt-1 text-center">
-                <button
-                  type="button"
-                  onClick={handleFillResearcherDemo}
-                  className="text-xs font-medium text-slate-500 hover:text-[#005756] transition-colors cursor-pointer py-1"
-                >
-                  تعبئة بيانات الحساب التجريبي
-                </button>
-              </div>
+              {/* Quiet Demo Quick-Fill Link (Demo Mode Only) */}
+              {isDemoMode && (
+                <div className="pt-1 text-center">
+                  <button
+                    type="button"
+                    onClick={handleFillResearcherDemo}
+                    className="text-xs font-medium text-slate-500 hover:text-[#005756] transition-colors cursor-pointer py-1"
+                  >
+                    تعبئة بيانات الحساب التجريبي
+                  </button>
+                </div>
+              )}
             </form>
           </div>
         </div>

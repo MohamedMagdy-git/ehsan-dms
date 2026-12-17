@@ -6,59 +6,33 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { AuthUser, SystemAuthRole } from '@/types';
-import { INITIAL_RESEARCHERS } from '@/data/initial-mock-data';
 import {
-  DEMO_ADMIN_CREDENTIALS,
-  findResearcherByIdentifier,
-  isAdminIdentifier,
-  readLiveResearcherProfiles,
-  researcherProfileToAuthUser,
-  verifyAdminPassword,
-  verifyResearcherPassword,
-} from '@/lib/auth-credentials';
+  clearStoredLocalSessions,
+  DEMO_AUTH_USERS,
+  loginWithLocalCredentials,
+  persistLocalSession,
+  persistRememberedIdentifier,
+  readRememberedIdentifier,
+  resolveResearcherPreviewAuth,
+  restoreLocalAuthUser,
+} from '@/lib/auth-local-session';
+import { isSupabaseConfigured } from '@/lib/supabase/config';
+import { getSupabaseBrowserClient } from '@/lib/supabase/client';
+import {
+  clearCachedProfileSnapshot,
+  fetchUserProfileFromSupabase,
+  isLikelyNetworkError,
+  readCachedProfileSnapshot,
+  signInWithSupabase,
+  signOutFromSupabase,
+  writeCachedProfileSnapshot,
+} from '@/lib/supabase/auth-service';
 
-const AUTH_SESSION_STORAGE_KEY = 'ehsan_auth_session_v1';
-const AUTH_REMEMBER_ID_KEY = 'ehsan_auth_remember_id_v1';
-
-interface StoredAuthSession {
-  version: 2;
-  role: SystemAuthRole;
-  researcherId: string | null;
-  identifier: string;
-  signedInAt: string;
-}
-
-const defaultResearcherProfile = INITIAL_RESEARCHERS[0];
-
-export const DEMO_AUTH_USERS: Record<SystemAuthRole, AuthUser> = {
-  admin: {
-    id: 'auth-admin-01',
-    email: DEMO_ADMIN_CREDENTIALS.identifier,
-    phone: '01001234567',
-    name: 'أ. أحمد الجزار',
-    role: 'admin',
-    title: 'مدير المنظومة',
-    badgeLabel: 'مدير المنظومة',
-    avatarInitial: 'أ',
-    researcherId: null,
-  },
-  researcher: defaultResearcherProfile
-    ? researcherProfileToAuthUser(defaultResearcherProfile)
-    : {
-        id: 'auth-res-01',
-        email: 'heba.elshamy@ehsan-initiative.org',
-        phone: '01011223344',
-        name: 'أ. هبة الشامي',
-        role: 'researcher',
-        title: 'باحثة ميدانية',
-        badgeLabel: 'باحث ميداني',
-        avatarInitial: 'ه',
-        researcherId: 'res-01',
-      },
-};
+export { DEMO_AUTH_USERS };
 
 export interface LoginCredentialsPayload {
   identifier: string;
@@ -90,259 +64,221 @@ export interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-function parseStoredSession(raw: string | null): StoredAuthSession | null {
-  if (!raw) return null;
-  if (raw === 'authenticated') {
-    return {
-      version: 2,
-      role: 'admin',
-      researcherId: null,
-      identifier: DEMO_ADMIN_CREDENTIALS.identifier,
-      signedInAt: new Date().toISOString(),
-    };
-  }
-  try {
-    const parsed = JSON.parse(raw) as Partial<StoredAuthSession>;
-    if (parsed.role === 'admin' || parsed.role === 'researcher') {
-      return {
-        version: 2,
-        role: parsed.role,
-        researcherId: parsed.researcherId ?? null,
-        identifier: parsed.identifier || '',
-        signedInAt: parsed.signedInAt || new Date().toISOString(),
-      };
-    }
-  } catch {
-    return null;
-  }
-  return null;
-}
-
-function clearStoredSessions(): void {
-  if (typeof window === 'undefined') return;
-  try {
-    localStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
-    sessionStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
-  } catch {
-    // Ignore storage access errors
-  }
-}
-
-function persistSession(session: StoredAuthSession, rememberMe: boolean): void {
-  if (typeof window === 'undefined') return;
-  try {
-    const serialized = JSON.stringify(session);
-    if (rememberMe) {
-      localStorage.setItem(AUTH_SESSION_STORAGE_KEY, serialized);
-      localStorage.setItem(AUTH_REMEMBER_ID_KEY, session.identifier);
-      sessionStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
-    } else {
-      sessionStorage.setItem(AUTH_SESSION_STORAGE_KEY, serialized);
-      localStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
-      localStorage.removeItem(AUTH_REMEMBER_ID_KEY);
-    }
-  } catch (err) {
-    console.warn('Failed to persist auth session:', err);
-  }
-}
-
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const supabaseEnabled = isSupabaseConfigured();
+  const isDemoMode = !supabaseEnabled;
+
   const [activeUser, setActiveUser] = useState<AuthUser>(DEMO_AUTH_USERS.admin);
   const [role, setRole] = useState<SystemAuthRole>('admin');
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [rememberedIdentifier, setRememberedIdentifier] = useState<string>('');
   const [isAuthReady, setIsAuthReady] = useState<boolean>(false);
+  const signingInRef = useRef<boolean>(false);
+
+  const resetToLoggedOut = useCallback(() => {
+    setIsAuthenticated(false);
+    setRole('admin');
+    setActiveUser(DEMO_AUTH_USERS.admin);
+  }, []);
 
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
-    try {
-      const savedIdentifier = localStorage.getItem(AUTH_REMEMBER_ID_KEY) || '';
-      setRememberedIdentifier(savedIdentifier);
+    setRememberedIdentifier(readRememberedIdentifier());
 
-      const stored =
-        parseStoredSession(localStorage.getItem(AUTH_SESSION_STORAGE_KEY)) ||
-        parseStoredSession(sessionStorage.getItem(AUTH_SESSION_STORAGE_KEY));
+    // Mode A: Supabase Auth + offline cached snapshot for field researchers
+    if (supabaseEnabled) {
+      let cancelled = false;
+      const cached = readCachedProfileSnapshot();
 
-      if (!stored) {
-        setIsAuthenticated(false);
-        return;
-      }
-
-      if (stored.role === 'admin') {
-        setRole('admin');
-        setActiveUser(DEMO_AUTH_USERS.admin);
+      if (cached) {
+        setRole(cached.user.role);
+        setActiveUser(cached.user);
         setIsAuthenticated(true);
+        setIsAuthReady(true);
+      }
+
+      const supabase = getSupabaseBrowserClient();
+      if (!supabase) {
+        setIsAuthReady(true);
         return;
       }
 
-      const profiles = readLiveResearcherProfiles();
-      const matched = stored.researcherId
-        ? profiles.find((p) => p.id === stored.researcherId)
-        : findResearcherByIdentifier(profiles, stored.identifier);
+      const syncProfileSilently = async (userId: string, rememberMeHint: boolean) => {
+        const result = await fetchUserProfileFromSupabase(userId);
+        if (cancelled) return;
 
-      if (!matched || matched.status === 'inactive') {
-        clearStoredSessions();
+        if (result.status === 'ok') {
+          setRole(result.user.role);
+          setActiveUser(result.user);
+          setIsAuthenticated(true);
+          writeCachedProfileSnapshot(result.user, rememberMeHint);
+        } else if (result.status === 'inactive' || result.status === 'missing') {
+          await signOutFromSupabase();
+          if (!cancelled) resetToLoggedOut();
+        }
+        // On network_error: keep cached offline session running quietly
+      };
+
+      const verifySession = async () => {
+        try {
+          const { data, error } = await supabase.auth.getSession();
+          if (cancelled) return;
+
+          if (error) {
+            if (!isLikelyNetworkError(error) && !cached) {
+              resetToLoggedOut();
+            }
+            return;
+          }
+
+          const sessionUserId = data.session?.user?.id;
+          const online = typeof navigator === 'undefined' ? true : navigator.onLine;
+
+          if (sessionUserId) {
+            if (online) {
+              await syncProfileSilently(sessionUserId, cached?.rememberMe ?? true);
+            }
+            return;
+          }
+
+          // Only invalidate cached session when browser is confirmed online
+          if (online) {
+            clearCachedProfileSnapshot();
+            resetToLoggedOut();
+          }
+        } catch {
+          // Keep cached offline snapshot intact on network failure
+        } finally {
+          if (!cancelled) setIsAuthReady(true);
+        }
+      };
+
+      void verifySession();
+
+      const {
+        data: { subscription },
+      } = supabase.auth.onAuthStateChange((event, session) => {
+        if (cancelled) return;
+
+        if (event === 'SIGNED_OUT') {
+          clearCachedProfileSnapshot();
+          resetToLoggedOut();
+          return;
+        }
+
+        if (
+          (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') &&
+          session?.user?.id &&
+          !signingInRef.current
+        ) {
+          const online = typeof navigator === 'undefined' ? true : navigator.onLine;
+          if (online) {
+            const snapshot = readCachedProfileSnapshot();
+            void syncProfileSilently(session.user.id, snapshot?.rememberMe ?? true);
+          }
+        }
+      });
+
+      return () => {
+        cancelled = true;
+        subscription.unsubscribe();
+      };
+    }
+
+    // Mode B: Local preview fallback when Supabase env vars are absent
+    try {
+      const restored = restoreLocalAuthUser();
+      if (restored) {
+        setRole(restored.role);
+        setActiveUser(restored.user);
+        setIsAuthenticated(true);
+      } else {
         setIsAuthenticated(false);
-        return;
       }
-
-      setRole('researcher');
-      setActiveUser(researcherProfileToAuthUser(matched));
-      setIsAuthenticated(true);
     } catch (err) {
       console.warn('Failed to restore auth session:', err);
     } finally {
       setIsAuthReady(true);
     }
-  }, []);
+  }, [supabaseEnabled, resetToLoggedOut]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
-  const switchDemoUser = useCallback((nextRole: SystemAuthRole) => {
-    const nextUser = DEMO_AUTH_USERS[nextRole];
-    setRole(nextRole);
-    setActiveUser(nextUser);
-    persistSession(
-      {
-        version: 2,
-        role: nextRole,
-        researcherId: nextUser.researcherId,
-        identifier: nextUser.phone || nextUser.email,
-        signedInAt: new Date().toISOString(),
-      },
-      true
-    );
-  }, []);
+  const switchDemoUser = useCallback(
+    (nextRole: SystemAuthRole) => {
+      if (!isDemoMode) return;
+      const nextUser = DEMO_AUTH_USERS[nextRole];
+      setRole(nextRole);
+      setActiveUser(nextUser);
+      persistLocalSession(
+        {
+          version: 2,
+          role: nextRole,
+          researcherId: nextUser.researcherId,
+          identifier: nextUser.phone || nextUser.email,
+          signedInAt: new Date().toISOString(),
+        },
+        true
+      );
+    },
+    [isDemoMode]
+  );
 
   const loginWithCredentials = useCallback(
     async ({ identifier, password, rememberMe }: LoginCredentialsPayload): Promise<LoginResult> => {
-      const trimmedId = identifier.trim();
-      const trimmedPassword = password.trim();
-
-      if (!trimmedId) {
-        return {
-          success: false,
-          error: 'يرجى إدخال رقم الموبايل أو البريد الإلكتروني.',
-        };
-      }
-
-      if (trimmedPassword.length < 4) {
-        return {
-          success: false,
-          error: 'يرجى إدخال كلمة مرور صحيحة (4 أحرف على الأقل).',
-        };
-      }
-
-      await new Promise((resolve) => setTimeout(resolve, 350));
-
-      // 1. Check Admin account first
-      if (isAdminIdentifier(trimmedId)) {
-        const validAdmin = await verifyAdminPassword(trimmedPassword);
-        if (!validAdmin) {
-          return {
-            success: false,
-            error: 'كلمة المرور غير صحيحة، يرجى المحاولة مرة أخرى.',
-          };
+      if (supabaseEnabled) {
+        signingInRef.current = true;
+        try {
+          const result = await signInWithSupabase({ identifier, password, rememberMe });
+          if (!result.success || !result.user) {
+            return { success: false, error: result.error };
+          }
+          const normalizedEmail = identifier.trim().toLowerCase();
+          persistRememberedIdentifier(normalizedEmail, rememberMe);
+          setRememberedIdentifier(rememberMe ? normalizedEmail : '');
+          setRole(result.user.role);
+          setActiveUser(result.user);
+          setIsAuthenticated(true);
+          return { success: true, role: result.user.role };
+        } finally {
+          signingInRef.current = false;
         }
-
-        const session: StoredAuthSession = {
-          version: 2,
-          role: 'admin',
-          researcherId: null,
-          identifier: trimmedId,
-          signedInAt: new Date().toISOString(),
-        };
-        persistSession(session, rememberMe);
-        setRememberedIdentifier(rememberMe ? trimmedId : '');
-        setRole('admin');
-        setActiveUser(DEMO_AUTH_USERS.admin);
-        setIsAuthenticated(true);
-        return { success: true, role: 'admin' };
       }
 
-      // 2. Check live Field Researcher accounts
-      const liveProfiles = readLiveResearcherProfiles();
-      const researcher = findResearcherByIdentifier(liveProfiles, trimmedId);
-
-      if (!researcher) {
-        return {
-          success: false,
-          error: 'بيانات الدخول غير مسجلة، تأكد من رقم الموبايل أو البريد الإلكتروني.',
-        };
+      const localResult = await loginWithLocalCredentials({ identifier, password, rememberMe });
+      if (!localResult.success || !localResult.user || !localResult.role) {
+        return { success: false, error: localResult.error };
       }
-
-      if (researcher.status === 'inactive') {
-        return {
-          success: false,
-          error: 'الحساب موقوف مؤقتاً، يرجى التواصل مع إدارة الجمعية.',
-        };
-      }
-
-      const validResearcher = await verifyResearcherPassword(researcher, trimmedPassword);
-      if (!validResearcher) {
-        return {
-          success: false,
-          error: 'كلمة المرور غير صحيحة، تأكد منها أو اطلب إعادة تعيينها من الإدارة.',
-        };
-      }
-
-      const authUser = researcherProfileToAuthUser(researcher);
-      const session: StoredAuthSession = {
-        version: 2,
-        role: 'researcher',
-        researcherId: researcher.id,
-        identifier: trimmedId,
-        signedInAt: new Date().toISOString(),
-      };
-      persistSession(session, rememberMe);
-      setRememberedIdentifier(rememberMe ? trimmedId : '');
-      setRole('researcher');
-      setActiveUser(authUser);
+      setRememberedIdentifier(rememberMe ? identifier.trim() : '');
+      setRole(localResult.role);
+      setActiveUser(localResult.user);
       setIsAuthenticated(true);
-      return { success: true, role: 'researcher' };
+      return { success: true, role: localResult.role };
     },
-    []
+    [supabaseEnabled]
   );
 
   // TEMP_DEV_PREVIEW_ACTION
   const loginAsResearcherPreview = useCallback(
     (researcherId: string): boolean => {
-      if (!isAuthenticated || role !== 'admin') return false;
-      const liveProfiles = readLiveResearcherProfiles();
-      const target = liveProfiles.find((p) => p.id === researcherId);
-      if (!target || target.status === 'inactive') return false;
-
-      const authUser = researcherProfileToAuthUser(target);
-      const identifier =
-        target.phone && target.phone !== 'غير مسجل'
-          ? target.phone
-          : target.email && target.email !== 'غير مسجل'
-          ? target.email
-          : target.name;
-
-      persistSession(
-        {
-          version: 2,
-          role: 'researcher',
-          researcherId: target.id,
-          identifier,
-          signedInAt: new Date().toISOString(),
-        },
-        true
-      );
+      if (!isDemoMode || !isAuthenticated || role !== 'admin') return false;
+      const authUser = resolveResearcherPreviewAuth(researcherId);
+      if (!authUser) return false;
       setRole('researcher');
       setActiveUser(authUser);
       setIsAuthenticated(true);
       return true;
     },
-    [isAuthenticated, role]
+    [isDemoMode, isAuthenticated, role]
   );
 
   const logout = useCallback(() => {
-    clearStoredSessions();
-    setIsAuthenticated(false);
-    setRole('admin');
-    setActiveUser(DEMO_AUTH_USERS.admin);
-  }, []);
+    clearStoredLocalSessions();
+    clearCachedProfileSnapshot();
+    resetToLoggedOut();
+    if (supabaseEnabled) {
+      void signOutFromSupabase();
+    }
+  }, [supabaseEnabled, resetToLoggedOut]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -352,7 +288,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       rememberedIdentifier,
       isLoading: !isAuthReady,
       isAuthReady,
-      isDemoMode: true,
+      isDemoMode,
       demoUsers: DEMO_AUTH_USERS,
       switchDemoUser,
       loginWithCredentials,
@@ -366,6 +302,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isAuthenticated,
       rememberedIdentifier,
       isAuthReady,
+      isDemoMode,
       switchDemoUser,
       loginWithCredentials,
       loginAsResearcherPreview,

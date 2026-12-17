@@ -24,7 +24,7 @@ interface MembersTabProps {
 export function MembersTab({ members }: MembersTabProps) {
   if (members.length === 0) {
     return (
-      <div className="rounded-2xl bg-white border border-slate-200 p-6 text-center text-xs text-slate-500 flex flex-col items-center gap-2">
+      <div className="rounded-2xl bg-white border border-slate-200/70 p-6 text-center text-xs text-slate-500 flex flex-col items-center gap-2">
         <Users size={20} className="text-slate-400" aria-hidden="true" />
         <span>لا توجد بيانات مسجلة لأفراد الأسرة.</span>
       </div>
@@ -41,7 +41,7 @@ export function MembersTab({ members }: MembersTabProps) {
       {members.map((member) => (
         <article
           key={member.id}
-          className="rounded-2xl bg-white border border-slate-200 p-3.5 flex items-start gap-3"
+          className="rounded-2xl bg-white border border-slate-200/70 p-3.5 flex items-start gap-3"
         >
           {/* Age Circle */}
           <div
@@ -101,7 +101,7 @@ interface HealthTabProps {
 export function HealthTab({ records }: HealthTabProps) {
   if (records.length === 0) {
     return (
-      <div className="rounded-2xl bg-white border border-slate-200 p-6 text-center text-xs text-slate-500 flex flex-col items-center gap-2">
+      <div className="rounded-2xl bg-white border border-slate-200/70 p-6 text-center text-xs text-slate-500 flex flex-col items-center gap-2">
         <CheckCircle2 size={20} className="text-[#005756]" aria-hidden="true" />
         <p className="font-semibold text-slate-700">لا توجد حالات مرضية مزمنة مسجلة</p>
         <span>جميع أفراد الأسرة مسجلون بحالة صحية مستقرة.</span>
@@ -118,7 +118,7 @@ export function HealthTab({ records }: HealthTabProps) {
         return (
           <article
             key={item.id}
-            className="rounded-2xl bg-white border border-slate-200 p-4 space-y-3"
+            className="rounded-2xl bg-white border border-slate-200/70 p-4 space-y-3"
           >
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 space-y-0.5">

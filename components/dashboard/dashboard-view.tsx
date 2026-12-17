@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { motion, useReducedMotion } from 'motion/react';
 import { useApp } from '@/context/app-context';
@@ -13,11 +13,15 @@ import {
   Printer,
   AlertCircle,
   MapPin,
+  Plus,
+  History,
 } from 'lucide-react';
 import { RoleInspirationalCard } from '@/components/common/role-inspirational-card';
 import { MoneyDisplay } from '@/components/common/money-display';
+import { EmptyState } from '@/components/shared/empty-state';
 import { normalizeCaseStatus } from '@/lib/case-status';
 import { CumulativeFamilySupportCard } from '@/components/dashboard/cumulative-family-support-card';
+import { AdminSetupGuideCard } from '@/components/dashboard/admin-setup-guide-card';
 import { TreasuryOverviewCards } from '@/components/dashboard/treasury-overview-cards';
 import {
   FamiliesPipelineCard,
@@ -25,6 +29,8 @@ import {
 } from '@/components/dashboard/families-pipeline-card';
 import { ModalPortal } from '@/components/ui/modal-portal';
 import { InlinePanelLoader, ModalChunkLoader } from '@/components/common/dynamic-chunk-loader';
+import { usePagination } from '@/hooks/use-pagination';
+import { DataPagination } from '@/components/shared/data-pagination';
 
 const DashboardAnalyticsCharts = dynamic(
   () =>
@@ -127,6 +133,8 @@ export function DashboardView() {
     metrics,
     cases,
     donations,
+    allocations,
+    researcherProfiles,
     dashboardCycle,
     deliveredCustodyIds,
     deliveredDates,
@@ -197,8 +205,9 @@ export function DashboardView() {
   const totalAllocated = dashboardCycle?.summary.totalAllocated ?? 0;
 
   const coveragePercentage =
-    totalAssessedNeed > 0 ? Math.min(100, Math.round((totalAllocated / totalAssessedNeed) * 100)) : 100;
+    totalAssessedNeed > 0 ? Math.min(100, Math.round((totalAllocated / totalAssessedNeed) * 100)) : 0;
 
+  const hasDashboardCycle = Boolean(dashboardCycle);
   const isAllocationApproved =
     dashboardCycle?.status === 'approved' || dashboardCycle?.status === 'closed';
   const dashboardCycleTitle =
@@ -281,6 +290,31 @@ export function DashboardView() {
     return getAuditLogCategory(log) === auditLogCategory;
   });
 
+  const auditModalTopRef = useRef<HTMLDivElement>(null);
+  const {
+    page: auditPage,
+    pageSize: auditPageSize,
+    totalItems: auditTotalItems,
+    paginatedItems: paginatedModalAuditLogs,
+    setPage: setAuditPage,
+    setPageSize: setAuditPageSize,
+  } = usePagination(filteredModalAuditLogs, {
+    defaultPageSize: 15,
+    resetKey: `${showAuditLogModal}|${auditLogCategory}`,
+    scrollTargetRef: auditModalTopRef,
+  });
+
+  const urgentFollowUpCases = cases
+    .filter(
+      (c) =>
+        c.priority === 'critical' ||
+        c.isVisitOverdue ||
+        c.vulnerability.incompleteDocuments
+    )
+    .slice(0, 4);
+
+  const receivedDonations = donations.filter((d) => d.status === 'received');
+
   const handleNavigateToAllocation = () => {
     if (dashboardCycle) {
       setCurrentPeriod(dashboardCycle.period);
@@ -299,6 +333,22 @@ export function DashboardView() {
         {/* Inspirational Quranic Guidance Card tailored to current role */}
       <RoleInspirationalCard />
 
+      {/* Day-0 Setup Guide (Auto-hides when all 4 steps complete or dismissed) */}
+      <AdminSetupGuideCard
+        researcherProfiles={researcherProfiles}
+        cases={cases}
+        donations={donations}
+        allocations={allocations}
+        onOpenResearchers={() => setActiveSection('settings')}
+        onOpenNewCase={() => setIsNewCaseModalOpen(true)}
+        onReviewPendingCases={() => {
+          setCasesTargetFilter('awaiting_approval');
+          setActiveSection('cases');
+        }}
+        onOpenNewDonation={() => setIsNewDonationModalOpen(true)}
+        onOpenAllocation={() => setActiveSection('allocation')}
+      />
+
       {/* 2. Treasury KPIs Grid (Hero Card + 3 Unified Calm Cards) */}
       <TreasuryOverviewCards
         receivedDonationsTotal={metrics.receivedDonationsTotal}
@@ -307,6 +357,7 @@ export function DashboardView() {
         netTreasuryBalance={metrics.netTreasuryBalance}
         approvedCyclesCount={metrics.approvedCyclesCount}
         isAllocationApproved={isAllocationApproved}
+        hasDashboardCycle={hasDashboardCycle}
         dashboardCycleTitle={dashboardCycleTitle}
         fundedFamiliesCount={fundedFamiliesCount}
         onOpenDonationBreakdown={() => setShowDonationBreakdownModal(true)}
@@ -348,69 +399,102 @@ export function DashboardView() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Card 1: Cycle Approval Decision (Strictly bound to dashboardCycle) */}
         <div className="p-5 bg-white rounded-xl border border-slate-200/80 shadow-none flex flex-col gap-4 min-w-0 overflow-hidden">
-          <div className="min-w-0">
-            <div className="flex items-center justify-between gap-2">
-              <span
-                className={`inline-flex items-center gap-1.5 text-xs font-semibold tracking-tight shrink-0 ${
-                  isAllocationApproved ? 'text-[#005756]' : 'text-slate-700'
-                }`}
-              >
-                {isAllocationApproved ? <CheckCircle2 size={14} /> : <AlertCircle size={14} />}
-                {isAllocationApproved ? 'تم اعتماد الصرف' : 'بانتظار اعتمادك'}
-              </span>
-              <span className="text-xs font-medium text-slate-400 truncate">
-                {dashboardCyclePeriodLabel}
-              </span>
-            </div>
+          {!dashboardCycle || cases.length === 0 ? (
+            <>
+              <div className="min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 tracking-tight shrink-0">
+                    <AlertCircle size={14} className="text-slate-400" />
+                    دورة الصرف
+                  </span>
+                </div>
 
-            <h4 className="text-sm font-bold text-slate-900 mt-2.5 tracking-tight">
-              {isAllocationApproved
-                ? `${dashboardCycleTitle} معتمدة وجاهزة`
-                : `${dashboardCycleTitle} جاهزة للاعتماد`}
-            </h4>
-            <p className="text-xs text-slate-600 mt-1.5 leading-relaxed" suppressHydrationWarning>
-              {isAllocationApproved
-                ? `تم اعتماد صرف ${metrics.approvedAssistanceTotal.toLocaleString('en-US')} ج.م لـ ${formatFamiliesCount(fundedFamiliesCount)} بواسطة ${dashboardCycle?.approvedBy || 'الإدارة'}.`
-                : `إجمالي المبلغ: ${metrics.approvedAssistanceTotal.toLocaleString('en-US')} ج.م لـ ${formatFamiliesCount(fundedFamiliesCount)} بتغطية ${coveragePercentage}% للعجز.`}
-            </p>
-            {metrics.approvedCyclesCount > 1 && (
-              <p className="text-[11px] text-slate-500 mt-1 tabular-nums" suppressHydrationWarning>
-                إجمالي الدورات المعتمدة: {metrics.approvedCyclesCount} دورات بقيمة {metrics.approvedCyclesDisbursedTotal.toLocaleString('en-US')} ج.م.
-              </p>
-            )}
-          </div>
+                <h4 className="text-sm font-bold text-slate-900 mt-2.5 tracking-tight">
+                  لا توجد دورة صرف حالياً
+                </h4>
+                <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
+                  سجّل أول أسرة وتبرع لبدء تجهيز دورة الصرف
+                </p>
+              </div>
 
-          <div className="mt-auto pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-            {!isAllocationApproved ? (
-              <button
-                type="button"
-                onClick={handleNavigateToAllocation}
-                className="w-full flex-1 min-h-[40px] py-2 px-3 bg-[#005756] hover:bg-[#004746] text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
-              >
-                <span>مراجعة واعتماد الكشف</span>
-                <ChevronLeft size={14} className="shrink-0" />
-              </button>
-            ) : (
-              <>
+              <div className="mt-auto pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
                 <button
                   type="button"
-                  onClick={() => setIsQuickPrintModalOpen(true)}
-                  disabled={!dashboardCycle}
-                  className="flex-[2_1_auto] min-h-[40px] py-2 px-3 bg-[#005756] hover:bg-[#004746] text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+                  onClick={() => setIsNewCaseModalOpen(true)}
+                  className="w-full flex-1 min-h-[40px] py-2 px-3 bg-[#005756] hover:bg-[#004746] text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
                 >
-                  <Printer size={14} className="shrink-0" />
-                  <span>طباعة كشف الصرف</span>
+                  <Plus size={14} className="shrink-0" />
+                  <span>تسجيل حالة جديدة</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={handleNavigateToAllocation}
-                  className="flex-[1_1_auto] min-h-[40px] py-2 px-3 bg-white border border-slate-200/80 text-slate-700 hover:bg-slate-50 text-xs font-semibold rounded-xl flex items-center justify-center cursor-pointer transition-colors whitespace-nowrap"
-                >
-                  توزيع الميزانية
-                </button>
-              </>
-            )}
-          </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className={`inline-flex items-center gap-1.5 text-xs font-semibold tracking-tight shrink-0 ${
+                      isAllocationApproved ? 'text-[#005756]' : 'text-slate-700'
+                    }`}
+                  >
+                    {isAllocationApproved ? <CheckCircle2 size={14} /> : <AlertCircle size={14} />}
+                    {isAllocationApproved ? 'تم اعتماد الصرف' : 'بانتظار اعتمادك'}
+                  </span>
+                  <span className="text-xs font-medium text-slate-400 truncate">
+                    {dashboardCyclePeriodLabel}
+                  </span>
+                </div>
+
+                <h4 className="text-sm font-bold text-slate-900 mt-2.5 tracking-tight">
+                  {isAllocationApproved
+                    ? `${dashboardCycleTitle} معتمدة وجاهزة`
+                    : `${dashboardCycleTitle} جاهزة للاعتماد`}
+                </h4>
+                <p className="text-xs text-slate-600 mt-1.5 leading-relaxed" suppressHydrationWarning>
+                  {isAllocationApproved
+                    ? `تم اعتماد صرف ${metrics.approvedAssistanceTotal.toLocaleString('en-US')} ج.م لـ ${formatFamiliesCount(fundedFamiliesCount)} بواسطة ${dashboardCycle?.approvedBy || 'الإدارة'}.`
+                    : `إجمالي المبلغ: ${metrics.approvedAssistanceTotal.toLocaleString('en-US')} ج.م لـ ${formatFamiliesCount(fundedFamiliesCount)} بتغطية ${coveragePercentage}% للعجز.`}
+                </p>
+                {metrics.approvedCyclesCount > 1 && (
+                  <p className="text-[11px] text-slate-500 mt-1 tabular-nums" suppressHydrationWarning>
+                    إجمالي الدورات المعتمدة: {metrics.approvedCyclesCount} دورات بقيمة {metrics.approvedCyclesDisbursedTotal.toLocaleString('en-US')} ج.م.
+                  </p>
+                )}
+              </div>
+
+              <div className="mt-auto pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                {!isAllocationApproved ? (
+                  <button
+                    type="button"
+                    onClick={handleNavigateToAllocation}
+                    className="w-full flex-1 min-h-[40px] py-2 px-3 bg-[#005756] hover:bg-[#004746] text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+                  >
+                    <span>مراجعة واعتماد الكشف</span>
+                    <ChevronLeft size={14} className="shrink-0" />
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setIsQuickPrintModalOpen(true)}
+                      disabled={!dashboardCycle}
+                      className="flex-[2_1_auto] min-h-[40px] py-2 px-3 bg-[#005756] hover:bg-[#004746] text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <Printer size={14} className="shrink-0" />
+                      <span>طباعة كشف الصرف</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleNavigateToAllocation}
+                      className="flex-[1_1_auto] min-h-[40px] py-2 px-3 bg-white border border-slate-200/80 text-slate-700 hover:bg-slate-50 text-xs font-semibold rounded-xl flex items-center justify-center cursor-pointer transition-colors whitespace-nowrap"
+                    >
+                      توزيع الميزانية
+                    </button>
+                  </>
+                )}
+              </div>
+            </>
+          )}
         </div>
 
         {/* Card 2: Exceptions & Urgent Case Review */}
@@ -463,14 +547,22 @@ export function DashboardView() {
                   <span className="text-xs font-semibold text-slate-600 tracking-tight">
                     حالات الاستثناء
                   </span>
-                  <span className="text-xs text-slate-400">محدّث</span>
+                  {cases.length > 0 && <span className="text-xs text-slate-400">محدّث</span>}
                 </div>
-                <h4 className="text-sm font-bold text-slate-900 mt-2.5 tracking-tight">
-                  لا توجد حالات استثناء معتمدة حالياً
-                </h4>
-                <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
-                  جميع الحالات المدرجة حالياً مستوفية للمستندات والضوابط القياسية.
-                </p>
+                {cases.length === 0 ? (
+                  <p className="text-xs text-slate-500 mt-3 leading-relaxed">
+                    لا توجد حالات مسجلة بعد
+                  </p>
+                ) : (
+                  <>
+                    <h4 className="text-sm font-bold text-slate-900 mt-2.5 tracking-tight">
+                      لا توجد حالات استثناء معتمدة حالياً
+                    </h4>
+                    <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
+                      جميع الحالات المدرجة حالياً مستوفية للمستندات والضوابط القياسية.
+                    </p>
+                  </>
+                )}
               </div>
 
               <div className="mt-auto pt-3 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2">
@@ -544,19 +636,33 @@ export function DashboardView() {
             <>
               <div className="min-w-0">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#005756] tracking-tight">
-                    <CheckCircle2 size={14} />
+                  <span
+                    className={`inline-flex items-center gap-1.5 text-xs font-semibold tracking-tight ${
+                      cases.length === 0 ? 'text-slate-600' : 'text-[#005756]'
+                    }`}
+                  >
+                    {cases.length > 0 && <CheckCircle2 size={14} />}
                     الزيارات الميدانية الدورية
                   </span>
-                  <span className="text-xs text-slate-400 font-medium">محدّثة</span>
+                  {cases.length > 0 && (
+                    <span className="text-xs text-slate-400 font-medium">محدّثة</span>
+                  )}
                 </div>
 
-                <h4 className="text-sm font-bold text-slate-900 mt-2.5 tracking-tight">
-                  جميع الزيارات الميدانية محدّثة
-                </h4>
-                <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
-                  لا توجد أسر متأخرة عن موعد الزيارة الدورية في السجل الحالي.
-                </p>
+                {cases.length === 0 ? (
+                  <p className="text-xs text-slate-500 mt-3 leading-relaxed">
+                    لا توجد حالات مسجلة بعد
+                  </p>
+                ) : (
+                  <>
+                    <h4 className="text-sm font-bold text-slate-900 mt-2.5 tracking-tight">
+                      جميع الزيارات الميدانية محدّثة
+                    </h4>
+                    <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
+                      لا توجد أسر متأخرة عن موعد الزيارة الدورية في السجل الحالي.
+                    </p>
+                  </>
+                )}
               </div>
 
               <div className="mt-auto pt-3 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2">
@@ -609,6 +715,18 @@ export function DashboardView() {
               >
                 {(() => {
                   const nonZeroSlicesCount = priorityCounts.filter((s) => s.value > 0).length;
+                  if (cases.length === 0 || nonZeroSlicesCount === 0) {
+                    return (
+                      <circle
+                        cx="50"
+                        cy="50"
+                        r="37"
+                        fill="none"
+                        stroke="#e2e8f0"
+                        strokeWidth={14}
+                      />
+                    );
+                  }
                   let currentAngle = 0;
 
                   return priorityCounts.map((slice, i) => {
@@ -767,15 +885,16 @@ export function DashboardView() {
           </div>
 
           <div className="space-y-2.5">
-            {cases
-              .filter(
-                (c) =>
-                  c.priority === 'critical' ||
-                  c.isVisitOverdue ||
-                  c.vulnerability.incompleteDocuments
-              )
-              .slice(0, 4)
-              .map((c) => (
+            {urgentFollowUpCases.length === 0 ? (
+              <div className="rounded-xl bg-slate-50/70 border border-slate-200/70">
+                <EmptyState
+                  icon={CheckCircle2}
+                  title="لا توجد حالات تحتاج متابعة حالياً"
+                  compact
+                />
+              </div>
+            ) : (
+              urgentFollowUpCases.map((c) => (
                 <div
                   key={c.id}
                   onClick={() => setSelectedCaseId(c.id)}
@@ -824,7 +943,8 @@ export function DashboardView() {
                     <span className="text-[11px] text-slate-400">العجز الشهري</span>
                   </div>
                 </div>
-              ))}
+              ))
+            )}
           </div>
         </div>
 
@@ -851,23 +971,33 @@ export function DashboardView() {
             </button>
           </div>
 
-          <div className="divide-y divide-slate-100">
-            {actualAuditLogs.slice(0, 4).map((log, idx) => (
-              <div
-                key={`${log.id}-${idx}`}
-                className="py-3 first:pt-1 last:pb-1 text-xs space-y-1"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-slate-900">{log.action}</span>
-                  <span className="text-[11px] text-slate-400 shrink-0 tabular-nums">
-                    {log.timestamp}
-                  </span>
+          {actualAuditLogs.length === 0 ? (
+            <div className="rounded-xl bg-slate-50/70 border border-slate-200/70">
+              <EmptyState
+                icon={History}
+                title="لم تُسجّل أي قرارات أو إجراءات بعد"
+                compact
+              />
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {actualAuditLogs.slice(0, 4).map((log, idx) => (
+                <div
+                  key={`${log.id}-${idx}`}
+                  className="py-3 first:pt-1 last:pb-1 text-xs space-y-1"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-slate-900">{log.action}</span>
+                    <span className="text-[11px] text-slate-400 shrink-0 tabular-nums">
+                      {log.timestamp}
+                    </span>
+                  </div>
+                  <p className="text-slate-600 text-xs leading-relaxed tabular-nums">{log.details}</p>
+                  <p className="text-[11px] text-slate-500 font-medium">بواسطة: {log.user}</p>
                 </div>
-                <p className="text-slate-600 text-xs leading-relaxed tabular-nums">{log.details}</p>
-                <p className="text-[11px] text-slate-500 font-medium">بواسطة: {log.user}</p>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
       </motion.div>
@@ -909,15 +1039,18 @@ export function DashboardView() {
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-slate-800 text-xs">
-                    التبرعات المستلمة في الخزينة ({donations.filter((d) => d.status === 'received').length})
+                    التبرعات المستلمة في الخزينة ({receivedDonations.length})
                   </span>
                   <MoneyDisplay amount={metrics.receivedDonationsTotal} size="sm" variant="teal" />
                 </div>
 
                 <div className="divide-y divide-slate-100 border border-slate-200/80 rounded-xl bg-white">
-                  {donations
-                    .filter((d) => d.status === 'received')
-                    .map((d) => (
+                  {receivedDonations.length === 0 ? (
+                    <div className="py-8 px-4 text-center text-xs text-slate-500">
+                      لا توجد تبرعات مسجلة هذا الشهر
+                    </div>
+                  ) : (
+                    receivedDonations.map((d) => (
                       <div
                         key={d.id}
                         className="p-3 flex items-center justify-between gap-3 text-xs"
@@ -937,7 +1070,8 @@ export function DashboardView() {
                           className="shrink-0"
                         />
                       </div>
-                    ))}
+                    ))
+                  )}
                 </div>
               </div>
 
@@ -1052,9 +1186,10 @@ export function DashboardView() {
 
             {/* Body / List */}
             <div className="px-6 py-3 overflow-y-auto flex-1 bg-white">
+              <div ref={auditModalTopRef} />
               {filteredModalAuditLogs.length > 0 ? (
                 <div className="divide-y divide-slate-100">
-                  {filteredModalAuditLogs.map((log, idx) => (
+                  {paginatedModalAuditLogs.map((log, idx) => (
                     <div
                       key={`${log.id}-${idx}`}
                       className="py-3.5 first:pt-1 last:pb-1 text-xs space-y-1"
@@ -1080,6 +1215,15 @@ export function DashboardView() {
                 </div>
               )}
             </div>
+
+            <DataPagination
+              page={auditPage}
+              pageSize={auditPageSize}
+              totalItems={auditTotalItems}
+              onPageChange={setAuditPage}
+              onPageSizeChange={setAuditPageSize}
+              className="shrink-0"
+            />
 
             {/* Footer */}
             <div className="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3 shrink-0">

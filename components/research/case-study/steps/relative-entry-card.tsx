@@ -201,6 +201,10 @@ export function RelativeEntryCard({
         age={rel.age}
         identityDocs={rel.identityDocs}
         onChange={(nextDocs) => onUpdate((prev) => ({ ...prev, identityDocs: nextDocs }))}
+        attachmentMeta={rel.attachmentMeta}
+        onAttachmentMetaChange={(nextMeta) =>
+          onUpdate((prev) => ({ ...prev, attachmentMeta: nextMeta }))
+        }
         memberPrefix={memberPrefix}
       />
 

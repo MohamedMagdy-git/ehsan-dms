@@ -40,6 +40,8 @@ export interface UseResearchTeamActionsParams {
     overrideConfig?: ScoringRulesConfig,
     targetPeriod?: string
   ) => void;
+  isDemoMode?: boolean;
+  markResearcherSyncedInSnapshot?: (profile: ResearcherProfile) => void;
 }
 
 export function useResearchTeamActions({
@@ -54,6 +56,8 @@ export function useResearchTeamActions({
   authUser,
   addAuditLog,
   syncDraftAllocationsWithCases,
+  isDemoMode,
+  markResearcherSyncedInSnapshot,
 }: UseResearchTeamActionsParams) {
   const {
     addResearcher,
@@ -68,6 +72,8 @@ export function useResearchTeamActions({
     setResearchReports,
     setCaseNotes,
     addAuditLog,
+    isDemoMode,
+    markResearcherSyncedInSnapshot,
   });
 
   const addVisit = (visitData: Omit<FieldVisit, 'id'>) => {

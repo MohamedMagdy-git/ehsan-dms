@@ -20,7 +20,7 @@ export function OverviewTab({ overview }: OverviewTabProps) {
   return (
     <div className="space-y-3">
       {/* Researcher Field Summary Card */}
-      <section className="rounded-2xl bg-white border border-slate-200 p-4 space-y-2">
+      <section className="rounded-2xl bg-white border border-slate-200/70 p-4 space-y-2">
         <div className="flex items-center gap-2 text-slate-600">
           <FileText size={15} className="text-[#005756] shrink-0" aria-hidden="true" />
           <h3 className="text-xs font-bold text-slate-700">ملخص الباحث الميداني</h3>
@@ -46,7 +46,7 @@ export function OverviewTab({ overview }: OverviewTabProps) {
 
       {/* Two Compact Quick-Stat Cards */}
       <div className="grid grid-cols-2 gap-2.5">
-        <div className="rounded-2xl bg-white border border-slate-200 p-3.5 space-y-1">
+        <div className="rounded-2xl bg-white border border-slate-200/70 p-3.5 space-y-1">
           <div className="flex items-center gap-1.5 text-slate-500">
             <Wallet size={14} className="text-[#005756] shrink-0" aria-hidden="true" />
             <span className="text-[11px] font-medium">
@@ -62,7 +62,7 @@ export function OverviewTab({ overview }: OverviewTabProps) {
           </p>
         </div>
 
-        <div className="rounded-2xl bg-white border border-slate-200 p-3.5 space-y-1">
+        <div className="rounded-2xl bg-white border border-slate-200/70 p-3.5 space-y-1">
           <div className="flex items-center gap-1.5 text-slate-500">
             <Calendar size={14} className="text-slate-400 shrink-0" aria-hidden="true" />
             <span className="text-[11px] font-medium">آخر زيارة / تحديث</span>
@@ -74,7 +74,7 @@ export function OverviewTab({ overview }: OverviewTabProps) {
       </div>
 
       {/* Core Form Details Card */}
-      <section className="rounded-2xl bg-white border border-slate-200 p-4 space-y-3">
+      <section className="rounded-2xl bg-white border border-slate-200/70 p-4 space-y-3">
         <h3 className="text-xs font-bold text-slate-700">البيانات الأساسية للاستمارة</h3>
 
         <div className="divide-y divide-slate-100 text-xs">

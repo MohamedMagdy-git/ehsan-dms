@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { CheckCircle2, Eye, MapPin, RotateCcw, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, Eye, MapPin, RotateCcw, ShieldCheck, Users } from 'lucide-react';
 import type { BeneficiaryCase } from '@/types';
 import { CASE_STATUS_META, normalizeCaseStatus } from '@/lib/case-status';
 import { getEffectiveCasePriorityInfo } from '@/services/scoring-engine';
@@ -9,9 +9,12 @@ import {
   calculateFieldSurveyCompleteness,
   getCoreDocumentsStats,
 } from '@/lib/survey-completeness';
+import { EmptyState } from '@/components/shared/empty-state';
 
 interface CasesMobileListProps {
   cases: BeneficiaryCase[];
+  totalCasesCount?: number;
+  hasActiveFilters?: boolean;
   canManageCases: boolean;
   onSelectCase: (caseId: string) => void;
   onOpenReviewModal: (
@@ -19,24 +22,40 @@ interface CasesMobileListProps {
     initialAction?: 'none' | 'approve' | 'return' | 'reject'
   ) => void;
   onOpenFieldSurvey: (caseId: string) => void;
+  onCreateNewCase?: () => void;
 }
 
 export function CasesMobileList({
   cases,
+  totalCasesCount,
+  hasActiveFilters = false,
   canManageCases,
   onSelectCase,
   onOpenReviewModal,
   onOpenFieldSurvey,
+  onCreateNewCase,
 }: CasesMobileListProps) {
+  const isRegistryEmpty = totalCasesCount === 0 && !hasActiveFilters;
+
   return (
     <div className="block md:hidden divide-y divide-slate-100">
       {cases.length === 0 ? (
-        <div className="py-12 text-center text-slate-500 px-4">
-          <p className="font-semibold text-sm text-slate-700">لا توجد حالات مطابقة للبحث</p>
-          <p className="text-xs mt-1 text-slate-400">
-            جرّب تغيير كلمات البحث أو إعادة ضبط الفلاتر
-          </p>
-        </div>
+        isRegistryEmpty ? (
+          <EmptyState
+            icon={Users}
+            title="لا توجد حالات مسجلة بعد"
+            description="ابدأ بتسجيل أول أسرة لمتابعة بحثها وتقييم استحقاقها"
+            actionLabel={canManageCases && onCreateNewCase ? 'تسجيل حالة جديدة' : undefined}
+            onAction={canManageCases ? onCreateNewCase : undefined}
+          />
+        ) : (
+          <div className="py-12 text-center text-slate-500 px-4">
+            <p className="font-semibold text-sm text-slate-700">لا توجد حالات مطابقة للبحث</p>
+            <p className="text-xs mt-1 text-slate-400">
+              جرّب تغيير كلمات البحث أو إعادة ضبط الفلاتر
+            </p>
+          </div>
+        )
       ) : (
         cases.map((c) => {
           const priorityInfo = getEffectiveCasePriorityInfo(c);

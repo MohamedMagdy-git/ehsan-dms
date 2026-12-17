@@ -6,7 +6,7 @@ import { ToastProvider } from '@/context/toast-context';
 
 const vazirmatn = Vazirmatn({
   subsets: ['arabic', 'latin'],
-  weight: ['300', '400', '500', '600', '700', '800'],
+  weight: ['400', '500', '600', '700'],
   variable: '--font-vazirmatn',
   display: 'swap',
 });

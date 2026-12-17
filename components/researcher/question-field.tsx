@@ -167,10 +167,10 @@ export function QuestionField({
                 {OptionIcon && (
                   <span
                     aria-hidden="true"
-                    className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+                    className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors duration-200 motion-reduce:transition-none ${
                       active
-                        ? 'bg-[#005756] text-white'
-                        : 'bg-[#005756]/[0.08] text-[#005756]'
+                        ? 'bg-[#005756]/10 text-[#005756]'
+                        : 'bg-slate-100 text-slate-500'
                     }`}
                   >
                     <OptionIcon size={17} />

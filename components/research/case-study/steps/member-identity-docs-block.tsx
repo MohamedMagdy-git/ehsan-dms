@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import type { IdentityAttachments } from '@/types';
+import type { IdentityAttachments, SurveyAttachmentItem } from '@/types';
 import { CalmFileUploader } from '@/components/ui/calm-file-uploader';
 import { toSingleAttachmentFiles } from './attachment-helpers';
 
@@ -9,6 +9,8 @@ export interface MemberIdentityDocsBlockProps {
   age: number | null;
   identityDocs: IdentityAttachments;
   onChange: (next: IdentityAttachments) => void;
+  attachmentMeta?: Record<string, SurveyAttachmentItem>;
+  onAttachmentMetaChange?: (next: Record<string, SurveyAttachmentItem>) => void;
   memberPrefix?: string;
   alwaysAdultCard?: boolean;
 }
@@ -17,11 +19,23 @@ export function MemberIdentityDocsBlock({
   age,
   identityDocs,
   onChange,
+  attachmentMeta,
+  onAttachmentMetaChange,
   memberPrefix = 'member',
   alwaysAdultCard = false,
 }: MemberIdentityDocsBlockProps) {
   const isAgeUnset = !alwaysAdultCard && (age === null || age === undefined);
   const isMinor = !alwaysAdultCard && typeof age === 'number' && age < 18;
+
+  const setSlot = (key: keyof IdentityAttachments, item?: SurveyAttachmentItem) => {
+    onChange({ ...identityDocs, [key]: item?.name });
+    if (onAttachmentMetaChange) {
+      const nextMeta = { ...(attachmentMeta || {}) };
+      if (item) nextMeta[key] = item;
+      else delete nextMeta[key];
+      onAttachmentMetaChange(nextMeta);
+    }
+  };
 
   return (
     <div id={`field-${memberPrefix}-identity-docs`} className="space-y-2.5">
@@ -46,16 +60,13 @@ export function MemberIdentityDocsBlock({
           label="شهادة الميلاد"
           files={toSingleAttachmentFiles(
             `${memberPrefix}-birth-cert`,
-            identityDocs.birthCertificate
+            identityDocs.birthCertificate,
+            attachmentMeta?.birthCertificate
           )}
           onUpload={(uploaded) => {
-            const first = uploaded[0];
-            if (!first) return;
-            onChange({ ...identityDocs, birthCertificate: first.name });
+            if (uploaded[0]) setSlot('birthCertificate', uploaded[0]);
           }}
-          onRemove={() =>
-            onChange({ ...identityDocs, birthCertificate: undefined })
-          }
+          onRemove={() => setSlot('birthCertificate', undefined)}
         />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -64,32 +75,26 @@ export function MemberIdentityDocsBlock({
             label="صورة البطاقة — وش"
             files={toSingleAttachmentFiles(
               `${memberPrefix}-id-front`,
-              identityDocs.nationalIdFront
+              identityDocs.nationalIdFront,
+              attachmentMeta?.nationalIdFront
             )}
             onUpload={(uploaded) => {
-              const first = uploaded[0];
-              if (!first) return;
-              onChange({ ...identityDocs, nationalIdFront: first.name });
+              if (uploaded[0]) setSlot('nationalIdFront', uploaded[0]);
             }}
-            onRemove={() =>
-              onChange({ ...identityDocs, nationalIdFront: undefined })
-            }
+            onRemove={() => setSlot('nationalIdFront', undefined)}
           />
           <CalmFileUploader
             id={`field-${memberPrefix}-id-back`}
             label="صورة البطاقة — ضهر"
             files={toSingleAttachmentFiles(
               `${memberPrefix}-id-back`,
-              identityDocs.nationalIdBack
+              identityDocs.nationalIdBack,
+              attachmentMeta?.nationalIdBack
             )}
             onUpload={(uploaded) => {
-              const first = uploaded[0];
-              if (!first) return;
-              onChange({ ...identityDocs, nationalIdBack: first.name });
+              if (uploaded[0]) setSlot('nationalIdBack', uploaded[0]);
             }}
-            onRemove={() =>
-              onChange({ ...identityDocs, nationalIdBack: undefined })
-            }
+            onRemove={() => setSlot('nationalIdBack', undefined)}
           />
         </div>
       )}

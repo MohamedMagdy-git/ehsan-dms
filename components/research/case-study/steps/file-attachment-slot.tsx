@@ -2,26 +2,32 @@
 
 import React, { useState } from 'react';
 import { Check, FileText, Loader2, Trash2, Upload } from 'lucide-react';
+import type { SurveyAttachmentItem } from '@/types';
 import { compressDocumentImage, formatBytesArabic } from '@/utils/image-compressor';
+import { uploadCaseMediaFile } from '@/lib/supabase/storage';
 
 export interface FileAttachmentSlotProps {
   id?: string;
+  caseId?: string;
   label: string;
   fileName?: string;
   onSelectFile: (fileName: string) => void;
+  onSelectAttachment?: (item: SurveyAttachmentItem) => void;
   onClearFile: () => void;
   defaultMockFileName: string;
 }
 
 export function FileAttachmentSlot({
   id,
+  caseId = 'draft',
   label,
   fileName,
   onSelectFile,
+  onSelectAttachment,
   onClearFile,
   defaultMockFileName,
 }: FileAttachmentSlotProps) {
-  const [isCompressing, setIsCompressing] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [preview, setPreview] = useState<{ url?: string; size?: number } | null>(null);
 
@@ -31,25 +37,50 @@ export function FileAttachmentSlot({
     if (!file) return;
 
     setErrorMsg(null);
-    if (file.type.startsWith('image/')) {
-      setIsCompressing(true);
-      try {
+    setIsProcessing(true);
+    try {
+      if (file.type.startsWith('image/')) {
         const compressed = await compressDocumentImage(file, {
           maxWidth: 1200,
           quality: 0.72,
         });
+        const persistedUrl = await uploadCaseMediaFile(
+          caseId,
+          compressed.dataUrl,
+          'attachments',
+          compressed.name
+        );
         setPreview({ url: compressed.dataUrl, size: compressed.size });
         onSelectFile(compressed.name);
-      } catch (err) {
-        setErrorMsg(err instanceof Error ? err.message : 'تعذر ضغط الصورة المرفقة');
-      } finally {
-        setIsCompressing(false);
+        onSelectAttachment?.({
+          id: compressed.id,
+          name: compressed.name,
+          size: compressed.size,
+          type: compressed.type,
+          url: persistedUrl,
+          progress: 100,
+          status: 'completed',
+        });
+        return;
       }
-      return;
-    }
 
-    setPreview({ size: file.size });
-    onSelectFile(file.name);
+      const persistedUrl = await uploadCaseMediaFile(caseId, file, 'attachments', file.name);
+      setPreview({ size: file.size });
+      onSelectFile(file.name);
+      onSelectAttachment?.({
+        id: `slot-${Date.now()}`,
+        name: file.name,
+        size: file.size,
+        type: file.type,
+        url: persistedUrl,
+        progress: 100,
+        status: 'completed',
+      });
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'تعذر حفظ الملف المرفق');
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   const handleClear = () => {
@@ -85,10 +116,10 @@ export function FileAttachmentSlot({
 
           <div className="min-w-0">
             <span className="text-xs font-bold text-slate-800 block truncate">{label}</span>
-            {isCompressing ? (
+            {isProcessing ? (
               <span className="text-[11px] text-[#005756] font-medium inline-flex items-center gap-1">
                 <Loader2 size={11} className="animate-spin" />
-                <span>جاري ضغط الصورة...</span>
+                <span>جاري حفظ الملف...</span>
               </span>
             ) : fileName ? (
               <span className="text-[11px] text-[#005756] font-medium block truncate tabular-nums">
@@ -106,7 +137,7 @@ export function FileAttachmentSlot({
             <button
               type="button"
               onClick={handleClear}
-              className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors cursor-pointer"
+              className="p-1.5 text-slate-400 hover:text-slate-800 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
               title="حذف المستند"
               aria-label={`حذف ${fileName}`}
             >
@@ -142,7 +173,7 @@ export function FileAttachmentSlot({
         </div>
       </div>
 
-      {errorMsg && <p className="text-[11px] font-medium text-rose-600">{errorMsg}</p>}
+      {errorMsg && <p className="text-[11px] font-medium text-slate-700">{errorMsg}</p>}
     </div>
   );
 }

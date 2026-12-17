@@ -3,6 +3,7 @@
 import React, { useState, useCallback } from 'react';
 import { motion, MotionConfig } from 'motion/react';
 import { useApp } from '@/context/app-context';
+import { useAuth } from '@/context/auth-context';
 import type { CaseDetailsTab } from '@/context/app-context.types';
 import { normalizeCaseStatus } from '@/lib/case-status';
 import { CaseReviewApprovalModal } from '@/components/cases/case-review-approval-modal';
@@ -25,6 +26,7 @@ export interface CaseDetailsModalProps {
 }
 
 export function CaseDetailsModal({ initialTab }: CaseDetailsModalProps = {}) {
+  const { user } = useAuth();
   const {
     selectedCaseId,
     setSelectedCaseId,
@@ -78,6 +80,8 @@ export function CaseDetailsModal({ initialTab }: CaseDetailsModalProps = {}) {
     canonicalStatus === 'pending_review' || canonicalStatus === 'needs_revision';
   const showManagerReviewBtn =
     permissions.canManageCases && !data.isResearcherPOV && isPendingApproval;
+  const showStartFieldSurveyBtn =
+    permissions.canManageCases && !data.isResearcherPOV && canonicalStatus === 'draft';
 
   return (
     <ModalPortal>
@@ -201,6 +205,11 @@ export function CaseDetailsModal({ initialTab }: CaseDetailsModalProps = {}) {
           <DetailsFooter
             canManageCases={permissions.canManageCases}
             showManagerReviewBtn={showManagerReviewBtn}
+            showStartFieldSurveyBtn={showStartFieldSurveyBtn}
+            onStartFieldSurvey={() => {
+              openFieldSurvey(currentCase.id);
+              sheet.finalizeClose();
+            }}
             onOpenReviewApproval={() => setIsReviewApprovalOpen(true)}
             onEditCase={() => setEditingCase(currentCase)}
             onClose={sheet.requestClose}
@@ -212,7 +221,7 @@ export function CaseDetailsModal({ initialTab }: CaseDetailsModalProps = {}) {
           showExceptionDialog={showExceptionDialog}
           onCloseException={() => setShowExceptionDialog(false)}
           onApproveException={(reason) => {
-            approveCaseException(currentCase.id, currentUserRole === 'admin' ? 'أ. أحمد الجزار (الإدارة)' : 'المسؤول المعتمد', reason);
+            approveCaseException(currentCase.id, user?.name?.trim() || 'الإدارة', reason);
             setShowExceptionDialog(false);
           }}
           showReassignDialog={showReassignDialog}

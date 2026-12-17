@@ -73,6 +73,8 @@ export interface AppContextType {
   editingCase: BeneficiaryCase | null;
   setEditingCase: (c: BeneficiaryCase | null) => void;
   isHydrated: boolean;
+  isSupabaseHydrated: boolean;
+  refreshFromSupabase?: () => Promise<boolean>;
 
   // Permissions
   permissions: {
@@ -107,6 +109,9 @@ export interface AppContextType {
   // New Modal triggers for universal access
   isNewCaseModalOpen: boolean;
   setIsNewCaseModalOpen: (open: boolean) => void;
+  newCaseDefaultResearcher: string | null;
+  setNewCaseDefaultResearcher: (name: string | null) => void;
+  openNewCaseModal: (defaultResearcher?: string) => void;
   isNewDonationModalOpen: boolean;
   setIsNewDonationModalOpen: (open: boolean) => void;
   isFieldSurveyModalOpen: boolean;
@@ -121,7 +126,7 @@ export interface AppContextType {
   metrics: AppContextMetrics;
 
   // Actions
-  addCase: (caseData: Omit<BeneficiaryCase, 'id' | 'code' | 'historicalAssistanceTotal' | 'isVisitOverdue'>) => { success: boolean; error?: string; caseId?: string };
+  addCase: (caseData: Omit<BeneficiaryCase, 'id' | 'code' | 'historicalAssistanceTotal' | 'isVisitOverdue'>) => { success: boolean; error?: string; caseId?: string; caseCode?: string };
   updateCase: (id: string, updates: Partial<BeneficiaryCase>) => void;
   changeCaseStatus: (id: string, status: CaseStatus, reason?: string) => void;
   approveCaseReview: (id: string, notes?: string) => void;
@@ -205,7 +210,7 @@ export interface AppContextType {
       passwordHash?: string;
       passwordUpdatedAt?: string;
     }
-  ) => ResearcherProfile;
+  ) => Promise<{ success: boolean; researcher?: ResearcherProfile; error?: string }>;
   updateResearcher: (
     id: string,
     updates: Partial<
@@ -222,9 +227,12 @@ export interface AppContextType {
         | 'passwordHash'
         | 'passwordUpdatedAt'
       >
-    >
-  ) => void;
-  toggleResearcherStatus: (id: string) => void;
+    >,
+    options?: { skipAdminApi?: boolean }
+  ) => Promise<{ success: boolean; researcher?: ResearcherProfile; error?: string }>;
+  toggleResearcherStatus: (
+    id: string
+  ) => Promise<{ success: boolean; researcher?: ResearcherProfile; error?: string }>;
   submitCaseStudyReport: (report: CaseStudyReport) => void;
 
   // PWA Offline Sync Engine

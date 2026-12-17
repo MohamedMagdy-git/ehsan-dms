@@ -37,6 +37,7 @@ export interface MemberMedicalBlock {
   healthCoverage: HealthCoverageType | '';
   latestReportDate: string;
   attachments: MemberMedicalAttachments;
+  attachmentMeta?: Record<string, SurveyAttachmentItem>;
 }
 
 export interface IdentityAttachments {
@@ -112,6 +113,7 @@ export interface SurveyChildEntry {
   workStatus: ChildWorkStatus | '';
   medical: MemberMedicalBlock;
   identityDocs: IdentityAttachments;
+  attachmentMeta?: Record<string, SurveyAttachmentItem>;
 }
 
 export interface SurveySection3Children {
@@ -137,6 +139,7 @@ export interface SurveyRelativeEntry {
   workAbility: BreadwinnerWorkAbility | '';
   medical: MemberMedicalBlock;
   identityDocs: IdentityAttachments;
+  attachmentMeta?: Record<string, SurveyAttachmentItem>;
 }
 
 export interface SurveySection4Relatives {

@@ -89,6 +89,50 @@ function ResearcherCompactSignature({
   );
 }
 
+function RoleVisualSignature({ enableCycle }: { enableCycle: boolean }) {
+  const prefersReducedMotion = useReducedMotion();
+  const [phraseIndex, setPhraseIndex] = useState(0);
+
+  const shouldCycle = enableCycle && !prefersReducedMotion;
+
+  useEffect(() => {
+    if (!shouldCycle) return;
+    const timer = window.setInterval(() => {
+      setPhraseIndex((prev) => (prev + 1) % RESEARCHER_SIGNATURE_PHRASES.length);
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [shouldCycle]);
+
+  const activeIndex = shouldCycle ? phraseIndex : 0;
+  const activeText = RESEARCHER_SIGNATURE_PHRASES[activeIndex];
+  const isLongPhrase = activeIndex === 1;
+
+  const textClass = isLongPhrase
+    ? 'font-aref-ruqaa font-normal text-teal-200/95 text-sm sm:text-base md:text-[13px] lg:text-sm xl:text-[15px] leading-none drop-shadow-[0_1px_3px_rgba(0,0,0,0.45)] whitespace-nowrap pb-0.5'
+    : 'font-aref-ruqaa font-normal text-teal-200/95 text-xl sm:text-2xl leading-none drop-shadow-[0_1px_3px_rgba(0,0,0,0.45)] whitespace-nowrap';
+
+  if (!shouldCycle) {
+    return <span className={`${textClass} shrink-0`}>{activeText}</span>;
+  }
+
+  return (
+    <span className="inline-flex items-end justify-end min-h-[24px] select-none shrink-0">
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.span
+          key={activeText}
+          initial={{ opacity: 0, y: 4 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -4 }}
+          transition={{ duration: 0.6, ease: 'easeInOut' }}
+          className={textClass}
+        >
+          {activeText}
+        </motion.span>
+      </AnimatePresence>
+    </span>
+  );
+}
+
 function RoleCardVisual({
   imageSrc,
   caption,
@@ -124,13 +168,8 @@ function RoleCardVisual({
       <div className="absolute inset-0 ring-1 ring-inset ring-white/10 pointer-events-none" />
 
       {/* Smooth Feathered Bottom Gradient Overlay (Zero Hard Edges) */}
-      <div className="absolute inset-x-0 bottom-0 z-10 w-full px-3.5 pt-14 pb-2.5 bg-gradient-to-t from-black/85 via-black/45 to-transparent flex items-end justify-between gap-2">
-        <span className="text-white/95 text-xs font-medium tracking-wide drop-shadow-sm truncate pb-0.5">
-          {caption}
-        </span>
-        <span className="font-aref-ruqaa font-normal text-teal-200/95 text-xl sm:text-2xl leading-none drop-shadow-[0_1px_3px_rgba(0,0,0,0.45)] shrink-0">
-          إحسان
-        </span>
+      <div className="absolute inset-x-0 bottom-0 z-10 w-full px-3.5 pt-14 pb-2.5 bg-gradient-to-t from-black/85 via-black/45 to-transparent flex items-end justify-end">
+        <RoleVisualSignature enableCycle={role === 'admin'} />
       </div>
     </div>
   );

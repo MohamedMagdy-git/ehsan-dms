@@ -4,8 +4,10 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { useApp } from '@/context/app-context';
+import { useAuth } from '@/context/auth-context';
 import { useToast } from '@/context/toast-context';
 import { ModalPortal } from '@/components/ui/modal-portal';
+import { Tooltip } from '@/components/ui/tooltip';
 import {
   doesDraftAllocationNeedSync,
   formatAllocationCycleDropdownLabel,
@@ -44,16 +46,19 @@ import {
 } from '@/services/excel-export';
 import { MoneyDisplay } from '@/components/common/money-display';
 import { NewAllocationCycleModal } from '@/components/allocation/new-allocation-cycle-modal';
+import { AllocationEmptyState } from '@/components/allocation/allocation-empty-state';
 import { BudgetCeilingSliderRow } from '@/components/allocation/budget-ceiling-slider-row';
 import { DeliveryNoteModal } from '@/components/allocation/delivery-note-modal';
 import { EmergencyProposalsSection } from '@/components/allocation/emergency-proposals-section';
 import { CustomSelect } from '@/components/ui/custom-select';
-import { CASE_STATUS_META } from '@/lib/case-status';
+import { CASE_STATUS_META, normalizeCaseStatus } from '@/lib/case-status';
 import {
   calculateWaterfallSummary,
   getManualExceptionCandidates,
   getPendingOneTimeProposals,
   isDirectDeductionItem,
+  isOneTimeEmergencyRecommendation,
+  isStrictRegularEligible,
   validateAllocationBeforeApproval,
 } from '@/lib/allocation-waterfall';
 import {
@@ -64,6 +69,8 @@ import {
   buildCycleCustodyDeliveryItem,
   formatCaseCountArabic,
 } from '@/lib/delivery-proof-helpers';
+import { usePagination } from '@/hooks/use-pagination';
+import { DataPagination } from '@/components/shared/data-pagination';
 
 const getPriorityMeta = (priority: PriorityLevel): { label: string; className: string } => {
   switch (priority) {
@@ -607,6 +614,7 @@ function ExpandedCaseDecisionGrid({
 }
 
 export function AllocationView() {
+  const { user } = useAuth();
   const {
     allocations,
     generateOrRefreshAllocation,
@@ -635,14 +643,16 @@ export function AllocationView() {
     confirmCustodyItemDelivered,
     revertCustodyItemDelivery,
     setActiveSection,
+    setCasesTargetFilter,
     setReportsTargetPeriod,
+    setIsNewCaseModalOpen,
     setIsNewDonationModalOpen,
   } = useApp();
 
   // عزل اختيار الدورة محلياً داخل شاشة توزيع الميزانية (Local State) لمنع تسريب الفلتر للصفحة الرئيسية
   const [selectedPeriod, setSelectedPeriod] = useState<string>(() => {
     const entries = Object.entries(allocations);
-    if (entries.length === 0) return '2026-10';
+    if (entries.length === 0) return new Date().toISOString().slice(0, 7);
     const drafts = entries.filter(([, a]) => a.status === 'draft');
     if (drafts.length > 0) {
       return [...drafts].sort(([, a], [, b]) =>
@@ -685,7 +695,9 @@ export function AllocationView() {
     fundedCount: number;
     totalAllocated: number;
   } | null>(null);
-  const [approverName, setApproverName] = useState('أ. أحمد الجزار (رئيس المبادرة)');
+  const [approverName, setApproverName] = useState(
+    () => user?.name?.trim() || currentSessionProfile?.name || 'الإدارة'
+  );
   const [generalApprovalNoteInput, setGeneralApprovalNoteInput] = useState('');
 
   const [showUnlockDialog, setShowUnlockDialog] = useState(false);
@@ -905,7 +917,7 @@ export function AllocationView() {
       setUnlockError('اكتب سبب فتح التعديل عشان يتسجل في سجل المراجعة');
       return;
     }
-    const adminName = currentSessionProfile?.name || 'أ. أحمد الجزار (مدير النظام)';
+    const adminName = user?.name?.trim() || currentSessionProfile?.name || 'الإدارة';
     unlockAllocation(currentPeriod, adminName, unlockReasonInput.trim());
     setShowUnlockDialog(false);
     setUnlockReasonInput('');
@@ -1203,57 +1215,67 @@ export function AllocationView() {
     };
   }, [directDeductionItems, regularItems, searchQuery, selectedPriorityFilter, caseMap]);
 
+  const rosterTopRef = useRef<HTMLDivElement>(null);
+  const {
+    page: rosterPage,
+    pageSize: rosterPageSize,
+    totalItems: rosterTotalItems,
+    startIndex: rosterStartIndex,
+    paginatedItems: paginatedUnifiedItems,
+    setPage: setRosterPage,
+    setPageSize: setRosterPageSize,
+  } = usePagination(unifiedFilteredItems, {
+    resetKey: `${currentPeriod}|${searchQuery.trim()}|${selectedPriorityFilter}`,
+    scrollTargetRef: rosterTopRef,
+  });
+
+  const updateIntervalDays = getDataUpdateIntervalDays(scoringConfig);
+  const eligibleCasesCount = cases.filter(
+    (c) =>
+      isStrictRegularEligible(c, updateIntervalDays) ||
+      (normalizeCaseStatus(c.status, c.isVisitOverdue) === 'approved' &&
+        isOneTimeEmergencyRecommendation(c) &&
+        !c.oneTimeAidFulfilledCycleId)
+  ).length;
+  const pendingReviewCasesCount = cases.filter((c) => {
+    const canonical = normalizeCaseStatus(c.status, c.isVisitOverdue);
+    return canonical === 'pending_review' || canonical === 'needs_revision';
+  }).length;
+  const allocationOptions = Object.entries(allocations).map(([key, alloc]) => ({
+    value: key,
+    label: formatAllocationCycleDropdownLabel(alloc, key),
+  }));
+
   if (!currentAllocation) {
     return (
       <>
-        <div className="p-8 text-center bg-white rounded-xl border border-slate-200/80 shadow-none space-y-4">
-          <div className="inline-block w-full max-w-xs">
-            <CustomSelect
-              size="sm"
-              value={currentPeriod}
-              onChange={(selected) => {
-                setCurrentPeriod(selected);
-                if (!allocations[selected]) {
-                  generateOrRefreshAllocation(selected);
-                } else if (allocations[selected].status === 'draft') {
-                  syncDraftAllocations(selected);
-                }
-              }}
-              options={Object.entries(allocations).map(([key, alloc]) => ({
-                value: key,
-                label: formatAllocationCycleDropdownLabel(alloc, key),
-              }))}
-              prefix={
-                <>
-                  <Calendar size={14} className="text-slate-400" />
-                  <span className="text-slate-500 font-medium">الدورة:</span>
-                </>
-              }
-              ariaLabel="اختيار دورة الصرف"
-              triggerClassName="bg-slate-50 border-slate-200/80 font-semibold"
-            />
-          </div>
-          <p className="text-slate-600 font-semibold text-sm">لسه متعملش مقترح توزيع للدورة دي</p>
-          <div className="flex items-center justify-center gap-2 flex-wrap">
-            {permissions.canEditAllocation && (
-              <button
-                type="button"
-                onClick={() => setIsNewCycleModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 bg-white border border-slate-200/80 hover:bg-slate-50 hover:text-[var(--brand-primary)] text-slate-700 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
-              >
-                <Plus size={14} />
-                <span>فتح دورة صرف جديدة</span>
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => generateOrRefreshAllocation(currentPeriod, budgetInput)}
-              className="px-4 py-2 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
-            >
-              تجهيز مقترح الميزانية
-            </button>
-          </div>
-        </div>
+        <AllocationEmptyState
+          availableTreasuryBalance={actualUnrestricted}
+          eligibleCasesCount={eligibleCasesCount}
+          pendingReviewCasesCount={pendingReviewCasesCount}
+          canEditAllocation={permissions.canEditAllocation}
+          allocationOptions={allocationOptions}
+          currentPeriod={currentPeriod}
+          onSelectPeriod={(selected) => {
+            setCurrentPeriod(selected);
+            if (!allocations[selected]) {
+              generateOrRefreshAllocation(selected);
+            } else if (allocations[selected].status === 'draft') {
+              syncDraftAllocations(selected);
+            }
+          }}
+          onOpenNewDonation={() => setIsNewDonationModalOpen(true)}
+          onOpenNewCase={() => setIsNewCaseModalOpen(true)}
+          onReviewPendingCases={() => {
+            setCasesTargetFilter('awaiting_approval');
+            setActiveSection('cases');
+          }}
+          onPrepareFirstCycle={() => {
+            setBudgetInput(actualUnrestricted);
+            generateOrRefreshAllocation(currentPeriod, actualUnrestricted);
+          }}
+          onOpenNewCycleModal={() => setIsNewCycleModalOpen(true)}
+        />
         <NewAllocationCycleModal
           isOpen={isNewCycleModalOpen}
           onClose={() => setIsNewCycleModalOpen(false)}
@@ -1293,10 +1315,9 @@ export function AllocationView() {
                 syncDraftAllocations(selected);
               }
             }}
-            options={Object.entries(allocations).map(([key, alloc]) => ({
-              value: key,
-              label: formatAllocationCycleDropdownLabel(alloc, key),
-            }))}
+            options={allocationOptions}
+            placeholder="لا توجد دورات صرف بعد"
+            disabled={allocationOptions.length === 0}
             prefix={
               <>
                 <Calendar size={14} className="text-slate-400 shrink-0" />
@@ -1934,7 +1955,10 @@ export function AllocationView() {
       )}
 
       {/* 5. Clean Data-Only Unified Pinned Disbursement Table Card */}
-      <div className="bg-white rounded-xl border border-slate-200/80 shadow-none overflow-hidden">
+      <div
+        ref={rosterTopRef}
+        className="bg-white rounded-xl border border-slate-200/80 shadow-none overflow-hidden scroll-mt-4"
+      >
         {/* Clean Table Card Header with Subtle Percentage Pill */}
         <div className="px-4 py-3 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 min-w-0">
@@ -1997,7 +2021,7 @@ export function AllocationView() {
                     </td>
                   </tr>
                 ) : (
-                  unifiedFilteredItems.map((item, idx) => {
+                  paginatedUnifiedItems.map((item, idx) => {
                     const c = caseMap.get(item.caseId);
                     const isPinnedDirect = isDirectDeductionItem(item);
                     const isExcluded = item.isExcluded;
@@ -2019,7 +2043,7 @@ export function AllocationView() {
                       item.deliveredDate;
                     const isDelivered =
                       deliveredCustodyIds.includes(custodyItemId) || Boolean(deliveredDate);
-                    const regularSerial = idx - filteredPinnedItems.length + 1;
+                    const regularSerial = rosterStartIndex + idx - filteredPinnedItems.length + 1;
 
                     return (
                       <React.Fragment key={item.id}>
@@ -2216,54 +2240,62 @@ export function AllocationView() {
                               const savedDeliveryNote = item.deliveryNote?.trim() || '';
                               const hasDeliveryNote = Boolean(savedDeliveryNote);
                               const noteButton = permissions.canEditAllocation ? (
-                                <button
-                                  type="button"
-                                  onClick={() => setDeliveryNoteTarget(item)}
-                                  className={`p-1.5 rounded-lg transition-colors cursor-pointer shrink-0 ${
-                                    hasDeliveryNote
-                                      ? 'text-[#005756] bg-[#005756]/10 hover:bg-[#005756]/15'
-                                      : 'text-slate-400 hover:text-slate-600 hover:bg-slate-100'
-                                  }`}
-                                  title={hasDeliveryNote ? savedDeliveryNote : 'إضافة ملاحظة تسليم'}
-                                  aria-label={
-                                    hasDeliveryNote
-                                      ? `تعديل ملاحظة تسليم ${item.caseName}`
-                                      : `إضافة ملاحظة تسليم لـ ${item.caseName}`
+                                <Tooltip
+                                  label={
+                                    hasDeliveryNote ? 'تعديل ملاحظة تسليم' : 'إضافة ملاحظة تسليم'
                                   }
                                 >
-                                  <MessageSquarePlus size={15} />
-                                </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setDeliveryNoteTarget(item)}
+                                    className={`p-1.5 rounded-lg transition-colors cursor-pointer shrink-0 ${
+                                      hasDeliveryNote
+                                        ? 'text-[#005756] bg-[#005756]/10 hover:bg-[#005756]/15'
+                                        : 'text-slate-400 hover:text-slate-600 hover:bg-slate-100'
+                                    }`}
+                                    aria-label={
+                                      hasDeliveryNote
+                                        ? `تعديل ملاحظة تسليم ${item.caseName}`
+                                        : `إضافة ملاحظة تسليم لـ ${item.caseName}`
+                                    }
+                                  >
+                                    <MessageSquarePlus size={15} />
+                                  </button>
+                                </Tooltip>
                               ) : null;
 
                               if (!isApproved && permissions.canEditAllocation) {
                                 return isPinnedDirect ? (
                                   <div className="flex items-center justify-center gap-1.5">
                                     {noteButton}
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        removeDirectDeductionItem(currentPeriod, item.id);
-                                        toast.info('تمت إزالة البند من الاستقطاعات المباشرة وإعادة التوزيع');
-                                      }}
-                                      className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50/70 rounded-lg transition-colors cursor-pointer"
-                                      title="حذف الاستقطاع المباشر وإعادة التوزيع"
-                                      aria-label={`حذف ${item.caseName}`}
-                                    >
-                                      <Trash2 size={15} />
-                                    </button>
+                                    <Tooltip label="حذف الاستقطاع المباشر">
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          removeDirectDeductionItem(currentPeriod, item.id);
+                                          toast.info('تمت إزالة البند من الاستقطاعات المباشرة وإعادة التوزيع');
+                                        }}
+                                        className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50/70 rounded-lg transition-colors cursor-pointer"
+                                        aria-label={`حذف ${item.caseName}`}
+                                      >
+                                        <Trash2 size={15} />
+                                      </button>
+                                    </Tooltip>
                                   </div>
                                 ) : (
                                   <div className="flex items-center justify-center gap-1.5">
                                     {noteButton}
                                     {!isExcluded ? (
-                                      <button
-                                        type="button"
-                                        onClick={() => setExcludingItemId(item.id)}
-                                        className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50/70 rounded-lg transition-colors cursor-pointer"
-                                        title="استبعاد مؤقت من الدفعة"
-                                      >
-                                        <Ban size={15} />
-                                      </button>
+                                      <Tooltip label="استبعاد مؤقت من الدفعة">
+                                        <button
+                                          type="button"
+                                          onClick={() => setExcludingItemId(item.id)}
+                                          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50/70 rounded-lg transition-colors cursor-pointer"
+                                          aria-label={`استبعاد ${item.caseName} مؤقتاً من الدفعة`}
+                                        >
+                                          <Ban size={15} />
+                                        </button>
+                                      </Tooltip>
                                     ) : (
                                       <button
                                         type="button"
@@ -2389,7 +2421,7 @@ export function AllocationView() {
               مفيش حالات مطابقة للبحث أو التصفية
             </div>
           ) : (
-            unifiedFilteredItems.map((item) => {
+            paginatedUnifiedItems.map((item) => {
               const c = caseMap.get(item.caseId);
               const isPinnedDirect = isDirectDeductionItem(item);
               const isExcluded = item.isExcluded;
@@ -2698,6 +2730,14 @@ export function AllocationView() {
             })
           )}
         </div>
+
+        <DataPagination
+          page={rosterPage}
+          pageSize={rosterPageSize}
+          totalItems={rosterTotalItems}
+          onPageChange={setRosterPage}
+          onPageSizeChange={setRosterPageSize}
+        />
       </div>
       </motion.div>
 

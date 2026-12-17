@@ -56,7 +56,7 @@ const TRANSITION_CLASSES: Record<TransitionDir, string> = {
 };
 
 function ResearcherPortalContent() {
-  const { user: authUser, logout } = useAuth();
+  const { user: authUser, isDemoMode, logout } = useAuth();
   const {
     cases: appCases, caseNotes, researcherProfiles, allocations,
     deliveredCustodyIds, deliveredDates, getDeliveredDate,
@@ -75,7 +75,9 @@ function ResearcherPortalContent() {
   const [intakeInitialStep, setIntakeInitialStep] = useState<number | undefined>(undefined);
   const [currentView, setCurrentView] = useState<ResearcherViewMode>('home');
   const [transitionDir, setTransitionDir] = useState<TransitionDir>('fade');
-  const [checklistItems] = useState<ChecklistItem[]>(SAMPLE_CHECKLIST_ITEMS);
+  const [checklistItems] = useState<ChecklistItem[]>(() =>
+    isDemoMode ? SAMPLE_CHECKLIST_ITEMS : []
+  );
 
   useEffect(() => {
     const bump = () => setDraftVersion((v) => v + 1);
@@ -96,6 +98,7 @@ function ResearcherPortalContent() {
     listItems,
   } = useResearcherPortalData({
     authUser,
+    isDemoMode,
     appCases,
     researcherProfiles,
     draftVersion,

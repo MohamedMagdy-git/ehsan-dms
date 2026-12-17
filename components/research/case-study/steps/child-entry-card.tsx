@@ -157,6 +157,10 @@ export function ChildEntryCard({
         age={child.age}
         identityDocs={child.identityDocs}
         onChange={(nextDocs) => onUpdate((prev) => ({ ...prev, identityDocs: nextDocs }))}
+        attachmentMeta={child.attachmentMeta}
+        onAttachmentMetaChange={(nextMeta) =>
+          onUpdate((prev) => ({ ...prev, attachmentMeta: nextMeta }))
+        }
         memberPrefix={memberPrefix}
       />
 

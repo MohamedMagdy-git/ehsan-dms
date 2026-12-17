@@ -5,10 +5,11 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ArrowLeft } from 'lucide-react';
 import { IhsanLogo } from '@/components/ui/ihsan-logo';
 import {
-  CompletionStatusPreviewCard,
-  DraftTrackingPreviewCard,
-  SmartSurveyPreviewCard,
-} from './onboarding-preview-cards';
+  DeliverySlideCard,
+  FollowUpNotesSlideCard,
+  OfflineDraftSlideCard,
+  SmartSurveySlideCard,
+} from '@/components/researcher/onboarding-tour-slides';
 
 export interface ResearcherOnboardingProps {
   mode?: 'first-launch' | 'replay';
@@ -28,21 +29,28 @@ const SLIDES: OnboardingSlide[] = [
     title: 'استمارة ذكية بتمشي معاك في الزيارة',
     description:
       'سجّل بيانات الأسرة خطوة بخطوة، والتطبيق هيفتحلك بس الأسئلة اللي تخص حالتها، وتقدر تتخطى أي بند مؤقتاً من غير ما تتعطل.',
-    renderPreview: () => <SmartSurveyPreviewCard />,
+    renderPreview: () => <SmartSurveySlideCard />,
   },
   {
-    id: 'draft-tracking',
-    title: 'شغلك محفوظ ونواقصك قدام عينك',
+    id: 'offline-drafts',
+    title: 'شغلك محفوظ حتى لو الإنترنت قطع',
     description:
-      'كل بياناتك بتتحفظ أول بأول كمسودة على موبايلك، وشيت متابعة الاستمارة بيجمعلك البنود الناقصة بس عشان ترجعلها في أي وقت.',
-    renderPreview: () => <DraftTrackingPreviewCard />,
+      'إجاباتك والمرفقات بتتحفظ تلقائياً على جهازك كمسودة، وأي دراسة تبعتها بدون شبكة بتتزامن تلقائياً فور عودة الاتصال.',
+    renderPreview: () => <OfflineDraftSlideCard />,
   },
   {
-    id: 'completion-status',
-    title: 'متابعة واضحة لحد اعتماد الحالة',
+    id: 'followup-notes',
+    title: 'تابع حالة الملف ورد على الإدارة',
     description:
-      'أول ما يكمل الملف 100% ابعته للمراجعة، وتابع حالته وملاحظات فريق الإدارة لحظة بلحظة من مكان واحد.',
-    renderPreview: () => <CompletionStatusPreviewCard />,
+      'اعرف حالة كل ملف أول بأول، واستقبل ملاحظات فريق المراجعة ورد عليها مباشرة من نفس الشاشة.',
+    renderPreview: () => <FollowUpNotesSlideCard />,
+  },
+  {
+    id: 'delivery',
+    title: 'أكّد تسليم المساعدة بضغطة واحدة',
+    description:
+      'من تبويب «التسليم» راجع طريقة الصرف وأكّد تسليم المساعدة للأسرة بتاريخ اليوم حتى لو بدون إنترنت.',
+    renderPreview: () => <DeliverySlideCard />,
   },
 ];
 
@@ -198,19 +206,46 @@ export function ResearcherOnboarding({
               }
               className="space-y-6"
             >
-              {/* Calm Preview Showcase Frame */}
-              <div className="rounded-3xl bg-slate-50/90 border border-slate-200/80 px-4 py-7 flex items-center justify-center min-h-[252px]">
+              {/* Calm Showcase Canvas */}
+              <motion.div
+                initial={reduced ? false : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={
+                  reduced
+                    ? { duration: 0.1 }
+                    : { duration: 0.24, ease: [0.22, 1, 0.36, 1] }
+                }
+                className="bg-slate-50/80 border border-slate-200/80 rounded-2xl p-4 flex items-center justify-center min-h-[248px]"
+              >
                 {currentSlide.renderPreview()}
-              </div>
+              </motion.div>
 
-              {/* Slide Copy */}
+              {/* Staggered Slide Copy */}
               <div className="text-center px-2 space-y-2.5">
-                <h1 className="text-xl font-bold text-slate-900 leading-snug tracking-tight">
+                <motion.h1
+                  initial={reduced ? false : { opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={
+                    reduced
+                      ? { duration: 0.1 }
+                      : { duration: 0.24, delay: 0.07, ease: [0.22, 1, 0.36, 1] }
+                  }
+                  className="text-xl font-bold text-slate-900 leading-snug tracking-tight"
+                >
                   {currentSlide.title}
-                </h1>
-                <p className="text-sm text-slate-600 leading-relaxed">
+                </motion.h1>
+                <motion.p
+                  initial={reduced ? false : { opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={
+                    reduced
+                      ? { duration: 0.1 }
+                      : { duration: 0.24, delay: 0.14, ease: [0.22, 1, 0.36, 1] }
+                  }
+                  className="text-sm text-slate-600 leading-relaxed"
+                >
                   {currentSlide.description}
-                </p>
+                </motion.p>
               </div>
             </motion.div>
           </AnimatePresence>
@@ -248,13 +283,7 @@ export function ResearcherOnboarding({
             onClick={handleNext}
             className="w-full h-12 rounded-2xl bg-[#005756] hover:bg-[#004746] active:scale-[0.99] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all cursor-pointer"
           >
-            <span>
-              {isLastStep
-                ? isReplay
-                  ? 'فهمت، العودة'
-                  : 'ابدأ الآن'
-                : 'التالي'}
-            </span>
+            <span>{isLastStep ? 'فهمت، ابدأ الآن' : 'التالي'}</span>
             {!isLastStep && <ArrowLeft size={16} aria-hidden="true" />}
           </button>
         </footer>

@@ -7,12 +7,12 @@ import {
   CalendarDays,
   ChevronLeft,
   Compass,
+  DoorOpen,
   Download,
   FolderHeart,
   HelpCircle,
   Info,
   LayoutDashboard,
-  LogOut,
   Phone,
   Plus,
 } from 'lucide-react';
@@ -108,7 +108,7 @@ export function MoreView({
       <h1 className="text-slate-900 font-bold text-xl tracking-tight">المزيد</h1>
 
       {/* Researcher Profile Card */}
-      <div className="rounded-2xl bg-white border border-slate-200/80 p-4 space-y-3">
+      <div className="rounded-2xl bg-white border border-slate-200/70 p-4 space-y-3">
         <div className="flex items-center gap-3">
           <div className="relative w-12 h-12 rounded-full bg-[#005756]/10 border border-[#005756]/20 flex items-center justify-center text-[#005756] font-bold text-base shrink-0">
             <span>{initial}</span>
@@ -144,7 +144,7 @@ export function MoreView({
       </div>
 
       {/* Primary Actions List */}
-      <div className="rounded-2xl bg-white border border-slate-200/80 divide-y divide-slate-100 overflow-hidden">
+      <div className="rounded-2xl bg-white border border-slate-200/70 divide-y divide-slate-100 overflow-hidden">
         <button
           type="button"
           onClick={onNewCase}
@@ -262,43 +262,78 @@ export function MoreView({
         )}
       </div>
 
-      {/* Sign Out Card */}
-      <div className="rounded-2xl bg-white border border-slate-200/80 overflow-hidden">
-        {!confirmLogout ? (
-          <button
-            type="button"
-            onClick={() => setConfirmLogout(true)}
-            className="w-full px-4 py-3.5 flex items-center justify-between text-right hover:bg-rose-50/50 active:bg-rose-50 transition-colors cursor-pointer"
-          >
-            <span className="flex items-center gap-2.5 text-sm font-semibold text-rose-700">
-              <LogOut size={17} className="text-rose-600" aria-hidden="true" />
-              <span>تسجيل الخروج</span>
-            </span>
-            <ChevronLeft size={16} className="text-rose-300" aria-hidden="true" />
-          </button>
-        ) : (
-          <div className="p-4 space-y-3 bg-rose-50/40">
-            <p className="text-xs font-semibold text-slate-800 leading-relaxed">
-              هل تريد تسجيل الخروج من حسابك الآن؟
-            </p>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={onLogout}
-                className="flex-1 h-9 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition-colors cursor-pointer"
-              >
-                تأكيد تسجيل الخروج
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmLogout(false)}
-                className="h-9 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
-              >
-                تراجع
-              </button>
+      {/* Sign Out Card (Smooth Inline Morph) */}
+      <div
+        className={`rounded-2xl border overflow-hidden transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+          confirmLogout
+            ? 'bg-rose-50/35 border-rose-200/70'
+            : 'bg-white border-slate-200/70'
+        }`}
+      >
+        <div
+          aria-hidden={confirmLogout}
+          className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+            confirmLogout
+              ? 'grid-rows-[0fr] opacity-0 pointer-events-none'
+              : 'grid-rows-[1fr] opacity-100'
+          }`}
+        >
+          <div className="overflow-hidden">
+            <button
+              type="button"
+              tabIndex={confirmLogout ? -1 : undefined}
+              onClick={() => setConfirmLogout(true)}
+              className={`w-full px-4 py-3.5 flex items-center justify-between text-right hover:bg-rose-50/35 active:bg-rose-50/50 active:scale-[0.98] transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none cursor-pointer ${
+                confirmLogout ? '-translate-y-1' : 'translate-y-0'
+              }`}
+            >
+              <span className="flex items-center gap-2.5 text-sm font-semibold text-rose-700/85">
+                <DoorOpen size={17} className="text-rose-600/80" aria-hidden="true" />
+                <span>تسجيل الخروج</span>
+              </span>
+              <ChevronLeft size={16} className="text-slate-400" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        <div
+          aria-hidden={!confirmLogout}
+          className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+            confirmLogout
+              ? 'grid-rows-[1fr] opacity-100'
+              : 'grid-rows-[0fr] opacity-0 pointer-events-none'
+          }`}
+        >
+          <div className="overflow-hidden">
+            <div
+              className={`p-4 space-y-3 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                confirmLogout ? 'translate-y-0 opacity-100' : 'translate-y-1.5 opacity-0'
+              }`}
+            >
+              <p className="text-xs font-semibold text-slate-700 leading-relaxed">
+                هل تريد تسجيل الخروج من حسابك الآن؟
+              </p>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  tabIndex={confirmLogout ? undefined : -1}
+                  onClick={onLogout}
+                  className="flex-1 h-9 px-3 rounded-xl bg-rose-700 hover:bg-rose-800 active:scale-[0.98] text-white text-xs font-semibold transition-all duration-150 motion-reduce:transition-none cursor-pointer"
+                >
+                  تأكيد تسجيل الخروج
+                </button>
+                <button
+                  type="button"
+                  tabIndex={confirmLogout ? undefined : -1}
+                  onClick={() => setConfirmLogout(false)}
+                  className="h-9 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-[0.98] text-slate-600 text-xs font-semibold transition-all duration-150 motion-reduce:transition-none cursor-pointer"
+                >
+                  تراجع
+                </button>
+              </div>
             </div>
           </div>
-        )}
+        </div>
       </div>
 
       <p className="text-center text-[11px] text-slate-400 pt-1">

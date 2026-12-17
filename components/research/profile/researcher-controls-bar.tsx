@@ -68,7 +68,7 @@ export function ResearcherControlsBar({
                 c.assignedResearcher?.trim() === r.name.trim() &&
                 normalizeCaseStatus(c.status, c.isVisitOverdue) !== 'deleted'
             ).length;
-            const inactiveSuffix = r.status === 'inactive' ? ' (موقوف مؤقتاً)' : '';
+            const inactiveSuffix = r.status === 'inactive' ? ' (حساب موقوف)' : '';
             const countLabel =
               count === 1
                 ? 'حالة واحدة'

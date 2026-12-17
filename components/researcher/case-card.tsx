@@ -39,7 +39,7 @@ export function CaseCard({
   const statusTheme = getResearcherStatusTheme(statusMeta.id);
   const displayCode = formatCaseCode(caseNo);
 
-  const cardClasses = `w-full text-right rounded-2xl border border-slate-200/80 p-4 bg-white shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/25 ${
+  const cardClasses = `w-full text-right rounded-2xl border border-slate-200/70 p-4 bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/25 ${
     statusMeta.id === 'deleted' ? 'opacity-75 ' : ''
   }${
     onClick

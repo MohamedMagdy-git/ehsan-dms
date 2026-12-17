@@ -217,20 +217,26 @@ export function buildResearcherCredentialsCopyText(params: {
   name: string;
   phone?: string;
   email?: string;
-  password: string;
+  password?: string;
+  portalUrl?: string;
 }): string {
-  const loginId =
-    params.phone && params.phone !== 'غير مسجل'
-      ? params.phone.trim()
-      : params.email && params.email !== 'غير مسجل'
+  const cleanEmail =
+    params.email && params.email.trim() && params.email.trim() !== 'غير مسجل'
       ? params.email.trim()
       : 'غير مسجل';
+  const cleanPassword = params.password?.trim() || '';
+  const cleanPortalUrl = params.portalUrl?.trim() || '';
 
   const lines = [
     'بيانات الدخول — منظومة إحسان للبحث الميداني',
     `الاسم: ${params.name.trim() || 'باحث ميداني'}`,
-    `رقم الموبايل أو البريد الإلكتروني: ${loginId}`,
-    `كلمة المرور المؤقتة: ${params.password.trim()}`,
+    `البريد الإلكتروني: ${cleanEmail}`,
   ];
+  if (cleanPassword) {
+    lines.push(`كلمة المرور: ${cleanPassword}`);
+  }
+  if (cleanPortalUrl) {
+    lines.push(`رابط بوابة الباحث: ${cleanPortalUrl}`);
+  }
   return lines.join('\n');
 }

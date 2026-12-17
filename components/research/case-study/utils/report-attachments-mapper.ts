@@ -2,6 +2,7 @@ import type {
   CaseStudyReport,
   IdentityAttachments,
   MemberMedicalBlock,
+  SurveyAttachmentItem,
   UnifiedMobileSurveyData,
 } from '@/types';
 
@@ -13,7 +14,8 @@ function collectMemberFiles(
   label: string,
   identityDocs: IdentityAttachments,
   medical: MemberMedicalBlock,
-  pushFile: (title: string, category: string, fileName?: string) => void
+  pushFile: (title: string, category: string, fileName?: string, url?: string) => void,
+  identityMeta?: Record<string, SurveyAttachmentItem>
 ): { hasAdultId: boolean; hasMinorCert: boolean; hasMedicalProof: boolean } {
   let hasAdultId = false;
   let hasMinorCert = false;
@@ -21,32 +23,68 @@ function collectMemberFiles(
 
   if (identityDocs.birthCertificate) {
     hasMinorCert = true;
-    pushFile(`شهادة ميلاد — ${label}`, 'family_records', identityDocs.birthCertificate);
+    pushFile(
+      `شهادة ميلاد — ${label}`,
+      'family_records',
+      identityDocs.birthCertificate,
+      identityMeta?.birthCertificate?.url
+    );
   }
   if (identityDocs.nationalIdFront) {
     hasAdultId = true;
-    pushFile(`بطاقة الرقم القومي (وش) — ${label}`, 'national_id', identityDocs.nationalIdFront);
+    pushFile(
+      `بطاقة الرقم القومي (وش) — ${label}`,
+      'national_id',
+      identityDocs.nationalIdFront,
+      identityMeta?.nationalIdFront?.url
+    );
   }
   if (identityDocs.nationalIdBack) {
     hasAdultId = true;
-    pushFile(`بطاقة الرقم القومي (ضهر) — ${label}`, 'national_id', identityDocs.nationalIdBack);
+    pushFile(
+      `بطاقة الرقم القومي (ضهر) — ${label}`,
+      'national_id',
+      identityDocs.nationalIdBack,
+      identityMeta?.nationalIdBack?.url
+    );
   }
   if (medical.hasIllness) {
     const att = medical.attachments;
+    const medMeta = medical.attachmentMeta;
     if (att.recentMedicalReport) {
       hasMedicalProof = true;
-      pushFile(`تقرير طبي حديث — ${label}`, 'medical_report', att.recentMedicalReport);
+      pushFile(
+        `تقرير طبي حديث — ${label}`,
+        'medical_report',
+        att.recentMedicalReport,
+        medMeta?.recentMedicalReport?.url
+      );
     }
     if (att.treatmentPrescription) {
       hasMedicalProof = true;
-      pushFile(`روشتة العلاج — ${label}`, 'medical_report', att.treatmentPrescription);
+      pushFile(
+        `روشتة العلاج — ${label}`,
+        'medical_report',
+        att.treatmentPrescription,
+        medMeta?.treatmentPrescription?.url
+      );
     }
     if (att.labTestsAndRays) {
       hasMedicalProof = true;
-      pushFile(`تحاليل وأشعة — ${label}`, 'medical_report', att.labTestsAndRays);
+      pushFile(
+        `تحاليل وأشعة — ${label}`,
+        'medical_report',
+        att.labTestsAndRays,
+        medMeta?.labTestsAndRays?.url
+      );
     }
     if (att.insuranceCard) {
-      pushFile(`كارت التأمين الصحي — ${label}`, 'income_proof', att.insuranceCard);
+      pushFile(
+        `كارت التأمين الصحي — ${label}`,
+        'income_proof',
+        att.insuranceCard,
+        medMeta?.insuranceCard?.url
+      );
     }
   }
   return { hasAdultId, hasMinorCert, hasMedicalProof };
@@ -101,13 +139,20 @@ export function extractSurveyReportAttachments(
       section2.fullName || 'عائل الأسرة',
       section2.identityDocs,
       section2.medical,
-      pushFile
+      pushFile,
+      section2.attachmentMeta
     )
   );
   if (section3.hasChildren) {
     section3.children.forEach((c, idx) =>
       applyFlags(
-        collectMemberFiles(c.name || `الابن ${idx + 1}`, c.identityDocs, c.medical, pushFile)
+        collectMemberFiles(
+          c.name || `الابن ${idx + 1}`,
+          c.identityDocs,
+          c.medical,
+          pushFile,
+          c.attachmentMeta
+        )
       )
     );
   }
@@ -118,7 +163,8 @@ export function extractSurveyReportAttachments(
           r.fullNameQuad || `فرد مقيم ${idx + 1}`,
           r.identityDocs,
           r.medical,
-          pushFile
+          pushFile,
+          r.attachmentMeta
         )
       )
     );

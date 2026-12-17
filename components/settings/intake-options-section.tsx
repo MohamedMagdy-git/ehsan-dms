@@ -121,10 +121,17 @@ export function IntakeOptionsSection({
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {items.map((item) => {
-              const isSystem = item.origin === 'system';
-              return (
-                <tr key={item.id} className="hover:bg-slate-50/40 transition-colors">
+            {items.length === 0 ? (
+              <tr>
+                <td colSpan={4} className="py-8 px-5 text-center text-xs text-slate-500">
+                  لا توجد عناصر مسجلة حالياً
+                </td>
+              </tr>
+            ) : (
+              items.map((item) => {
+                const isSystem = item.origin === 'system';
+                return (
+                  <tr key={item.id} className="hover:bg-slate-50/40 transition-colors">
                   <td className="py-3 px-5">
                     <div className="font-semibold text-slate-900">{item.label}</div>
                     {item.description && (
@@ -203,7 +210,8 @@ export function IntakeOptionsSection({
                   </td>
                 </tr>
               );
-            })}
+            })
+            )}
           </tbody>
         </table>
       </div>

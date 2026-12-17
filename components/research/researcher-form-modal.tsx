@@ -2,8 +2,9 @@
 
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { X, AlertTriangle } from 'lucide-react';
+import { X, AlertTriangle, Loader2 } from 'lucide-react';
 import type { ResearcherProfile } from '@/types';
+import { useAuth } from '@/context/auth-context';
 import {
   generateTemporaryPassword,
   getEffectiveResearcherPassword,
@@ -11,6 +12,7 @@ import {
 import { ResearcherIdentityFields } from './researcher-identity-fields';
 import { ResearcherDistrictsPicker } from './researcher-districts-picker';
 import { ResearcherCredentialsSection } from './researcher-credentials-section';
+import { ResearcherCreatedConfirm } from './researcher-created-confirm';
 
 export { ResearcherDeactivateModal } from './researcher-deactivate-modal';
 
@@ -27,12 +29,21 @@ export interface ResearcherFormPayload {
   loginPassword?: string;
 }
 
+export type ResearcherFormSubmitResult =
+  | string
+  | null
+  | void
+  | { error?: string | null; createdResearcher?: ResearcherProfile };
+
 interface ResearcherFormModalProps {
   isOpen: boolean;
   onClose: () => void;
   editingResearcher?: ResearcherProfile | null;
   existingNames: string[];
-  onSubmit: (payload: ResearcherFormPayload) => void;
+  onSubmit: (
+    payload: ResearcherFormPayload
+  ) => ResearcherFormSubmitResult | Promise<ResearcherFormSubmitResult>;
+  onViewCreatedResearcher?: (researcherId: string) => void;
   mode?: ResearcherFormMode;
 }
 
@@ -42,8 +53,10 @@ export function ResearcherFormModal({
   editingResearcher,
   existingNames,
   onSubmit,
+  onViewCreatedResearcher,
   mode = 'admin',
 }: ResearcherFormModalProps) {
+  const { isDemoMode } = useAuth();
   const isEditMode = Boolean(editingResearcher);
   const isSelfProfileMode = mode === 'self-profile';
 
@@ -57,10 +70,17 @@ export function ResearcherFormModal({
   const [loginPassword, setLoginPassword] = useState('');
   const [status, setStatus] = useState<'active' | 'inactive'>('active');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [createdAccount, setCreatedAccount] = useState<{
+    researcher: ResearcherProfile;
+    email: string;
+    password: string;
+  } | null>(null);
 
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     if (!isOpen) return;
+    setCreatedAccount(null);
     if (editingResearcher) {
       setName(editingResearcher.name || '');
       setRoleTitle(editingResearcher.roleTitle || 'باحث ميداني معتمد');
@@ -77,7 +97,9 @@ export function ResearcherFormModal({
       );
       setDistrictInput('');
       setBio(editingResearcher.bio || '');
-      setLoginPassword(getEffectiveResearcherPassword(editingResearcher));
+      setLoginPassword(
+        isDemoMode ? getEffectiveResearcherPassword(editingResearcher) : ''
+      );
       setStatus(editingResearcher.status === 'inactive' ? 'inactive' : 'active');
       setErrorMsg(null);
     } else {
@@ -92,7 +114,7 @@ export function ResearcherFormModal({
       setStatus('active');
       setErrorMsg(null);
     }
-  }, [isOpen, editingResearcher]);
+  }, [isOpen, editingResearcher, isDemoMode]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   useEffect(() => {
@@ -102,6 +124,8 @@ export function ResearcherFormModal({
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        setCreatedAccount(null);
+        setLoginPassword('');
         onClose();
       }
     };
@@ -114,6 +138,23 @@ export function ResearcherFormModal({
   }, [isOpen, onClose]);
 
   if (!isOpen || typeof document === 'undefined') return null;
+
+  const handleCloseModal = () => {
+    setCreatedAccount(null);
+    setLoginPassword('');
+    onClose();
+  };
+
+  const handleViewCreatedProfile = () => {
+    const targetId = createdAccount?.researcher.id;
+    setCreatedAccount(null);
+    setLoginPassword('');
+    if (targetId && onViewCreatedResearcher) {
+      onViewCreatedResearcher(targetId);
+    } else {
+      onClose();
+    }
+  };
 
   const handleAddDistrict = (valueToAdd?: string) => {
     const raw = (valueToAdd ?? districtInput).trim();
@@ -140,8 +181,9 @@ export function ResearcherFormModal({
     setDistricts((prev) => prev.filter((d) => d !== target));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setErrorMsg(null);
 
     const protectedName =
@@ -172,13 +214,31 @@ export function ResearcherFormModal({
 
     const trimmedPhone = phone.trim();
     if (!trimmedPhone) {
-      setErrorMsg('يرجى كتابة رقم الموبايل للتواصل وتسجيل الدخول');
+      setErrorMsg('يرجى كتابة رقم الموبايل للتواصل');
+      return;
+    }
+
+    const trimmedEmail = email.trim();
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!isDemoMode && !isSelfProfileMode) {
+      if (!trimmedEmail || !emailPattern.test(trimmedEmail)) {
+        setErrorMsg('يرجى إدخال بريد إلكتروني صحيح للباحث');
+        return;
+      }
+    } else if (trimmedEmail && !emailPattern.test(trimmedEmail)) {
+      setErrorMsg('يرجى إدخال صيغة بريد إلكتروني صحيحة');
       return;
     }
 
     const trimmedPassword = loginPassword.trim();
-    if (!isSelfProfileMode && trimmedPassword.length < 4) {
-      setErrorMsg('يرجى تعيين كلمة مرور مؤقتة من 4 أحرف على الأقل');
+    const minPasswordLength = isDemoMode ? 4 : 6;
+    const isPasswordRequired = !isSelfProfileMode && (isDemoMode || !isEditMode);
+    if (isPasswordRequired && trimmedPassword.length < minPasswordLength) {
+      setErrorMsg(`يرجى تعيين كلمة مرور من ${minPasswordLength} أحرف على الأقل`);
+      return;
+    }
+    if (!isSelfProfileMode && !isPasswordRequired && trimmedPassword.length > 0 && trimmedPassword.length < minPasswordLength) {
+      setErrorMsg(`يرجى تعيين كلمة مرور من ${minPasswordLength} أحرف على الأقل`);
       return;
     }
 
@@ -188,23 +248,42 @@ export function ResearcherFormModal({
       finalDistricts.push(pendingDistrict);
     }
 
-    onSubmit({
-      name: protectedName,
-      roleTitle: protectedRoleTitle,
-      phone: trimmedPhone,
-      email: email.trim() || 'غير مسجل',
-      assignedDistricts:
-        finalDistricts.length > 0 ? finalDistricts : ['نطاق عام'],
-      bio:
-        bio.trim() ||
-        'باحث ميداني معتمد لمتابعة الأسر المستحقة وتوثيق الزيارات الدورية في منظومة إحسان.',
-      ...(!isSelfProfileMode
-        ? {
-            status,
-            loginPassword: trimmedPassword,
-          }
-        : {}),
-    });
+    setIsSubmitting(true);
+    try {
+      const submitResult = await onSubmit({
+        name: protectedName,
+        roleTitle: protectedRoleTitle,
+        phone: trimmedPhone,
+        email: trimmedEmail || 'غير مسجل',
+        assignedDistricts:
+          finalDistricts.length > 0 ? finalDistricts : ['نطاق عام'],
+        bio:
+          bio.trim() ||
+          'باحث ميداني معتمد لمتابعة الأسر المستحقة وتوثيق الزيارات الدورية في منظومة إحسان.',
+        ...(!isSelfProfileMode
+          ? {
+              status,
+              ...(trimmedPassword.length > 0 ? { loginPassword: trimmedPassword } : {}),
+            }
+          : {}),
+      });
+      if (typeof submitResult === 'string' && submitResult.trim()) {
+        setErrorMsg(submitResult.trim());
+      } else if (submitResult && typeof submitResult === 'object') {
+        if (submitResult.error?.trim()) {
+          setErrorMsg(submitResult.error.trim());
+        } else if (!isEditMode && submitResult.createdResearcher) {
+          setCreatedAccount({
+            researcher: submitResult.createdResearcher,
+            email: trimmedEmail || submitResult.createdResearcher.email || 'غير مسجل',
+            password: trimmedPassword,
+          });
+          setLoginPassword('');
+        }
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const modalTitle = isSelfProfileMode
@@ -216,8 +295,8 @@ export function ResearcherFormModal({
   const modalSubtitle = isSelfProfileMode
     ? 'يمكنك تحديث رقم التواصل ومناطق التغطية والنبذة التعريفية.'
     : isEditMode
-    ? 'تحديث بيانات التواصل أو مناطق التغطية أو كلمة المرور المؤقتة مع حفظ كامل السجل.'
-    : 'أدخل بيانات الباحث ليتمكن من تسجيل الدخول واستلام الحالات الميدانية.';
+    ? 'تحديث بيانات التواصل أو مناطق التغطية أو كلمة المرور مع حفظ كامل السجل.'
+    : 'أدخل بيانات الباحث لتسجيله ضمن فريق البحث الميداني.';
 
   const submitButtonLabel = isSelfProfileMode
     ? 'حفظ بياناتي'
@@ -229,35 +308,44 @@ export function ResearcherFormModal({
     <div
       dir="rtl"
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) handleCloseModal();
       }}
       className="fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto animate-in fade-in duration-150"
       role="dialog"
       aria-modal="true"
       aria-labelledby="researcher-form-modal-title"
     >
-      <div className="bg-white w-full max-w-2xl rounded-2xl border border-slate-200/80 shadow-xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[88vh] flex flex-col overflow-hidden text-right my-auto">
-        <div className="px-5 sm:px-6 py-4 bg-slate-50/80 border-b border-slate-200/80 flex items-center justify-between gap-3 shrink-0">
-          <div className="min-w-0">
-            <h3
-              id="researcher-form-modal-title"
-              className="text-base sm:text-lg font-bold text-slate-900 leading-tight"
+      {createdAccount ? (
+        <ResearcherCreatedConfirm
+          researcher={createdAccount.researcher}
+          email={createdAccount.email}
+          password={createdAccount.password}
+          onViewProfile={handleViewCreatedProfile}
+          onClose={handleCloseModal}
+        />
+      ) : (
+        <div className="bg-white w-full max-w-2xl rounded-2xl border border-slate-200/80 max-h-[calc(100dvh-1.5rem)] sm:max-h-[88vh] flex flex-col overflow-hidden text-right my-auto">
+          <div className="px-5 sm:px-6 py-4 bg-slate-50/80 border-b border-slate-200/80 flex items-center justify-between gap-3 shrink-0">
+            <div className="min-w-0">
+              <h3
+                id="researcher-form-modal-title"
+                className="text-base sm:text-lg font-bold text-slate-900 leading-tight"
+              >
+                {modalTitle}
+              </h3>
+              <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                {modalSubtitle}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleCloseModal}
+              aria-label="إغلاق النافذة"
+              className="w-9 h-9 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 flex items-center justify-center transition-colors cursor-pointer shrink-0"
             >
-              {modalTitle}
-            </h3>
-            <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-              {modalSubtitle}
-            </p>
+              <X size={18} />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="إغلاق النافذة"
-            className="w-9 h-9 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 flex items-center justify-center transition-colors cursor-pointer shrink-0"
-          >
-            <X size={18} />
-          </button>
-        </div>
 
         <form
           onSubmit={handleSubmit}
@@ -265,8 +353,8 @@ export function ResearcherFormModal({
         >
           <div className="p-5 sm:p-6 space-y-4 overflow-y-auto overscroll-contain flex-1">
             {errorMsg && (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200/80 text-xs font-medium text-rose-700 flex items-center gap-2">
-                <AlertTriangle size={14} className="text-rose-600 shrink-0" />
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-300 text-xs font-medium text-slate-800 flex items-center gap-2">
+                <AlertTriangle size={14} className="text-[#005756] shrink-0" />
                 <span>{errorMsg}</span>
               </div>
             )}
@@ -305,7 +393,11 @@ export function ResearcherFormModal({
                   className="block text-xs font-semibold text-slate-700"
                 >
                   البريد الإلكتروني{' '}
-                  <span className="text-[11px] font-normal text-slate-400">(اختياري)</span>
+                  {!isDemoMode && !isSelfProfileMode ? (
+                    <span className="text-slate-400">*</span>
+                  ) : (
+                    <span className="text-[11px] font-normal text-slate-400">(اختياري)</span>
+                  )}
                 </label>
                 <input
                   id="researcher-email-input"
@@ -322,8 +414,8 @@ export function ResearcherFormModal({
             {!isSelfProfileMode && (
               <ResearcherCredentialsSection
                 isEditMode={isEditMode}
+                isDemoMode={isDemoMode}
                 researcherName={name}
-                phone={phone}
                 email={email}
                 loginPassword={loginPassword}
                 status={status}
@@ -365,20 +457,24 @@ export function ResearcherFormModal({
           <div className="px-5 sm:px-6 py-3.5 bg-slate-50/70 border-t border-slate-200/80 flex items-center justify-end gap-2.5 shrink-0">
             <button
               type="button"
-              onClick={onClose}
-              className="h-10 px-4 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
+              disabled={isSubmitting}
+              onClick={handleCloseModal}
+              className="h-10 px-4 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
             >
               إلغاء
             </button>
             <button
               type="submit"
-              className="h-10 px-5 rounded-xl bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-xs font-semibold transition-colors cursor-pointer"
+              disabled={isSubmitting}
+              className="h-10 px-5 rounded-xl bg-[#005756] hover:bg-[#004746] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
-              {submitButtonLabel}
+              {isSubmitting && <Loader2 size={14} className="animate-spin shrink-0" />}
+              <span>{isSubmitting ? 'جاري الحفظ...' : submitButtonLabel}</span>
             </button>
           </div>
         </form>
       </div>
+      )}
     </div>,
     document.body
   );

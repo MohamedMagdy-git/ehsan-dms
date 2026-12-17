@@ -14,7 +14,11 @@ export function SidebarProfileCard({
   collapsed,
   isOnline,
 }: SidebarProfileCardProps) {
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
+  const displayName = user.name || 'المستخدم';
+  const displayTitle = user.title || user.badgeLabel || 'مدير المنظومة';
+  const avatarInitial =
+    user.avatarInitial || displayName.replace(/^(أ\.|م\.|د\.)\s*/u, '').charAt(0) || 'م';
 
   return (
     <div
@@ -27,15 +31,15 @@ export function SidebarProfileCard({
       {collapsed ? (
         <div
           className="w-11 mx-auto py-1.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)] flex flex-col items-center gap-2"
-          aria-label="أحمد الجزار - مدير المنظومة"
+          aria-label={`${displayName} - ${displayTitle}`}
         >
           <CollapsedSidebarTooltip
             enabled={collapsed}
-            label="أحمد الجزار"
-            badge="مدير المنظومة"
+            label={displayName}
+            badge={displayTitle}
           >
             <div className="relative w-8 h-8 rounded-full bg-white/15 border border-white/15 text-white flex items-center justify-center font-bold text-xs shrink-0">
-              <span>أ</span>
+              <span>{avatarInitial}</span>
               <span
                 aria-label={isOnline ? 'متصل بالإنترنت' : 'غير متصل بالإنترنت'}
                 className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full transition-colors duration-200 ${
@@ -59,11 +63,11 @@ export function SidebarProfileCard({
       ) : (
         <div
           className="flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)]"
-          aria-label="أحمد الجزار - مدير المنظومة"
+          aria-label={`${displayName} - ${displayTitle}`}
         >
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <div className="relative w-8 h-8 rounded-full bg-white/15 border border-white/15 text-white flex items-center justify-center font-bold text-xs shrink-0">
-              <span>أ</span>
+              <span>{avatarInitial}</span>
               <span
                 title={isOnline ? 'متصل بالإنترنت' : 'غير متصل بالإنترنت'}
                 aria-label={isOnline ? 'متصل بالإنترنت' : 'غير متصل بالإنترنت'}
@@ -75,10 +79,10 @@ export function SidebarProfileCard({
 
             <div className="flex flex-col justify-center text-right min-w-0 flex-1">
               <span className="text-xs font-semibold text-white leading-tight truncate">
-                أحمد الجزار
+                {displayName}
               </span>
               <span className="text-[11px] text-white/65 font-normal leading-tight mt-0.5 truncate">
-                مدير المنظومة
+                {displayTitle}
               </span>
             </div>
           </div>

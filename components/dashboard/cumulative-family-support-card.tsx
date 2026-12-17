@@ -1,11 +1,14 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, Search, X } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronLeft, Search, Wallet, X } from 'lucide-react';
 import { useApp } from '@/context/app-context';
 import { normalizeCaseStatus } from '@/lib/case-status';
 import { MoneyDisplay } from '@/components/common/money-display';
+import { EmptyState } from '@/components/shared/empty-state';
 import { ModalPortal } from '@/components/ui/modal-portal';
+import { usePagination } from '@/hooks/use-pagination';
+import { DataPagination } from '@/components/shared/data-pagination';
 
 interface FamilyCumulativeSupportRow {
   caseId: string;
@@ -154,6 +157,20 @@ export function CumulativeFamilySupportCard() {
     });
   }, [rows, searchQuery]);
 
+  const modalListTopRef = useRef<HTMLDivElement>(null);
+  const {
+    page: modalPage,
+    pageSize: modalPageSize,
+    totalItems: modalTotalItems,
+    paginatedItems: paginatedModalRows,
+    setPage: setModalPage,
+    setPageSize: setModalPageSize,
+  } = usePagination(filteredModalRows, {
+    defaultPageSize: 15,
+    resetKey: `${isAllFamiliesModalOpen}|${searchQuery.trim()}`,
+    scrollTargetRef: modalListTopRef,
+  });
+
   const openAllFamiliesModal = () => {
     setSearchQuery('');
     setIsAllFamiliesModalOpen(true);
@@ -235,51 +252,52 @@ export function CumulativeFamilySupportCard() {
 
   return (
     <>
-      <div className="lg:col-span-2 p-5 md:p-6 bg-white rounded-xl border border-slate-200/80 shadow-none flex flex-col justify-between gap-4">
-        <div className="space-y-4">
-          {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <div>
-              <h3 className="text-sm font-bold text-slate-900 tracking-tight">
-                إجمالي الدعم التراكمي للأسر
-              </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
-                حصر المبالغ المنصرفة وعدد الدورات لكل أسرة عبر الدورات المعتمدة
-              </p>
-            </div>
-
-            <div className="flex items-center gap-3 self-start sm:self-auto shrink-0">
-              {rows.length > TOP_VISIBLE_FAMILIES_LIMIT && (
-                <button
-                  type="button"
-                  onClick={openAllFamiliesModal}
-                  className="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200/80 text-xs font-semibold text-slate-700 hover:bg-slate-100 hover:text-[#005756] hover:border-slate-300/80 transition-colors cursor-pointer tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/30"
-                >
-                  عرض الكل ({rows.length})
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setActiveSection('reports')}
-                className="text-xs text-[#005756] font-semibold hover:underline flex items-center gap-1 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/30 rounded"
-              >
-                <span>سجل الدورات</span>
-                <ChevronLeft size={14} />
-              </button>
-            </div>
+      <div className="lg:col-span-2 p-5 md:p-6 bg-white rounded-xl border border-slate-200/80 shadow-none flex flex-col gap-4">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div>
+            <h3 className="text-sm font-bold text-slate-900 tracking-tight">
+              إجمالي الدعم التراكمي للأسر
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              حصر المبالغ المنصرفة وعدد الدورات لكل أسرة عبر الدورات المعتمدة
+            </p>
           </div>
 
-          {/* Top 5 Cumulative Disbursements List (No Internal Scroll) */}
-          {topRows.length === 0 ? (
-            <div className="py-10 px-4 text-center rounded-xl bg-slate-50/70 border border-slate-200/70 text-xs text-slate-500">
-              لا توجد دورات صرف معتمدة حتى الآن
-            </div>
-          ) : (
-            <div className="space-y-1.5">
-              {topRows.map((item) => renderFamilyRow(item, false))}
-            </div>
-          )}
+          <div className="flex items-center gap-3 self-start sm:self-auto shrink-0">
+            {rows.length > TOP_VISIBLE_FAMILIES_LIMIT && (
+              <button
+                type="button"
+                onClick={openAllFamiliesModal}
+                className="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200/80 text-xs font-semibold text-slate-700 hover:bg-slate-100 hover:text-[#005756] hover:border-slate-300/80 transition-colors cursor-pointer tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/30"
+              >
+                عرض الكل ({rows.length})
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setActiveSection('reports')}
+              className="text-xs text-[#005756] font-semibold hover:underline flex items-center gap-1 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/30 rounded"
+            >
+              <span>سجل الدورات</span>
+              <ChevronLeft size={14} />
+            </button>
+          </div>
         </div>
+
+        {/* Top 5 Cumulative Disbursements List (No Internal Scroll) */}
+        {topRows.length === 0 ? (
+          <div className="flex-1 flex items-center justify-center rounded-xl bg-slate-50/70 border border-slate-200/70">
+            <EmptyState
+              icon={Wallet}
+              title="لا توجد دورات صرف معتمدة حتى الآن"
+            />
+          </div>
+        ) : (
+          <div className="flex-1 space-y-1.5">
+            {topRows.map((item) => renderFamilyRow(item, false))}
+          </div>
+        )}
 
         {/* Bottom 3-Metric Cumulative Summary Strip */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 p-3 bg-slate-50/70 rounded-xl border border-slate-200/80 text-xs tabular-nums">
@@ -403,9 +421,10 @@ export function CumulativeFamilySupportCard() {
 
             {/* Full Families List */}
             <div className="px-4 sm:px-5 py-3 overflow-y-auto flex-1 bg-white">
+              <div ref={modalListTopRef} />
               {filteredModalRows.length > 0 ? (
                 <div className="space-y-1.5">
-                  {filteredModalRows.map((item) => renderFamilyRow(item, true))}
+                  {paginatedModalRows.map((item) => renderFamilyRow(item, true))}
                 </div>
               ) : (
                 <div className="py-10 text-center text-xs text-slate-500">
@@ -413,6 +432,15 @@ export function CumulativeFamilySupportCard() {
                 </div>
               )}
             </div>
+
+            <DataPagination
+              page={modalPage}
+              pageSize={modalPageSize}
+              totalItems={modalTotalItems}
+              onPageChange={setModalPage}
+              onPageSizeChange={setModalPageSize}
+              className="shrink-0"
+            />
 
             {/* Modal Footer */}
             <div className="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3 shrink-0">

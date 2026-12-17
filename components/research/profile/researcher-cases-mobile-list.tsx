@@ -58,7 +58,7 @@ export function ResearcherCasesMobileList({
               <span className="text-slate-300" aria-hidden="true">·</span>
               <span
                 className={`tabular-nums ${
-                  overdue ? 'text-amber-700 font-semibold' : 'text-slate-500'
+                  overdue ? 'text-slate-900 font-semibold' : 'text-slate-500'
                 }`}
               >
                 آخر زيارة: {c.lastVisitDate || 'لم تتم بعد'}
@@ -80,7 +80,7 @@ export function ResearcherCasesMobileList({
                   className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 px-3 bg-white border border-slate-200 hover:border-slate-300 text-slate-700 hover:bg-slate-50 shadow-none rounded-lg text-xs font-semibold transition-colors cursor-pointer"
                 >
                   <ClipboardList size={14} className="text-slate-400 shrink-0" />
-                  <span>{c.lastVisitDate ? 'تحديث الزيارة' : 'ابدأ البحث'}</span>
+                  <span>{c.lastVisitDate ? 'تحديث الزيارة' : 'بدء بحث الحالة'}</span>
                 </button>
               )}
             </div>

@@ -4,11 +4,18 @@ import React, { useEffect, useRef, useState } from 'react';
 import { File, FileText, Image as ImageIcon, Loader2, Trash2, UploadCloud } from 'lucide-react';
 import type { SurveyAttachmentItem } from '@/types';
 import { compressDocumentImage, formatBytesArabic } from '@/utils/image-compressor';
+import {
+  isStorageMediaUri,
+  resolveStorageSignedUrl,
+  uploadCaseMediaFile,
+} from '@/lib/supabase/storage';
+import { isOfflineMediaRef } from '@/services/offline-media-store';
 
 export type { SurveyAttachmentItem };
 
 export interface CalmFileUploaderProps {
   id?: string;
+  caseId?: string;
   label: string;
   description?: string;
   files: SurveyAttachmentItem[];
@@ -32,20 +39,26 @@ function isImageAttachment(file: Pick<SurveyAttachmentItem, 'name' | 'type' | 'u
   return /\.(jpg|jpeg|png|webp|gif|bmp)$/i.test(lower);
 }
 
+function isDirectImgSrc(url?: string): boolean {
+  if (!url) return false;
+  return /^(https?:\/\/|data:image\/|blob:)/i.test(url);
+}
+
 function getFileIconMeta(file: Pick<SurveyAttachmentItem, 'name' | 'type' | 'url'>) {
   const lower = file.name.toLowerCase();
   const mime = (file.type || '').toLowerCase();
   if (mime.includes('pdf') || lower.endsWith('.pdf')) {
-    return { Icon: FileText, boxClass: 'bg-rose-50 text-rose-600 border-rose-200/70' };
+    return { Icon: FileText, boxClass: 'bg-slate-100 text-slate-700 border-slate-200' };
   }
   if (isImageAttachment(file)) {
     return { Icon: ImageIcon, boxClass: 'bg-slate-100 text-[#005756] border-slate-200' };
   }
-  return { Icon: File, boxClass: 'bg-slate-100 text-slate-600 border-slate-200/80' };
+  return { Icon: File, boxClass: 'bg-slate-100 text-slate-600 border-slate-200' };
 }
 
 export function CalmFileUploader({
   id,
+  caseId = 'draft',
   label,
   description = 'صور المستندات (تُضغط تلقائياً) أو PDF بحد أقصى 15 ميجابايت',
   files,
@@ -56,16 +69,43 @@ export function CalmFileUploader({
   maxSizeMb = 15,
 }: CalmFileUploaderProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const timersRef = useRef<number[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [uploadingItems, setUploadingItems] = useState<SurveyAttachmentItem[]>([]);
   const [localPreviews, setLocalPreviews] = useState<Record<string, LocalPreviewMeta>>({});
+  const [resolvedUrls, setResolvedUrls] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    const timers = timersRef.current;
-    return () => timers.forEach((t) => window.clearTimeout(t));
-  }, []);
+    const toResolve = files.filter(
+      (f) =>
+        isImageAttachment(f) &&
+        f.url &&
+        (isStorageMediaUri(f.url) || isOfflineMediaRef(f.url)) &&
+        !resolvedUrls[f.url]
+    );
+    if (toResolve.length === 0) return;
+
+    let cancelled = false;
+    void Promise.all(
+      toResolve.map(async (f) => {
+        const signed = await resolveStorageSignedUrl(f.url);
+        return signed && f.url ? ([f.url, signed] as const) : null;
+      })
+    ).then((pairs) => {
+      if (cancelled) return;
+      const updates: Record<string, string> = {};
+      for (const pair of pairs) {
+        if (pair) updates[pair[0]] = pair[1];
+      }
+      if (Object.keys(updates).length > 0) {
+        setResolvedUrls((prev) => ({ ...prev, ...updates }));
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [files, resolvedUrls]);
 
   const processSelectedFiles = async (fileList: FileList | null) => {
     if (!fileList || fileList.length === 0) return;
@@ -104,6 +144,12 @@ export function CalmFileUploader({
             maxWidth: 1200,
             quality: 0.72,
           });
+          const persistedUrl = await uploadCaseMediaFile(
+            caseId,
+            compressed.dataUrl,
+            'attachments',
+            compressed.name
+          );
           previewUpdates[compressed.name] = {
             url: compressed.dataUrl,
             size: compressed.size,
@@ -113,44 +159,41 @@ export function CalmFileUploader({
             name: compressed.name,
             size: compressed.size,
             type: compressed.type,
-            url: compressed.dataUrl,
+            url: persistedUrl,
             progress: 100,
             status: 'completed',
           });
         } catch (err) {
           setErrorMsg(
-            err instanceof Error ? err.message : `تعذر ضغط الصورة «${file.name}»`
+            err instanceof Error ? err.message : `تعذر تجهيز الصورة «${file.name}»`
           );
         }
       } else {
-        completed.push({
-          id: placeholder.id,
-          name: file.name,
-          size: file.size,
-          type: file.type,
-          url: URL.createObjectURL(file),
-          progress: 100,
-          status: 'completed',
-        });
+        try {
+          const persistedUrl = await uploadCaseMediaFile(caseId, file, 'attachments', file.name);
+          completed.push({
+            id: placeholder.id,
+            name: file.name,
+            size: file.size,
+            type: file.type,
+            url: persistedUrl,
+            progress: 100,
+            status: 'completed',
+          });
+        } catch (err) {
+          setErrorMsg(
+            err instanceof Error ? err.message : `تعذر إرفاق الملف «${file.name}»`
+          );
+        }
       }
     }
 
-    const finalize = () => {
-      setUploadingItems((prev) => prev.filter((item) => !placeholderIds.has(item.id)));
-      if (Object.keys(previewUpdates).length > 0) {
-        setLocalPreviews((prev) => ({ ...prev, ...previewUpdates }));
-      }
-      if (completed.length > 0) {
-        onUpload(completed);
-      }
-    };
-
-    const hasNonImage = selected.some((f) => !f.type.startsWith('image/'));
-    if (hasNonImage) {
-      const t = window.setTimeout(finalize, 220);
-      timersRef.current.push(t);
-    } else {
-      finalize();
+    setUploadingItems((prev) => prev.filter((item) => !placeholderIds.has(item.id)));
+    if (Object.keys(previewUpdates).length > 0) {
+      setLocalPreviews((prev) => ({ ...prev, ...previewUpdates }));
+    }
+    if (completed.length > 0) {
+      onUpload(completed);
     }
   };
 
@@ -218,7 +261,7 @@ export function CalmFileUploader({
         }}
       />
 
-      {errorMsg && <p className="text-[11px] font-medium text-rose-600">{errorMsg}</p>}
+      {errorMsg && <p className="text-[11px] font-medium text-slate-700">{errorMsg}</p>}
 
       {visibleItems.map((file) => {
         const { Icon, boxClass } = getFileIconMeta(file);
@@ -226,9 +269,9 @@ export function CalmFileUploader({
         const isImg = isImageAttachment(file);
         const cached = localPreviews[file.name];
         const previewUrl =
-          file.url && (file.url.startsWith('data:image/') || isImg)
-            ? file.url
-            : cached?.url;
+          cached?.url ||
+          (file.url && isDirectImgSrc(file.url) ? file.url : undefined) ||
+          (file.url ? resolvedUrls[file.url] : undefined);
         const effectiveSize = file.size && file.size > 0 ? file.size : cached?.size;
 
         return (
@@ -268,7 +311,7 @@ export function CalmFileUploader({
                 {isUploading ? (
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#005756]">
                     <Loader2 size={13} className="animate-spin" />
-                    <span>{isImg ? 'جاري ضغط الصورة...' : 'جاري الإرفاق...'}</span>
+                    <span>{isImg ? 'جاري رفع الصورة...' : 'جاري رفع الملف...'}</span>
                   </span>
                 ) : (
                   <>
@@ -284,7 +327,7 @@ export function CalmFileUploader({
                       onClick={() => handleRemoveFile(file)}
                       aria-label={`حذف ${file.name}`}
                       title="حذف المستند"
-                      className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                      className="p-1.5 text-slate-400 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
                     >
                       <Trash2 size={14} />
                     </button>

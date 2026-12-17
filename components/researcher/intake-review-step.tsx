@@ -67,7 +67,7 @@ export function IntakeReviewStep({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl bg-white border border-slate-200/80 p-4 space-y-2.5">
+      <div className="rounded-2xl bg-white border border-slate-200/70 p-4 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <CheckCircle2 size={18} className="text-[#005756] shrink-0" aria-hidden="true" />
@@ -100,7 +100,7 @@ export function IntakeReviewStep({
       </div>
 
       <div className="grid grid-cols-2 gap-2.5">
-        <div className="rounded-2xl bg-white border border-slate-200/80 p-3.5 space-y-1">
+        <div className="rounded-2xl bg-white border border-slate-200/70 p-3.5 space-y-1">
           <span className="text-xs text-slate-500 block">الأسئلة المجابة</span>
           <p className="tabular-nums text-xl font-bold text-slate-900">
             {answeredCount}{' '}
@@ -108,7 +108,7 @@ export function IntakeReviewStep({
           </p>
         </div>
 
-        <div className="rounded-2xl bg-white border border-slate-200/80 p-3.5 space-y-1">
+        <div className="rounded-2xl bg-white border border-slate-200/70 p-3.5 space-y-1">
           <span className="text-xs text-slate-500 flex items-center gap-1">
             <AlertCircle size={13} className="text-amber-600" aria-hidden="true" />
             <span>البنود الناقصة</span>
@@ -118,7 +118,7 @@ export function IntakeReviewStep({
           </p>
         </div>
 
-        <div className="rounded-2xl bg-white border border-slate-200/80 p-3.5 space-y-1">
+        <div className="rounded-2xl bg-white border border-slate-200/70 p-3.5 space-y-1">
           <span className="text-xs text-slate-500 block">العجز الشهري المحسوب</span>
           <p className="tabular-nums text-lg font-bold text-[#005756]">
             {Math.max(0, financialGap).toLocaleString('en-US')}{' '}
@@ -126,7 +126,7 @@ export function IntakeReviewStep({
           </p>
         </div>
 
-        <div className="rounded-2xl bg-white border border-slate-200/80 p-3.5 space-y-2">
+        <div className="rounded-2xl bg-white border border-slate-200/70 p-3.5 space-y-2">
           <span className="text-xs text-slate-500 block">درجة الأولوية</span>
           <CasePriorityBadge level={finalPriority} />
         </div>
@@ -141,7 +141,7 @@ export function IntakeReviewStep({
             <span className="text-[11px] text-slate-500">اضغط للاستكمال</span>
           </div>
 
-          <div className="rounded-2xl bg-white border border-slate-200/80 divide-y divide-slate-100 overflow-hidden">
+          <div className="rounded-2xl bg-white border border-slate-200/70 divide-y divide-slate-100 overflow-hidden">
             {unansweredQuestions.map(({ question, index }) => (
               <button
                 key={question.id}
@@ -176,7 +176,7 @@ export function IntakeReviewStep({
             <span className="text-[11px] text-slate-500">اضغط للتعديل</span>
           </div>
 
-          <div className="rounded-2xl bg-white border border-slate-200/80 divide-y divide-slate-100 overflow-hidden">
+          <div className="rounded-2xl bg-white border border-slate-200/70 divide-y divide-slate-100 overflow-hidden">
             {answeredItems.map(({ question, index, preview }) => (
               <button
                 key={question.id}

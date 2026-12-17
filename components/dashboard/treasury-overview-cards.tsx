@@ -9,6 +9,7 @@ import {
   Plus,
   Wallet,
 } from 'lucide-react';
+import { Tooltip } from '@/components/ui/tooltip';
 
 export interface TreasuryOverviewCardsProps {
   receivedDonationsTotal: number;
@@ -17,6 +18,7 @@ export interface TreasuryOverviewCardsProps {
   netTreasuryBalance: number;
   approvedCyclesCount: number;
   isAllocationApproved: boolean;
+  hasDashboardCycle?: boolean;
   dashboardCycleTitle: string;
   fundedFamiliesCount: number;
   onOpenDonationBreakdown: () => void;
@@ -52,6 +54,7 @@ export function TreasuryOverviewCards({
   netTreasuryBalance,
   approvedCyclesCount,
   isAllocationApproved,
+  hasDashboardCycle = true,
   dashboardCycleTitle,
   fundedFamiliesCount,
   onOpenDonationBreakdown,
@@ -69,7 +72,9 @@ export function TreasuryOverviewCards({
       id: 'latest-cycle',
       title: isAllocationApproved ? 'أحدث دورة معتمدة' : 'المعتمد للصرف',
       amount: approvedAssistanceTotal,
-      contextLine: `${dashboardCycleTitle} • ${formatFundedFamiliesLabel(fundedFamiliesCount)}`,
+      contextLine: hasDashboardCycle
+        ? `${dashboardCycleTitle} • ${formatFundedFamiliesLabel(fundedFamiliesCount)}`
+        : 'لا توجد دورة صرف حالياً',
       icon: CalendarCheck2,
     },
     {
@@ -115,15 +120,16 @@ export function TreasuryOverviewCards({
                 المتبقي في الخزنة
               </span>
             </div>
-            <button
-              type="button"
-              onClick={onOpenNewDonation}
-              title="تسجيل تبرع جديد"
-              aria-label="تسجيل تبرع جديد"
-              className="h-7 w-7 rounded-lg bg-white/15 hover:bg-white/25 active:scale-95 text-white flex items-center justify-center transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
-            >
-              <Plus className="w-4 h-4" aria-hidden="true" />
-            </button>
+            <Tooltip label="تسجيل تبرع جديد">
+              <button
+                type="button"
+                onClick={onOpenNewDonation}
+                aria-label="تسجيل تبرع جديد"
+                className="h-7 w-7 rounded-lg bg-white/15 hover:bg-white/25 active:scale-95 text-white flex items-center justify-center transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+              >
+                <Plus className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </Tooltip>
           </div>
 
           <div className="relative z-10 flex items-baseline gap-1.5">
@@ -138,8 +144,18 @@ export function TreasuryOverviewCards({
 
           <div className="relative z-10 pt-2.5 border-t border-white/15 flex items-center justify-between gap-2">
             <span className="text-xs text-white/80">موقف السيولة</span>
-            <span className="bg-white/15 text-white text-xs px-2.5 py-0.5 rounded-full whitespace-nowrap">
-              {netTreasuryBalance >= 0 ? 'جاهزة للصرف' : 'يوجد عجز'}
+            <span
+              className={`text-xs px-2.5 py-0.5 rounded-full whitespace-nowrap font-medium ${
+                netTreasuryBalance > 0
+                  ? 'bg-white/15 text-white border border-white/15 backdrop-blur-sm'
+                  : 'bg-white/10 text-white/85 border border-white/15 backdrop-blur-sm'
+              }`}
+            >
+              {netTreasuryBalance > 0
+                ? 'جاهزة للصرف'
+                : netTreasuryBalance === 0
+                  ? 'الرصيد فارغ'
+                  : 'عجز بالخزينة'}
             </span>
           </div>
         </div>
@@ -150,7 +166,7 @@ export function TreasuryOverviewCards({
           return (
             <div
               key={card.id}
-              className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 shadow-xs hover:border-slate-300 transition-colors flex flex-col justify-between gap-4"
+              className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 shadow-none hover:border-slate-300 transition-colors flex flex-col justify-between gap-4"
             >
               <div className="flex items-center gap-2 min-w-0">
                 <Icon className="w-4 h-4 text-slate-400 shrink-0" aria-hidden={true} />

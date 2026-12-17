@@ -1,14 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import {
-  Check,
-  Copy,
-  Eye,
-  EyeOff,
-  KeyRound,
-  RefreshCw,
-} from 'lucide-react';
+import { Check, Copy, Eye, EyeOff, KeyRound, RefreshCw } from 'lucide-react';
 import {
   buildResearcherCredentialsCopyText,
   generateTemporaryPassword,
@@ -16,8 +9,8 @@ import {
 
 interface ResearcherCredentialsSectionProps {
   isEditMode: boolean;
+  isDemoMode: boolean;
   researcherName: string;
-  phone: string;
   email: string;
   loginPassword: string;
   status: 'active' | 'inactive';
@@ -28,8 +21,8 @@ interface ResearcherCredentialsSectionProps {
 
 export function ResearcherCredentialsSection({
   isEditMode,
+  isDemoMode,
   researcherName,
-  phone,
   email,
   loginPassword,
   status,
@@ -40,8 +33,10 @@ export function ResearcherCredentialsSection({
   const [showPassword, setShowPassword] = useState(true);
   const [copied, setCopied] = useState(false);
 
-  const loginIdentifierPreview =
-    phone.trim() || email.trim() || 'سيُستخدم رقم الموبايل أو البريد الإلكتروني';
+  const cleanEmail =
+    email.trim() && email.trim() !== 'غير مسجل' ? email.trim() : '';
+  const hasValidEmail = Boolean(cleanEmail);
+  const isLiveEditMode = !isDemoMode && isEditMode;
 
   const handleGenerate = () => {
     onChangePassword(generateTemporaryPassword(8));
@@ -50,11 +45,12 @@ export function ResearcherCredentialsSection({
   };
 
   const handleCopyCredentials = async () => {
+    if (!hasValidEmail) return;
+
     const text = buildResearcherCredentialsCopyText({
       name: researcherName,
-      phone,
-      email,
-      password: loginPassword,
+      email: cleanEmail,
+      password: loginPassword.trim() || undefined,
     });
 
     try {
@@ -89,31 +85,36 @@ export function ResearcherCredentialsSection({
         <span
           className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium border ${
             status === 'inactive'
-              ? 'bg-rose-50 text-rose-700 border-rose-200/80'
-              : 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
+              ? 'bg-slate-100 text-slate-600 border-slate-200/80'
+              : 'bg-[#005756]/[0.06] text-[#005756] border-[#005756]/20'
           }`}
         >
-          {status === 'inactive' ? 'الحساب موقوف مؤقتاً' : 'باحث نشط'}
+          {status === 'inactive' ? 'حساب موقوف' : 'حساب نشط'}
         </span>
       </div>
 
       <div className="rounded-xl bg-slate-50/90 border border-slate-200/80 p-3.5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
-          <span>معرّف الدخول:</span>
-          <span className="font-semibold text-slate-800 tabular-nums" dir="auto">
-            {loginIdentifierPreview}
+          <span>البريد الإلكتروني للدخول:</span>
+          <span
+            className={`font-semibold tabular-nums ${
+              hasValidEmail ? 'text-slate-800' : 'text-slate-400 font-normal'
+            }`}
+            dir={hasValidEmail ? 'ltr' : 'rtl'}
+          >
+            {cleanEmail || 'يرجى إضافة البريد الإلكتروني للباحث أولاً'}
           </span>
         </div>
 
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
             <label
-              htmlFor="researcher-temp-password"
+              htmlFor="researcher-login-password"
               className="block text-xs font-semibold text-slate-700"
             >
-              كلمة المرور المؤقتة
+              {isLiveEditMode ? 'كلمة مرور جديدة (اختياري)' : 'كلمة المرور'}
             </label>
-            {passwordUpdatedAt && (
+            {isDemoMode && passwordUpdatedAt && (
               <span className="text-[11px] text-slate-400 tabular-nums">
                 آخر تحديث: {passwordUpdatedAt}
               </span>
@@ -123,7 +124,7 @@ export function ResearcherCredentialsSection({
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
             <div className="relative flex-1">
               <input
-                id="researcher-temp-password"
+                id="researcher-login-password"
                 type={showPassword ? 'text' : 'password'}
                 dir="ltr"
                 value={loginPassword}
@@ -131,8 +132,12 @@ export function ResearcherCredentialsSection({
                   onChangePassword(e.target.value);
                   setCopied(false);
                 }}
-                placeholder="أدخل أو ولّد كلمة مرور مؤقتة"
-                className="w-full h-10 pr-3 pl-10 bg-white border border-slate-200/80 rounded-xl text-xs font-semibold text-slate-900 tracking-wide text-left placeholder:text-right placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:border-[var(--brand-primary)]"
+                placeholder={
+                  isLiveEditMode
+                    ? 'أدخل كلمة مرور جديدة (6 أحرف على الأقل)'
+                    : 'أدخل أو ولّد كلمة المرور'
+                }
+                className="w-full h-10 pr-3 pl-10 bg-white border border-slate-200/80 rounded-xl text-xs font-semibold text-slate-900 tracking-wide text-left placeholder:text-right placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-[#005756] focus-visible:border-[#005756]"
               />
               <button
                 type="button"
@@ -153,14 +158,21 @@ export function ResearcherCredentialsSection({
               <span>{isEditMode ? 'إعادة تعيين كلمة المرور' : 'توليد تلقائي'}</span>
             </button>
           </div>
+
+          {isLiveEditMode && (
+            <p className="text-[11px] text-slate-500">
+              اترك الحقل فارغاً للإبقاء على كلمة المرور الحالية
+            </p>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
           <button
             type="button"
             onClick={handleCopyCredentials}
-            disabled={!loginPassword.trim()}
-            className="h-9 px-3.5 rounded-xl bg-[#005756] hover:bg-[#004746] disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            disabled={!hasValidEmail}
+            title={!hasValidEmail ? 'يرجى إضافة البريد الإلكتروني للباحث أولاً' : undefined}
+            className="h-9 px-3.5 rounded-xl bg-[#005756] hover:bg-[#004746] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             {copied ? (
               <>
@@ -183,7 +195,7 @@ export function ResearcherCredentialsSection({
               }
               className="h-9 px-3 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-100 text-slate-700 text-xs font-medium transition-colors cursor-pointer"
             >
-              {status === 'inactive' ? 'إعادة تفعيل الحساب' : 'إيقاف الحساب مؤقتاً'}
+              {status === 'inactive' ? 'تفعيل الحساب' : 'إيقاف الحساب'}
             </button>
           )}
         </div>

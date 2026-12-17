@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { X, Save, ArrowLeft, AlertCircle } from 'lucide-react';
+import { X, Save, ArrowLeft, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { useApp } from '@/context/app-context';
 import { useToast } from '@/context/toast-context';
 import { ResearcherSelect } from '@/components/cases/researcher-select';
@@ -14,9 +14,16 @@ import { ModalPortal } from '@/components/ui/modal-portal';
 interface NewCaseModalProps {
   isOpen: boolean;
   onClose: () => void;
+  defaultResearcherName?: string | null;
 }
 
-function NewCaseModalContent({ onClose }: { onClose: () => void }) {
+function NewCaseModalContent({
+  onClose,
+  defaultResearcherName,
+}: {
+  onClose: () => void;
+  defaultResearcherName?: string | null;
+}) {
   const { needReasons, referralSources, addReferralSource, addCase, openFieldSurvey, researchers } = useApp();
   const { toast } = useToast();
 
@@ -29,7 +36,8 @@ function NewCaseModalContent({ onClose }: { onClose: () => void }) {
   }, [needReasons]);
   const activeReferralSources = useMemo(() => referralSources.filter((s) => s.isActive), [referralSources]);
 
-  const defaultResearcher = researchers[0] || SURVEY_TERM_LABELS.defaultManagerName;
+  const defaultResearcher =
+    defaultResearcherName?.trim() || researchers[0] || SURVEY_TERM_LABELS.defaultManagerName;
   const defaultReferral = activeReferralSources[0]?.label || SURVEY_TERM_LABELS.defaultReferralMethod;
 
   const [fullName, setFullName] = useState('');
@@ -47,6 +55,12 @@ function NewCaseModalContent({ onClose }: { onClose: () => void }) {
   const [referralSource, setReferralSource] = useState(defaultReferral);
   const [assignedResearcher, setAssignedResearcher] = useState(defaultResearcher);
   const [errorMessage, setErrorMessage] = useState('');
+  const [createdCase, setCreatedCase] = useState<{
+    caseId: string;
+    caseCode: string;
+    fullName: string;
+    assignedResearcher: string;
+  } | null>(null);
 
   const handleToggleReason = (reasonLabel: string) => {
     setErrorMessage('');
@@ -73,6 +87,7 @@ function NewCaseModalContent({ onClose }: { onClose: () => void }) {
       return;
     }
 
+    const resolvedResearcher = assignedResearcher.trim() || defaultResearcher;
     const payload = buildQuickCaseDraftPayload({
       fullName: cleanName,
       nickname,
@@ -81,7 +96,7 @@ function NewCaseModalContent({ onClose }: { onClose: () => void }) {
       district,
       needReasons: selectedReasons,
       referralSource: referralSource.trim() || defaultReferral,
-      assignedResearcher: assignedResearcher.trim() || defaultResearcher,
+      assignedResearcher: resolvedResearcher,
     });
 
     const result = addCase(payload);
@@ -90,18 +105,103 @@ function NewCaseModalContent({ onClose }: { onClose: () => void }) {
       return;
     }
 
-    onClose();
     if (startFieldSurvey && result.caseId) {
+      onClose();
       toast.success('تم فتح ملف الحالة وبدء البحث الميداني');
       openFieldSurvey(result.caseId);
+    } else if (result.caseId) {
+      setCreatedCase({
+        caseId: result.caseId,
+        caseCode: result.caseCode || '',
+        fullName: cleanName,
+        assignedResearcher: resolvedResearcher,
+      });
     } else {
-      toast.success('تم حفظ الحالة كمسودة بنجاح');
+      onClose();
     }
   };
 
+  if (createdCase) {
+    return (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="new-case-confirmed-title"
+        className="bg-white rounded-3xl w-full max-w-md border border-slate-200/80 p-6 relative overflow-hidden text-center animate-in fade-in duration-150"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-[radial-gradient(ellipse_at_top,rgba(0,87,86,0.14)_0%,rgba(0,87,86,0.04)_48%,transparent_75%)]"
+        />
+
+        <div className="relative z-10 mx-auto w-14 h-14 rounded-2xl bg-[#005756]/10 text-[#005756] flex items-center justify-center mb-4">
+          <CheckCircle2 size={28} />
+        </div>
+
+        <h2
+          id="new-case-confirmed-title"
+          className="relative z-10 text-base font-bold text-slate-900 tracking-tight mb-3"
+        >
+          تم تسجيل الحالة وإسنادها بنجاح
+        </h2>
+
+        <div className="relative z-10 p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-right space-y-2 text-xs mb-3.5">
+          {createdCase.caseCode && (
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200/80">
+              <span className="text-slate-500">كود الحالة</span>
+              <span className="font-bold text-[#005756] tabular-nums" dir="ltr">
+                {createdCase.caseCode}
+              </span>
+            </div>
+          )}
+          <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200/80">
+            <span className="text-slate-500 shrink-0">اسم رب الأسرة</span>
+            <span className="font-semibold text-slate-900 truncate">
+              {createdCase.fullName}
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-slate-500 shrink-0">الباحث المكلف</span>
+            <span className="font-semibold text-slate-800 truncate">
+              {createdCase.assignedResearcher}
+            </span>
+          </div>
+        </div>
+
+        <p className="relative z-10 text-xs text-slate-600 leading-relaxed mb-5 px-1">
+          تم إرسال الملف إلى تطبيق الباحث الميداني كمسودة بحث لاستكمال الزيارة، ويمكنك أيضاً بدء الزيارة وملء الاستمارة بنفسك الآن.
+        </p>
+
+        <div className="relative z-10 space-y-2.5">
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-full h-11 rounded-2xl bg-[#005756] hover:bg-[#004746] text-white text-xs font-bold transition-colors flex items-center justify-center cursor-pointer"
+          >
+            إغلاق والعودة للسجل
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              const targetCaseId = createdCase.caseId;
+              onClose();
+              openFieldSurvey(targetCaseId);
+            }}
+            className="w-full h-11 rounded-2xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <span>بدء الزيارة وملء الاستمارة الآن</span>
+            <ArrowLeft size={14} className="text-slate-400 shrink-0" />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
-      className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden border border-slate-200 shadow-xl text-right"
+      className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden border border-slate-200 text-right"
       onClick={(e) => e.stopPropagation()}
     >
       <div className="px-6 py-4 bg-white border-b border-slate-200 flex items-center justify-between shrink-0">
@@ -123,8 +223,8 @@ function NewCaseModalContent({ onClose }: { onClose: () => void }) {
 
       <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
         {errorMessage && (
-          <div className="p-3 bg-rose-50/70 border border-rose-200 rounded-xl text-xs text-rose-700 font-medium flex items-center gap-2">
-            <AlertCircle size={15} className="shrink-0" />
+          <div className="p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-800 font-medium flex items-center gap-2">
+            <AlertCircle size={15} className="text-[#005756] shrink-0" />
             <span>{errorMessage}</span>
           </div>
         )}
@@ -171,12 +271,17 @@ function NewCaseModalContent({ onClose }: { onClose: () => void }) {
             }}
           />
 
-          <ResearcherSelect
-            value={assignedResearcher}
-            onChange={setAssignedResearcher}
-            label="الباحث الميداني المكلف"
-            labelClassName="text-slate-700"
-          />
+          <div>
+            <ResearcherSelect
+              value={assignedResearcher}
+              onChange={setAssignedResearcher}
+              label="الباحث الميداني المكلف"
+              labelClassName="text-slate-700"
+            />
+            <p className="text-xs text-slate-500 mt-1.5">
+              تُرسل الحالة فوراً إلى تطبيق الباحث المختار كمسودة بحث لاستكمال الزيارة الميدانية
+            </p>
+          </div>
         </div>
       </div>
 
@@ -192,20 +297,20 @@ function NewCaseModalContent({ onClose }: { onClose: () => void }) {
         <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2">
           <button
             type="button"
-            onClick={() => handlePersist(false)}
-            className="h-10 px-4 inline-flex items-center justify-center gap-1.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+            onClick={() => handlePersist(true)}
+            className="h-10 px-4 inline-flex items-center justify-center gap-1.5 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
           >
-            <Save size={14} className="text-slate-400 shrink-0" />
-            <span>حفظ كمسودة</span>
+            <span>حفظ وملء الاستمارة الآن</span>
+            <ArrowLeft size={14} className="text-slate-400 shrink-0" />
           </button>
 
           <button
             type="button"
-            onClick={() => handlePersist(true)}
-            className="h-10 px-5 inline-flex items-center justify-center gap-1.5 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+            onClick={() => handlePersist(false)}
+            className="h-10 px-5 inline-flex items-center justify-center gap-1.5 bg-[#005756] hover:bg-[#004746] text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer"
           >
-            <span>حفظ وبدء البحث الميداني</span>
-            <ArrowLeft size={14} className="shrink-0" />
+            <Save size={14} className="shrink-0" />
+            <span>حفظ وإسناد للباحث</span>
           </button>
         </div>
       </div>
@@ -213,12 +318,12 @@ function NewCaseModalContent({ onClose }: { onClose: () => void }) {
   );
 }
 
-export function NewCaseModal({ isOpen, onClose }: NewCaseModalProps) {
+export function NewCaseModal({ isOpen, onClose, defaultResearcherName }: NewCaseModalProps) {
   if (!isOpen) return null;
   return (
     <ModalPortal>
       <div className="fixed inset-0 z-[60] flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200" dir="rtl" onClick={onClose}>
-        <NewCaseModalContent onClose={onClose} />
+        <NewCaseModalContent onClose={onClose} defaultResearcherName={defaultResearcherName} />
       </div>
     </ModalPortal>
   );

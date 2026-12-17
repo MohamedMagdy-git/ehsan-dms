@@ -112,7 +112,7 @@ export function CaseDetail({
     }
 
     const activeProfile = researcherProfiles.find((r) => r.status !== 'inactive')?.name?.trim();
-    return activeProfile || 'أ. هبة الشامي';
+    return activeProfile || user?.name?.trim() || 'الباحث الميداني';
   }, [sourceCase, user, researcherProfiles]);
 
   // Management "خاصة بي" notes (isPrivate: true) are strictly hidden from field researchers

@@ -104,7 +104,7 @@ export function buildUnifiedResearcherProfiles(params: {
         totalVisitsConducted: 0,
         activeAssignedCasesCount: 0,
         pendingVisitsCount: 0,
-        completionRate: 100,
+        completionRate: 0,
         bio: 'باحث ميداني معتمد لمتابعة الأسر المستحقة وتوثيق الزيارات الدورية في منظومة إحسان.',
         status: 'active',
       });
@@ -114,7 +114,12 @@ export function buildUnifiedResearcherProfiles(params: {
   return list;
 }
 
-export function computeTotalVisitsCount(currentName: string, researcherVisitsCount: number): number {
+export function computeTotalVisitsCount(
+  currentName: string,
+  researcherVisitsCount: number,
+  isDemoMode = false
+): number {
+  if (!isDemoMode) return researcherVisitsCount;
   const baseProfile = INITIAL_RESEARCHERS.find((r) => r.name.trim() === currentName);
   if (!baseProfile) return researcherVisitsCount;
   const initialMockVisitsForResearcher = INITIAL_VISITS.filter(

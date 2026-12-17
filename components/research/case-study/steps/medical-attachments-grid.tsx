@@ -37,7 +37,8 @@ export function MedicalAttachmentsGrid({
             label={slot.label}
             files={toSingleAttachmentFiles(
               `${memberPrefix}-${slot.key}`,
-              medical.attachments[slot.key]
+              medical.attachments[slot.key],
+              medical.attachmentMeta?.[slot.key]
             )}
             onUpload={(uploaded) => {
               const first = uploaded[0];
@@ -45,14 +46,18 @@ export function MedicalAttachmentsGrid({
               onChange({
                 ...medical,
                 attachments: { ...medical.attachments, [slot.key]: first.name },
+                attachmentMeta: { ...medical.attachmentMeta, [slot.key]: first },
               });
             }}
-            onRemove={() =>
+            onRemove={() => {
+              const nextMeta = { ...(medical.attachmentMeta || {}) };
+              delete nextMeta[slot.key];
               onChange({
                 ...medical,
                 attachments: { ...medical.attachments, [slot.key]: undefined },
-              })
-            }
+                attachmentMeta: nextMeta,
+              });
+            }}
           />
         ))}
       </div>

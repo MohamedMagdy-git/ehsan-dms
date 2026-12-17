@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { FilePlus2 } from 'lucide-react';
 import { useApp } from '@/context/app-context';
@@ -13,12 +13,14 @@ import {
   UNIFIED_PRIORITY_FILTER_OPTIONS,
 } from '@/services/scoring-engine';
 import { formatFamiliesCount } from '@/components/dashboard/families-pipeline-card';
+import { usePagination } from '@/hooks/use-pagination';
+import { DataPagination } from '@/components/shared/data-pagination';
 import { CasesDesktopTable } from './cases-desktop-table';
 import { CasesFilterBar } from './cases-filter-bar';
 import { CasesMobileList } from './cases-mobile-list';
 import { CasesPendingReviewBanner } from './cases-pending-review-banner';
 
-export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: () => void }) {
+export function CasesView({ onOpenNewCase }: { onOpenNewCase?: () => void }) {
   const {
     cases,
     setSelectedCaseId,
@@ -179,6 +181,20 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
     overdueOnly ||
     researcherFilter !== 'all';
 
+  const listTopRef = useRef<HTMLDivElement>(null);
+  const paginationResetKey = `${searchQuery.trim()}|${statusFilter}|${priorityFilter}|${overdueOnly}|${researcherFilter}`;
+  const {
+    page,
+    pageSize,
+    totalItems,
+    paginatedItems: paginatedCases,
+    setPage,
+    setPageSize,
+  } = usePagination(filteredCases, {
+    resetKey: paginationResetKey,
+    scrollTargetRef: listTopRef,
+  });
+
   const handleOpenReviewModal = (
     c: BeneficiaryCase,
     initialAction: 'none' | 'approve' | 'return' | 'reject' = 'none'
@@ -257,22 +273,38 @@ export function CasesView({ onOpenNewCase: _onOpenNewCase }: { onOpenNewCase?: (
           }}
         />
 
-        <div className="bg-white rounded-xl border border-slate-200/80 shadow-none overflow-hidden">
+        <div
+          ref={listTopRef}
+          className="bg-white rounded-xl border border-slate-200/80 shadow-none overflow-hidden scroll-mt-4"
+        >
           <CasesMobileList
-            cases={filteredCases}
+            cases={paginatedCases}
+            totalCasesCount={cases.length}
+            hasActiveFilters={hasActiveFilters}
             canManageCases={permissions.canManageCases}
             onSelectCase={setSelectedCaseId}
             onOpenReviewModal={handleOpenReviewModal}
             onOpenFieldSurvey={(id) => openFieldSurvey(id)}
+            onCreateNewCase={onOpenNewCase ?? (() => openFieldSurvey())}
           />
           <CasesDesktopTable
-            cases={filteredCases}
+            cases={paginatedCases}
+            totalCasesCount={cases.length}
+            hasActiveFilters={hasActiveFilters}
             canViewBeneficiaryPII={permissions.canViewBeneficiaryPII}
             canManageCases={permissions.canManageCases}
             onSelectCase={setSelectedCaseId}
             onEditCase={setEditingCase}
             onOpenReviewModal={handleOpenReviewModal}
             onOpenFieldSurvey={(id) => openFieldSurvey(id)}
+            onCreateNewCase={onOpenNewCase ?? (() => openFieldSurvey())}
+          />
+          <DataPagination
+            page={page}
+            pageSize={pageSize}
+            totalItems={totalItems}
+            onPageChange={setPage}
+            onPageSizeChange={setPageSize}
           />
         </div>
       </motion.div>

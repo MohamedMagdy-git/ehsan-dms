@@ -38,6 +38,7 @@ export interface FamiliesStatusModalProps {
   fundedFamiliesCount: number;
   totalAllocated: number;
   isAllocationApproved: boolean;
+  hasDashboardCycle?: boolean;
   dashboardCycleTitle: string;
   eligibleCasesList: BeneficiaryCase[];
   nonEligibleCases: BeneficiaryCase[];
@@ -58,6 +59,7 @@ export function FamiliesStatusModal({
   fundedFamiliesCount,
   totalAllocated,
   isAllocationApproved,
+  hasDashboardCycle = true,
   dashboardCycleTitle,
   eligibleCasesList,
   nonEligibleCases,
@@ -87,7 +89,9 @@ export function FamiliesStatusModal({
                 توزيع الأسر المسجلة (إجمالي {formatFamiliesCount(totalCases)})
               </h3>
               <p className="text-xs text-slate-500 mt-1">
-                توضيح الحالات الجاهزة للصرف والأسباب الخاصة بباقي الأسر لـ «{dashboardCycleTitle}»
+                {hasDashboardCycle
+                  ? `توضيح الحالات الجاهزة للصرف والأسباب الخاصة بباقي الأسر لـ «${dashboardCycleTitle}»`
+                  : 'لا توجد دورة صرف حالياً'}
               </p>
             </div>
             <button
@@ -104,17 +108,27 @@ export function FamiliesStatusModal({
             <div className="px-3.5 py-2.5 bg-slate-50 border border-slate-200/80 rounded-xl text-[11px] text-slate-600 space-y-1 leading-relaxed">
               <p className="font-semibold text-slate-700 flex items-center gap-1.5">
                 <Check size={14} className="text-slate-400 shrink-0" />
-                <span>ملخص استحقاق الأسر في «{dashboardCycleTitle}»</span>
+                <span>
+                  {hasDashboardCycle
+                    ? `ملخص استحقاق الأسر في «${dashboardCycleTitle}»`
+                    : 'لا توجد دورة صرف حالياً'}
+                </span>
               </p>
               <p suppressHydrationWarning>
-                من بين {formatFamiliesCount(totalCases)} مسجلة، توجد{' '}
-                {formatFamiliesCount(eligibleCases)} جاهزة للصرف ({activeEligibleStandardCases}{' '}
-                أساسي + {approvedExceptionCases} استثناء معتمد)، وشُملت{' '}
-                {formatFamiliesCount(fundedFamiliesCount)} في الدورة بإجمالي مخصص (
-                {totalAllocated.toLocaleString('en-US')} ج.م)، بينما{' '}
-                {nonEligibleCases.length === 0
-                  ? 'لا توجد أسر غير مشمولة حالياً.'
-                  : `${formatFamiliesCount(nonEligibleCases.length)} غير مشمولة حالياً للأسباب الموضحة أدناه.`}
+                {totalCases === 0 ? (
+                  'لا توجد أسر مسجلة بعد'
+                ) : (
+                  <>
+                    من بين {formatFamiliesCount(totalCases)} مسجلة، توجد{' '}
+                    {formatFamiliesCount(eligibleCases)} جاهزة للصرف ({activeEligibleStandardCases}{' '}
+                    أساسي + {approvedExceptionCases} استثناء معتمد)، وشُملت{' '}
+                    {formatFamiliesCount(fundedFamiliesCount)} في الدورة بإجمالي مخصص (
+                    {totalAllocated.toLocaleString('en-US')} ج.م)، بينما{' '}
+                    {nonEligibleCases.length === 0
+                      ? 'لا توجد أسر غير مشمولة حالياً.'
+                      : `${formatFamiliesCount(nonEligibleCases.length)} غير مشمولة حالياً للأسباب الموضحة أدناه.`}
+                  </>
+                )}
               </p>
             </div>
 
@@ -220,7 +234,9 @@ export function FamiliesStatusModal({
                 </div>
               ) : (
                 <div className="p-4 bg-slate-50 rounded-xl border border-slate-200/80 text-center text-xs text-slate-500">
-                  جميع الأسر المسجلة جاهزة للصرف حالياً.
+                  {totalCases === 0
+                    ? 'لا توجد أسر مسجلة بعد'
+                    : 'جميع الأسر المسجلة جاهزة للصرف حالياً.'}
                 </div>
               )}
             </div>

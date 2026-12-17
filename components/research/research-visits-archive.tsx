@@ -1,9 +1,12 @@
 'use client';
 
-import React from 'react';
-import { ClipboardCheck, FileText, MapPin, Search, Volume2 } from 'lucide-react';
+import React, { useRef } from 'react';
+import { CalendarClock, ClipboardCheck, FileText, MapPin, Search, Volume2 } from 'lucide-react';
 import { BeneficiaryCase, FieldVisit } from '@/types';
 import { CASE_STATUS_META, normalizeCaseStatus } from '@/lib/case-status';
+import { EmptyState } from '@/components/shared/empty-state';
+import { usePagination } from '@/hooks/use-pagination';
+import { DataPagination } from '@/components/shared/data-pagination';
 
 function getVisitStatusLabel(status: FieldVisit['status']): string {
   switch (status) {
@@ -18,6 +21,7 @@ function getVisitStatusLabel(status: FieldVisit['status']): string {
 
 interface ResearchVisitsArchiveProps {
   visits: FieldVisit[];
+  totalVisitsCount?: number;
   cases: BeneficiaryCase[];
   searchQuery: string;
   onSearchChange: (q: string) => void;
@@ -27,14 +31,29 @@ interface ResearchVisitsArchiveProps {
 
 export function ResearchVisitsArchive({
   visits,
+  totalVisitsCount,
   cases,
   searchQuery,
   onSearchChange,
   onSelectCase,
   onOpenReview,
 }: ResearchVisitsArchiveProps) {
+  const hasNoVisitsAtAll = (totalVisitsCount ?? 0) === 0 && !searchQuery.trim();
+  const listTopRef = useRef<HTMLDivElement>(null);
+  const {
+    page,
+    pageSize,
+    totalItems,
+    paginatedItems: paginatedVisits,
+    setPage,
+    setPageSize,
+  } = usePagination(visits, {
+    resetKey: searchQuery.trim(),
+    scrollTargetRef: listTopRef,
+  });
+
   return (
-    <div className="space-y-4">
+    <div ref={listTopRef} className="space-y-4 scroll-mt-4">
       <div className="p-3 bg-white rounded-xl border border-slate-200/80 shadow-none flex items-center gap-2.5">
         <Search size={16} className="text-slate-400 shrink-0" />
         <input
@@ -47,16 +66,25 @@ export function ResearchVisitsArchive({
       </div>
 
       {visits.length === 0 ? (
-        <div className="p-8 text-center bg-white rounded-xl border border-slate-200/80 shadow-none text-slate-500">
-          <FileText size={28} className="mx-auto text-slate-400 mb-2" />
-          <p className="font-semibold text-sm text-slate-800">مفيش زيارات مطابقة للبحث</p>
-          <p className="text-xs text-slate-500 mt-1">
-            جرّب تدوّر باسم تاني أو امسح كلمة البحث.
-          </p>
-        </div>
+        hasNoVisitsAtAll ? (
+          <div className="bg-white rounded-xl border border-slate-200/80 shadow-none">
+            <EmptyState
+              icon={CalendarClock}
+              title="لا توجد زيارات ميدانية مسجلة بعد"
+            />
+          </div>
+        ) : (
+          <div className="p-8 text-center bg-white rounded-xl border border-slate-200/80 shadow-none text-slate-500">
+            <FileText size={28} className="mx-auto text-slate-400 mb-2" />
+            <p className="font-semibold text-sm text-slate-800">مفيش زيارات مطابقة للبحث</p>
+            <p className="text-xs text-slate-500 mt-1">
+              جرّب تدوّر باسم تاني أو امسح كلمة البحث.
+            </p>
+          </div>
+        )
       ) : (
         <div className="space-y-3">
-          {visits.map((v) => {
+          {paginatedVisits.map((v) => {
             const linkedCase = cases.find((c) => c.id === v.caseId);
             const linkedCanonicalStatus = linkedCase
               ? normalizeCaseStatus(linkedCase.status, linkedCase.isVisitOverdue)
@@ -166,6 +194,14 @@ export function ResearchVisitsArchive({
               </div>
             );
           })}
+          <DataPagination
+            page={page}
+            pageSize={pageSize}
+            totalItems={totalItems}
+            onPageChange={setPage}
+            onPageSizeChange={setPageSize}
+            variant="standalone"
+          />
         </div>
       )}
     </div>

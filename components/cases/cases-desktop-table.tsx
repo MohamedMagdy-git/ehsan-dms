@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { CheckCircle2, Eye, FileText, MapPin, RotateCcw, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, Eye, FileText, MapPin, RotateCcw, ShieldCheck, Users } from 'lucide-react';
 import type { BeneficiaryCase } from '@/types';
 import { CASE_STATUS_META, normalizeCaseStatus } from '@/lib/case-status';
 import { getEffectiveCasePriorityInfo } from '@/services/scoring-engine';
@@ -9,9 +9,12 @@ import {
   calculateFieldSurveyCompleteness,
   getCoreDocumentsStats,
 } from '@/lib/survey-completeness';
+import { EmptyState } from '@/components/shared/empty-state';
 
 interface CasesDesktopTableProps {
   cases: BeneficiaryCase[];
+  totalCasesCount?: number;
+  hasActiveFilters?: boolean;
   canViewBeneficiaryPII: boolean;
   canManageCases: boolean;
   onSelectCase: (caseId: string) => void;
@@ -21,17 +24,23 @@ interface CasesDesktopTableProps {
     initialAction?: 'none' | 'approve' | 'return' | 'reject'
   ) => void;
   onOpenFieldSurvey: (caseId: string) => void;
+  onCreateNewCase?: () => void;
 }
 
 export function CasesDesktopTable({
   cases,
+  totalCasesCount,
+  hasActiveFilters = false,
   canViewBeneficiaryPII,
   canManageCases,
   onSelectCase,
   onEditCase,
   onOpenReviewModal,
   onOpenFieldSurvey,
+  onCreateNewCase,
 }: CasesDesktopTableProps) {
+  const isRegistryEmpty = totalCasesCount === 0 && !hasActiveFilters;
+
   return (
     <div className="hidden md:block overflow-x-auto">
       <table className="w-full text-right border-collapse">
@@ -50,11 +59,23 @@ export function CasesDesktopTable({
         <tbody className="divide-y divide-slate-100 text-xs">
           {cases.length === 0 ? (
             <tr>
-              <td colSpan={8} className="py-12 text-center text-slate-500">
-                <p className="font-semibold text-sm text-slate-700">لا توجد حالات مطابقة للبحث</p>
-                <p className="text-xs mt-1 text-slate-400">
-                  جرّب تغيير كلمات البحث أو إعادة ضبط الفلاتر
-                </p>
+              <td colSpan={8} className={isRegistryEmpty ? 'p-2' : 'py-12 text-center text-slate-500'}>
+                {isRegistryEmpty ? (
+                  <EmptyState
+                    icon={Users}
+                    title="لا توجد حالات مسجلة بعد"
+                    description="ابدأ بتسجيل أول أسرة لمتابعة بحثها وتقييم استحقاقها"
+                    actionLabel={canManageCases && onCreateNewCase ? 'تسجيل حالة جديدة' : undefined}
+                    onAction={canManageCases ? onCreateNewCase : undefined}
+                  />
+                ) : (
+                  <>
+                    <p className="font-semibold text-sm text-slate-700">لا توجد حالات مطابقة للبحث</p>
+                    <p className="text-xs mt-1 text-slate-400">
+                      جرّب تغيير كلمات البحث أو إعادة ضبط الفلاتر
+                    </p>
+                  </>
+                )}
               </td>
             </tr>
           ) : (

@@ -2,11 +2,13 @@
 
 import React, { useState } from 'react';
 import { useApp } from '@/context/app-context';
+import { useAuth } from '@/context/auth-context';
 import { RotateCcw, CheckCircle2, AlertTriangle, X } from 'lucide-react';
 import { ModalPortal } from '@/components/ui/modal-portal';
 
 export function Footer() {
   const { resetToSeedData } = useApp();
+  const { isDemoMode } = useAuth();
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [resetSuccess, setResetSuccess] = useState(false);
 
@@ -37,33 +39,34 @@ export function Footer() {
             <span>تطوير: شركة <strong className="font-semibold text-slate-700">GenSystem</strong> للأنظمة الذكية والحلول السحابية © 2026</span>
           </div>
 
-          {/* Left Side: Interactive Reset & Feedback */}
-          <div className="flex flex-wrap items-center justify-center lg:justify-end gap-2.5 order-2 lg:order-3">
+          {/* Left Side: Interactive Reset & Feedback (Demo mode only) */}
+          {isDemoMode && (
+            <div className="flex flex-wrap items-center justify-center lg:justify-end gap-2.5 order-2 lg:order-3">
+              {/* Success notification if just reset */}
+              {resetSuccess && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[var(--brand-tint)] text-[var(--brand-primary)] border border-[var(--brand-tint-border)] text-[11px] font-medium animate-in fade-in">
+                  <CheckCircle2 size={13} className="text-[var(--brand-primary)]" />
+                  <span>تمت استعادة البيانات بنجاح</span>
+                </span>
+              )}
 
-            {/* Success notification if just reset */}
-            {resetSuccess && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[var(--brand-tint)] text-[var(--brand-primary)] border border-[var(--brand-tint-border)] text-[11px] font-medium animate-in fade-in">
-                <CheckCircle2 size={13} className="text-[var(--brand-primary)]" />
-                <span>تمت استعادة البيانات بنجاح</span>
-              </span>
-            )}
-
-            {/* Reset Button */}
-            <button
-              type="button"
-              onClick={() => setShowConfirmModal(true)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 hover:text-slate-900 text-[11px] font-semibold transition-all hover:border-slate-400 active:scale-98 shadow-2xs cursor-pointer"
-              title="استعادة قاعدة البيانات الافتراضية للنظام"
-            >
-              <RotateCcw size={12} className="text-[var(--brand-primary)]" />
-              <span>استعادة البيانات الافتراضية</span>
-            </button>
-          </div>
+              {/* Reset Button */}
+              <button
+                type="button"
+                onClick={() => setShowConfirmModal(true)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 hover:text-slate-900 text-[11px] font-semibold transition-all hover:border-slate-400 active:scale-98 shadow-2xs cursor-pointer"
+                title="استعادة قاعدة البيانات الافتراضية للنظام"
+              >
+                <RotateCcw size={12} className="text-[var(--brand-primary)]" />
+                <span>استعادة البيانات الافتراضية</span>
+              </button>
+            </div>
+          )}
         </div>
       </footer>
 
       {/* Confirmation Dialog Modal */}
-      {showConfirmModal && (
+      {isDemoMode && showConfirmModal && (
         <ModalPortal>
           <div
             className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-sm animate-in fade-in duration-150"

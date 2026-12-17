@@ -32,7 +32,7 @@ export function VisitCard({ item, onSelectCase, onStartVisit }: VisitCardProps) 
     <article
       dir="rtl"
       onClick={() => onSelectCase(item.id)}
-      className="rounded-2xl bg-white border border-slate-200/80 p-4 shadow-[0_2px_10px_rgba(15,23,42,0.03)] hover:border-slate-300 transition-colors cursor-pointer space-y-3"
+      className="rounded-2xl bg-white border border-slate-200/70 p-4 hover:border-slate-300 transition-colors cursor-pointer space-y-3"
     >
       {/* Top Row: Case Code + Borderless Status Badge (Right) & Last Updated Date (Left) */}
       <div className="flex items-center justify-between gap-2">

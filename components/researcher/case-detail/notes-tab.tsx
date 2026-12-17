@@ -36,7 +36,7 @@ export function NotesTab({ notes, researcherName, onSendNote }: NotesTabProps) {
     <div className="space-y-3">
       {/* Live Conversation Feed */}
       {notes.length === 0 ? (
-        <div className="rounded-2xl bg-white border border-slate-200 p-6 text-center text-xs text-slate-500 flex flex-col items-center gap-2">
+        <div className="rounded-2xl bg-white border border-slate-200/70 p-6 text-center text-xs text-slate-500 flex flex-col items-center gap-2">
           <MessageSquareText size={20} className="text-slate-400" aria-hidden="true" />
           <p className="font-semibold text-slate-700">لا توجد ملاحظات مسجلة بعد</p>
           <span>يمكنك إرسال ملاحظة أو رد لفريق المراجعة وسيظهر لديهم فوراً.</span>
@@ -50,7 +50,7 @@ export function NotesTab({ notes, researcherName, onSendNote }: NotesTabProps) {
             return (
               <article
                 key={note.id}
-                className="rounded-2xl bg-white border border-slate-200 p-3.5 space-y-2"
+                className="rounded-2xl bg-white border border-slate-200/70 p-3.5 space-y-2"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5 min-w-0">
@@ -84,7 +84,7 @@ export function NotesTab({ notes, researcherName, onSendNote }: NotesTabProps) {
       {/* Composer Box */}
       <form
         onSubmit={handleSubmit}
-        className="rounded-2xl bg-white border border-slate-200 p-3 space-y-2.5"
+        className="rounded-2xl bg-white border border-slate-200/70 p-3 space-y-2.5"
       >
         <label htmlFor="researcher-case-note-input" className="block text-xs font-semibold text-slate-700">
           إضافة ملاحظة باسم {researcherName}

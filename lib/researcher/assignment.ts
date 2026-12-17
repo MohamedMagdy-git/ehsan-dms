@@ -42,6 +42,9 @@ export function getResponsibilityInsight(
   needsActionCount: number,
   activeCount: number
 ): string {
+  if (activeCount <= 0) {
+    return 'لا توجد حالات مسندة لك حالياً';
+  }
   if (activeFilter === 'needs_action') {
     if (adminAssignedCount > 0) {
       return 'مسندة إليك: استيفاء التكليفات الإدارية الجديدة والملاحظات المطلوبة';
@@ -52,7 +55,6 @@ export function getResponsibilityInsight(
     return 'لدى الإدارة: الحالات الحرجة قيد الفحص والاعتماد المالي لدى المشرف';
   }
   if (activeFilter === 'all') {
-    if (activeCount <= 0) return 'لا توجد حالات مسندة إليك حالياً';
     return `إجمالي الحالات المسندة إليك: ${formatCaseCountPhrase(activeCount)} في سجلك الميداني`;
   }
   if (adminAssignedCount === 1) {

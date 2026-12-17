@@ -52,7 +52,7 @@ export function ReportsView() {
       return reportsTargetPeriod;
     }
     const entries = Object.entries(allocations);
-    if (entries.length === 0) return '2026-10';
+    if (entries.length === 0) return new Date().toISOString().slice(0, 7);
     const approved = entries.filter(
       ([, a]) => a.status === 'approved' || a.status === 'closed'
     );
@@ -150,145 +150,149 @@ export function ReportsView() {
         initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         transition={sectionTransition}
+        className="space-y-4"
       >
-        {/* 1. HERO BENTO CARD: كشوف الصرف الميداني السريعة للباحثين */}
-      <div className="bg-white rounded-xl border border-slate-200/70 shadow-none p-5 sm:p-6 space-y-5">
-        {/* Header & Main Actions */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 pb-5">
-          <div className="space-y-1">
-            <h2 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
-              كشوف الصرف الميداني للباحثين
-            </h2>
-            <p className="text-xs text-slate-500 leading-relaxed max-w-2xl">
-              تسليم العهدة الميدانية · إعداد وطباعة كشوف الصرف وتصدير البيانات
-            </p>
-          </div>
+        {/* 1. البطاقة العلوية: الرأس والإجراءات والفلاتر والملخص */}
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-none p-4 sm:p-5 space-y-4">
+          {/* Header & Main Actions */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+            <div className="space-y-1">
+              <h2 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
+                كشوف الصرف الميداني للباحثين
+              </h2>
+              <p className="text-xs text-slate-500 leading-relaxed max-w-2xl">
+                تسليم العهدة الميدانية · إعداد وطباعة كشوف الصرف وتصدير البيانات
+              </p>
+            </div>
 
-          {/* Action Buttons: Single Primary CTA on top + 2-col secondary grid on mobile, inline row on sm+ */}
-          <div className="flex flex-col sm:flex-row sm:flex-wrap lg:flex-nowrap items-stretch sm:items-center gap-2.5 sm:gap-2 shrink-0">
-            {/* Quick Print Button (Single Primary CTA) */}
-            <button
-              type="button"
-              onClick={() => setIsQuickPrintModalOpen(true)}
-              disabled={activeQuickItems.length === 0}
-              className="w-full sm:w-auto min-h-[44px] sm:min-h-0 sm:h-10 inline-flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none text-white text-xs font-bold rounded-xl shadow-xs shadow-teal-950/15 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-              title="طباعة كشف الصرف الميداني للباحث"
-            >
-              <Printer size={15} className="shrink-0" />
-              <span>طباعة كشف الصرف الميداني</span>
-            </button>
-
-            <div className="grid grid-cols-2 gap-2.5 sm:contents">
-              {/* Quick Excel Export (Calm Secondary) */}
+            {/* Action Buttons */}
+            <div className="flex flex-col sm:flex-row sm:flex-wrap lg:flex-nowrap items-stretch sm:items-center gap-2.5 sm:gap-2 shrink-0">
               <button
                 type="button"
-                onClick={handleExportQuickExcel}
+                onClick={() => setIsQuickPrintModalOpen(true)}
                 disabled={activeQuickItems.length === 0}
-                className="w-full sm:w-auto min-h-[44px] sm:min-h-0 sm:h-10 inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2.5 sm:py-2 bg-white hover:bg-slate-50 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none text-slate-700 text-xs font-semibold rounded-xl border border-slate-200/80 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                title="تصدير كشف الصرف الميداني إلى ملف إكسل (.xlsx)"
+                className="w-full sm:w-auto min-h-[44px] sm:min-h-0 sm:h-10 inline-flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 bg-[#005756] hover:bg-[#004746] active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none text-white text-xs font-bold rounded-xl shadow-none transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                title="طباعة كشف الصرف الميداني للباحث"
               >
-                <FileSpreadsheet size={15} className="text-slate-400 shrink-0" />
-                <span>تصدير إكسل</span>
+                <Printer size={15} className="shrink-0" />
+                <span>طباعة كشف الصرف الميداني</span>
               </button>
 
-              {/* Solidarity Full Official Report Button (Calm Secondary, Concise Mobile Label) */}
-              <button
-                type="button"
-                onClick={() => setIsSolidarityModalOpen(true)}
-                className="w-full sm:w-auto min-h-[44px] sm:min-h-0 sm:h-10 inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2.5 sm:py-2 bg-white hover:bg-slate-50 active:scale-[0.98] text-slate-700 text-xs font-semibold rounded-xl border border-slate-200/80 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                title="فتح الكشف الإداري المفصل المعتمد للتضامن الاجتماعي"
-              >
-                <FileText size={15} className="text-slate-400 shrink-0" />
-                <span>الكشف الرسمي</span>
-              </button>
-            </div>
-          </div>
-        </div>
+              <div className="grid grid-cols-2 gap-2.5 sm:contents">
+                <button
+                  type="button"
+                  onClick={handleExportQuickExcel}
+                  disabled={activeQuickItems.length === 0}
+                  className="w-full sm:w-auto min-h-[44px] sm:min-h-0 sm:h-10 inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2.5 sm:py-2 bg-white hover:bg-slate-50 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none text-slate-700 text-xs font-semibold rounded-xl border border-slate-200/80 shadow-none transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  title="تصدير كشف الصرف الميداني إلى ملف إكسل (.xlsx)"
+                >
+                  <FileSpreadsheet size={15} className="text-slate-400 shrink-0" />
+                  <span>تصدير إكسل</span>
+                </button>
 
-        {/* Filter Toolbar & Custody Summary */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
-          {/* Filters Bar: 2 columns on mobile, 8 cols on desktop */}
-          <div className="lg:col-span-8 p-3 bg-slate-50/60 rounded-xl border border-slate-200/70 grid grid-cols-2 gap-2.5 items-end">
-            {/* Batch Selector */}
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-slate-500 mb-1 flex items-center gap-1.5 truncate">
-                <Calendar size={13} className="text-[var(--brand-primary)] shrink-0" />
-                <span className="truncate">الدفعة المعتمدة:</span>
-              </label>
-              <CustomSelect
-                size="sm"
-                value={currentPeriod}
-                onChange={(selected) => {
-                  setCurrentPeriod(selected);
-                  if (!allocations[selected]) {
-                    generateOrRefreshAllocation(selected);
-                  } else if (allocations[selected].status === 'draft') {
-                    syncDraftAllocations(selected);
-                  }
-                }}
-                options={Object.entries(allocations).map(([key, alloc]) => ({
-                  value: key,
-                  label: formatAllocationCycleDropdownLabel(alloc, key),
-                }))}
-                ariaLabel="اختيار الدفعة المعتمدة"
-                triggerClassName="rounded-lg text-xs sm:text-sm font-normal"
-              />
-            </div>
-
-            {/* Researcher Selector */}
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-slate-500 mb-1 flex items-center gap-1.5 truncate">
-                <User size={13} className="text-[var(--brand-primary)] shrink-0" />
-                <span className="truncate">الباحث المسؤول:</span>
-              </label>
-              <CustomSelect
-                size="sm"
-                value={selectedResearcher}
-                onChange={setSelectedResearcher}
-                options={[
-                  { value: 'all', label: 'كافة الباحثين (شامل)' },
-                  ...researchers.map((r) => ({ value: r, label: r })),
-                ]}
-                ariaLabel="اختيار الباحث المسؤول"
-                triggerClassName="rounded-lg text-xs sm:text-sm font-normal"
-              />
-            </div>
-          </div>
-
-          {/* Custody Amount Box */}
-          <div className="lg:col-span-4 p-3.5 bg-slate-50/80 rounded-xl border border-slate-200/80 flex flex-col justify-between">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold text-slate-600">إجمالي العهدة النقدية المطلوبة</span>
-              <span className="text-[11px] font-semibold tabular-nums text-slate-500">
-                {formatEligibleCasesCount(activeQuickItems.length)}
-              </span>
-            </div>
-            <div className="mt-1 flex items-baseline gap-1.5">
-              <div className="text-xl font-black text-slate-900 tabular-nums">
-                {totalCustodyAmount.toLocaleString('en-US')}
+                <button
+                  type="button"
+                  onClick={() => setIsSolidarityModalOpen(true)}
+                  disabled={!currentAllocation}
+                  className="w-full sm:w-auto min-h-[44px] sm:min-h-0 sm:h-10 inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2.5 sm:py-2 bg-white hover:bg-slate-50 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none text-slate-700 text-xs font-semibold rounded-xl border border-slate-200/80 shadow-none transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  title="فتح الكشف الإداري المفصل المعتمد للتضامن الاجتماعي"
+                >
+                  <FileText size={15} className="text-slate-400 shrink-0" />
+                  <span>الكشف الرسمي</span>
+                </button>
               </div>
-              <span className="text-xs font-bold text-slate-500">ج.م</span>
             </div>
-            <div className="text-[11px] text-slate-500 font-medium truncate mt-0.5" title={tafqeetNumberToArabicWords(totalCustodyAmount)}>
-              فقط {tafqeetNumberToArabicWords(totalCustodyAmount)}
+          </div>
+
+          {/* Filter Toolbar & Custody Summary */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+            {/* Filters Bar */}
+            <div className="lg:col-span-8 p-3 bg-slate-50/70 rounded-xl border border-slate-200/70 grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-end">
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-slate-500 mb-1 flex items-center gap-1.5 truncate">
+                  <Calendar size={13} className="text-[#005756] shrink-0" />
+                  <span className="truncate">الدفعة المعتمدة</span>
+                </label>
+                <CustomSelect
+                  size="sm"
+                  value={currentAllocation ? currentPeriod : ''}
+                  onChange={(selected) => {
+                    setCurrentPeriod(selected);
+                    if (!allocations[selected]) {
+                      generateOrRefreshAllocation(selected);
+                    } else if (allocations[selected].status === 'draft') {
+                      syncDraftAllocations(selected);
+                    }
+                  }}
+                  options={Object.entries(allocations).map(([key, alloc]) => ({
+                    value: key,
+                    label: formatAllocationCycleDropdownLabel(alloc, key),
+                  }))}
+                  placeholder="لا توجد دورات صرف معتمدة حتى الآن"
+                  disabled={Object.keys(allocations).length === 0}
+                  ariaLabel="اختيار الدفعة المعتمدة"
+                  triggerClassName="rounded-lg text-xs sm:text-sm font-normal"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-slate-500 mb-1 flex items-center gap-1.5 truncate">
+                  <User size={13} className="text-[#005756] shrink-0" />
+                  <span className="truncate">الباحث المسؤول</span>
+                </label>
+                <CustomSelect
+                  size="sm"
+                  value={selectedResearcher}
+                  onChange={setSelectedResearcher}
+                  options={[
+                    { value: 'all', label: 'كافة الباحثين (شامل)' },
+                    ...researchers.map((r) => ({ value: r, label: r })),
+                  ]}
+                  ariaLabel="اختيار الباحث المسؤول"
+                  triggerClassName="rounded-lg text-xs sm:text-sm font-normal"
+                />
+              </div>
+            </div>
+
+            {/* Custody Amount Box */}
+            <div className="lg:col-span-4 p-3.5 bg-slate-50/80 rounded-xl border border-slate-200/80 flex flex-col justify-between">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold text-slate-600">
+                  إجمالي العهدة النقدية المطلوبة
+                </span>
+                <span className="text-[11px] font-semibold tabular-nums text-slate-500">
+                  {formatEligibleCasesCount(activeQuickItems.length)}
+                </span>
+              </div>
+              <div className="mt-1 flex items-baseline gap-1.5">
+                <div className="text-xl font-black text-slate-900 tabular-nums">
+                  {totalCustodyAmount.toLocaleString('en-US')}
+                </div>
+                <span className="text-xs font-bold text-slate-500">ج.م</span>
+              </div>
+              <div
+                className="text-[11px] text-slate-500 font-medium truncate mt-0.5"
+                title={tafqeetNumberToArabicWords(totalCustodyAmount)}
+              >
+                فقط {tafqeetNumberToArabicWords(totalCustodyAmount)}
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Interactive Cases Table Preview (Inline Notes Input) */}
+        {/* 2. البطاقة السفلية: حاوية الجدول المستقلة */}
         <ReportsQuickItemsTable
           currentAllocation={currentAllocation}
           activeQuickItems={activeQuickItems}
           caseMap={caseMap}
           deliveredCustodyIds={deliveredCustodyIds}
           getDeliveredDate={getDeliveredDate}
+          resetKey={`${currentPeriod}|${selectedResearcher}`}
           onNoteChange={(itemId, nextNote) =>
             updateAllocationItemDeliveryNote(currentPeriod, itemId, nextNote)
           }
           onSelectDeliveryTarget={setDeliveryConfirmTarget}
         />
-      </div>
-
       </motion.div>
 
       {/* MODALS */}

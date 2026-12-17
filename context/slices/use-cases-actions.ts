@@ -110,7 +110,7 @@ export function useCasesActions({
     } else {
       addAuditLog('تسجيل حالة جديدة', `تم تسجيل الحالة ${newCase.fullName} بكود ${newCase.code}`);
     }
-    return { success: true, caseId: newCase.id };
+    return { success: true, caseId: newCase.id, caseCode: newCase.code };
   };
 
   const updateCase = (id: string, updates: Partial<BeneficiaryCase>) => {

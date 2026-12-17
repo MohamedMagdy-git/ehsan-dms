@@ -11,6 +11,8 @@ import {
   formatResearcherDisplayName,
   generateWaveformBars,
 } from './audio-waveform-utils';
+import { isStorageMediaUri, resolveStorageSignedUrl } from '@/lib/supabase/storage';
+import { isOfflineMediaRef } from '@/services/offline-media-store';
 
 interface UseVoicePlaybackParams {
   audioRef: React.RefObject<HTMLAudioElement | null>;
@@ -33,13 +35,34 @@ export function useVoicePlayback({
   const [currentTime, setCurrentTime] = useState(0);
   const [loadedDuration, setLoadedDuration] = useState<number | null>(null);
   const [playbackRate, setPlaybackRate] = useState<PlaybackRate>(1);
+  const [resolvedMedia, setResolvedMedia] = useState<{
+    source: string;
+    url: string | null;
+  } | null>(null);
 
   const totalDuration = Math.max(1, loadedDuration || durationSeconds || 16);
   const progressRatio = Math.max(0, Math.min(1, currentTime / totalDuration));
 
-  const isRealRecording = Boolean(
-    audioUrl && (audioUrl.startsWith('blob:') || audioUrl.startsWith('data:audio'))
-  );
+  const trimmedUrl = audioUrl?.trim() || '';
+  const needsAsyncResolve = isStorageMediaUri(trimmedUrl) || isOfflineMediaRef(trimmedUrl);
+  const isDirectPlayable =
+    trimmedUrl.startsWith('blob:') ||
+    trimmedUrl.startsWith('data:audio') ||
+    /^https?:\/\//i.test(trimmedUrl);
+  const isRealRecording = isDirectPlayable || needsAsyncResolve;
+
+  useEffect(() => {
+    if (!needsAsyncResolve || !trimmedUrl) return;
+    let cancelled = false;
+    void resolveStorageSignedUrl(trimmedUrl).then((signedUrl) => {
+      if (!cancelled) {
+        setResolvedMedia({ source: trimmedUrl, url: signedUrl });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [needsAsyncResolve, trimmedUrl]);
 
   const fallbackWavUrl = useMemo(() => {
     if (typeof window === 'undefined' || isRealRecording) return null;
@@ -57,7 +80,14 @@ export function useVoicePlayback({
     };
   }, [fallbackWavUrl]);
 
-  const effectiveSrc = isRealRecording ? audioUrl! : fallbackWavUrl || undefined;
+  const resolvedRemoteUrl =
+    needsAsyncResolve && resolvedMedia?.source === trimmedUrl ? resolvedMedia.url : null;
+
+  const effectiveSrc = isDirectPlayable
+    ? trimmedUrl
+    : needsAsyncResolve
+      ? resolvedRemoteUrl || undefined
+      : fallbackWavUrl || undefined;
 
   const formattedResearcher = useMemo(
     () => formatResearcherDisplayName(researcherName),
@@ -75,7 +105,7 @@ export function useVoicePlayback({
 
   const togglePlay = () => {
     const audio = audioRef.current;
-    if (!audio) return;
+    if (!audio || !effectiveSrc) return;
 
     if (isPlaying) {
       audio.pause();

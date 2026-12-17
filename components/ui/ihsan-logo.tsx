@@ -8,6 +8,7 @@ export interface IhsanLogoProps {
   variant?: IhsanLogoVariant;
   className?: string;
   hoverShimmer?: boolean;
+  shimmerActive?: boolean;
 }
 
 const ARC_PATH =
@@ -19,7 +20,9 @@ export function IhsanLogo({
   variant = 'colored',
   className = 'w-7 h-7',
   hoverShimmer = false,
+  shimmerActive,
 }: IhsanLogoProps) {
+  const hasShimmer = hoverShimmer || shimmerActive !== undefined;
   const fillColor = variant === 'white' ? '#FFFFFF' : '#005756';
   const rawId = useId();
   const safeId = rawId.replace(/[^a-zA-Z0-9_-]/g, '');
@@ -34,7 +37,7 @@ export function IhsanLogo({
       aria-label="شعار منظومة إحسان"
       className={`aspect-square shrink-0 ${className}`}
     >
-      {hoverShimmer && (
+      {hasShimmer && (
         <defs>
           <clipPath id={clipId}>
             <path d={ARC_PATH} clipRule="evenodd" />
@@ -51,7 +54,7 @@ export function IhsanLogo({
       )}
       <path d={ARC_PATH} fill={fillColor} fillRule="evenodd" />
       <path d={DOT_PATH} fill={fillColor} fillRule="evenodd" />
-      {hoverShimmer && (
+      {hasShimmer && (
         <g clipPath={`url(#${clipId})`} aria-hidden="true">
           <rect
             x="0"
@@ -59,7 +62,11 @@ export function IhsanLogo({
             width="900"
             height="2000"
             fill={`url(#${gradId})`}
-            className="brand-logo-sweep-hover motion-reduce:hidden motion-reduce:animate-none"
+            className={`brand-logo-sweep-hover motion-reduce:hidden motion-reduce:animate-none ${
+              shimmerActive
+                ? '[animation:ehsan-logo-sweep_0.8s_cubic-bezier(0.22,1,0.36,1)_0.12s_1_forwards]'
+                : ''
+            }`}
           />
         </g>
       )}

@@ -24,7 +24,7 @@ export function FinanceTab({ finance }: FinanceTabProps) {
   return (
     <div className="space-y-3">
       {/* Clean Calm UI Financial Gap Card (No heavy dark blocks) */}
-      <section className="rounded-2xl bg-white border border-slate-200 p-4 space-y-3">
+      <section className="rounded-2xl bg-white border border-slate-200/70 p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-slate-600">
             <Wallet size={16} className="text-[#005756] shrink-0" aria-hidden="true" />
@@ -62,7 +62,7 @@ export function FinanceTab({ finance }: FinanceTabProps) {
       </section>
 
       {/* Income Sources Card */}
-      <section className="rounded-2xl bg-white border border-slate-200 p-4 space-y-2.5">
+      <section className="rounded-2xl bg-white border border-slate-200/70 p-4 space-y-2.5">
         <div className="flex items-center gap-2">
           <ArrowDownLeft size={15} className="text-[#005756] shrink-0" aria-hidden="true" />
           <h3 className="text-xs font-bold text-slate-700">مصادر الدخل الشهرية</h3>
@@ -86,7 +86,7 @@ export function FinanceTab({ finance }: FinanceTabProps) {
       </section>
 
       {/* Monthly Expenses & Obligations Card */}
-      <section className="rounded-2xl bg-white border border-slate-200 p-4 space-y-2.5">
+      <section className="rounded-2xl bg-white border border-slate-200/70 p-4 space-y-2.5">
         <div className="flex items-center gap-2">
           <ArrowUpRight size={15} className="text-slate-500 shrink-0" aria-hidden="true" />
           <h3 className="text-xs font-bold text-slate-700">الالتزامات والمصروفات الشهرية</h3>
@@ -118,7 +118,7 @@ export function FinanceTab({ finance }: FinanceTabProps) {
       </section>
 
       {/* Assets Card */}
-      <section className="rounded-2xl bg-white border border-slate-200 p-4 space-y-2">
+      <section className="rounded-2xl bg-white border border-slate-200/70 p-4 space-y-2">
         <div className="flex items-center gap-2">
           <Landmark size={15} className="text-slate-400 shrink-0" aria-hidden="true" />
           <h3 className="text-xs font-bold text-slate-700">الممتلكات والأصول</h3>
@@ -156,7 +156,7 @@ export function DocsTab({ documents }: DocsTabProps) {
 
   if (documents.length === 0) {
     return (
-      <div className="rounded-2xl bg-white border border-slate-200 p-6 text-center text-xs text-slate-500 flex flex-col items-center gap-2">
+      <div className="rounded-2xl bg-white border border-slate-200/70 p-6 text-center text-xs text-slate-500 flex flex-col items-center gap-2">
         <FileText size={20} className="text-slate-400" aria-hidden="true" />
         <span>لا توجد مستندات مطلوبة مسجلة لهذه الحالة.</span>
       </div>
@@ -175,7 +175,7 @@ export function DocsTab({ documents }: DocsTabProps) {
       {documents.map((doc) => (
         <div
           key={doc.id}
-          className="rounded-2xl bg-white border border-slate-200 px-3.5 py-3 flex items-center justify-between gap-3"
+          className="rounded-2xl bg-white border border-slate-200/70 px-3.5 py-3 flex items-center justify-between gap-3"
         >
           <div className="flex items-center gap-2.5 min-w-0">
             <FileText size={15} className="text-slate-400 shrink-0" aria-hidden="true" />

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Banknote, FileSearch, Scale } from 'lucide-react';
 import { IhsanLogo } from '@/components/ui/ihsan-logo';
@@ -34,6 +34,34 @@ const ENTRANCE_EASE = [0.22, 1, 0.36, 1] as const;
 export function LoginBrandPanel() {
   const prefersReducedMotion = useReducedMotion();
   const [scaleHoverCount, setScaleHoverCount] = useState(0);
+  const [isShimming, setIsShimming] = useState(false);
+
+  useEffect(() => {
+    if (prefersReducedMotion) return;
+
+    let resetTimer: number | undefined;
+
+    const triggerShimmer = () => {
+      setIsShimming(true);
+      if (resetTimer !== undefined) {
+        window.clearTimeout(resetTimer);
+      }
+      resetTimer = window.setTimeout(() => {
+        setIsShimming(false);
+      }, 1100);
+    };
+
+    const initialTimer = window.setTimeout(triggerShimmer, 900);
+    const intervalTimer = window.setInterval(triggerShimmer, 4500);
+
+    return () => {
+      window.clearTimeout(initialTimer);
+      window.clearInterval(intervalTimer);
+      if (resetTimer !== undefined) {
+        window.clearTimeout(resetTimer);
+      }
+    };
+  }, [prefersReducedMotion]);
 
   return (
     <aside
@@ -67,15 +95,21 @@ export function LoginBrandPanel() {
             ? { duration: 0 }
             : { duration: 0.36, delay: 0.04, ease: ENTRANCE_EASE }
         }
-        className="relative z-10 inline-flex w-fit items-center gap-3.5 overflow-hidden rounded-xl px-2.5 py-1.5 -mx-2.5 -my-1.5 motion-reduce:transition-none motion-reduce:transform-none"
+        className="relative z-10 inline-flex w-fit items-center gap-3.5 motion-reduce:transition-none motion-reduce:transform-none"
       >
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute -inset-y-2 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/25 to-transparent brand-light-sweep-periodic motion-reduce:hidden motion-reduce:animate-none"
+        <IhsanLogo
+          variant="white"
+          shimmerActive={isShimming && !prefersReducedMotion}
+          className="w-9 h-9"
         />
-        <IhsanLogo variant="white" className="w-9 h-9 relative z-10" />
-        <div className="relative z-10">
-          <span className="inline-block py-0.5 text-lg font-bold tracking-tight leading-tight text-white">
+        <div>
+          <span
+            className={`inline-block py-0.5 text-lg font-bold tracking-tight leading-tight ${
+              isShimming && !prefersReducedMotion
+                ? 'bg-[linear-gradient(110deg,#ffffff_38%,#99f6e4_46%,#5eead4_50%,#99f6e4_54%,#ffffff_62%)] [background-size:300%_100%] [background-position:100%_0] bg-clip-text text-transparent will-change-[background-position] [animation:ehsan-hover-sweep_0.85s_cubic-bezier(0.22,1,0.36,1)_1_forwards] motion-reduce:bg-none motion-reduce:text-white motion-reduce:animate-none'
+                : 'text-white'
+            }`}
+          >
             منظومة إحسان
           </span>
           <span className="block text-xs text-white/75 mt-0.5">

@@ -1,11 +1,13 @@
 'use client';
 
 import React from 'react';
-import { CheckCircle2, Edit3 } from 'lucide-react';
+import { CheckCircle2, ClipboardList, Edit3 } from 'lucide-react';
 
 interface DetailsFooterProps {
   canManageCases: boolean;
   showManagerReviewBtn: boolean;
+  showStartFieldSurveyBtn?: boolean;
+  onStartFieldSurvey?: () => void;
   onOpenReviewApproval: () => void;
   onEditCase: () => void;
   onClose: () => void;
@@ -14,12 +16,14 @@ interface DetailsFooterProps {
 export function DetailsFooter({
   canManageCases,
   showManagerReviewBtn,
+  showStartFieldSurveyBtn = false,
+  onStartFieldSurvey,
   onOpenReviewApproval,
   onEditCase,
   onClose,
 }: DetailsFooterProps) {
   return (
-    <div className="px-4 sm:px-6 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2.5 shrink-0">
+    <div className="px-4 sm:px-6 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-end gap-2.5 shrink-0">
       {canManageCases && (
         showManagerReviewBtn ? (
           <button
@@ -40,6 +44,17 @@ export function DetailsFooter({
             <span>تعديل البيانات</span>
           </button>
         )
+      )}
+
+      {showStartFieldSurveyBtn && onStartFieldSurvey && (
+        <button
+          type="button"
+          onClick={onStartFieldSurvey}
+          className="h-9 px-4 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-none rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+        >
+          <ClipboardList size={14} className="text-slate-400 shrink-0" />
+          <span>بدء البحث الميداني</span>
+        </button>
       )}
 
       <button

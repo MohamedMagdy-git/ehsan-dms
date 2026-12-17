@@ -110,7 +110,7 @@ export function DeliveryView({
       >
         <h1 className="text-xl font-bold text-slate-900 tracking-tight">التسليم</h1>
 
-        <div className="rounded-2xl bg-white border border-slate-200 px-5 py-12 text-center flex flex-col items-center gap-3">
+        <div className="rounded-2xl bg-white border border-slate-200/70 px-5 py-12 text-center flex flex-col items-center gap-3">
           <span className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center">
             <HandCoins size={22} strokeWidth={1.7} aria-hidden="true" />
           </span>
@@ -171,7 +171,7 @@ export function DeliveryView({
       </div>
 
       {/* Calm Top Summary Card */}
-      <div className="rounded-2xl bg-white border border-slate-200 p-4 space-y-3.5">
+      <div className="rounded-2xl bg-white border border-slate-200/70 p-4 space-y-3.5">
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-0.5">
             <p className="text-xs font-medium text-slate-500">إجمالي الدورة</p>
@@ -272,7 +272,7 @@ export function DeliveryView({
         transition={{ duration: prefersReducedMotion ? 0 : 0.16, ease: 'easeOut' }}
       >
         {visibleItems.length === 0 ? (
-          <div className="rounded-2xl bg-white border border-slate-200 px-5 py-10 text-center flex flex-col items-center gap-2.5">
+          <div className="rounded-2xl bg-white border border-slate-200/70 px-5 py-10 text-center flex flex-col items-center gap-2.5">
             <span className="w-11 h-11 rounded-2xl bg-slate-100 text-[#005756] flex items-center justify-center">
               <CheckCircle2 size={21} strokeWidth={1.8} aria-hidden="true" />
             </span>
@@ -313,7 +313,7 @@ export function DeliveryView({
                     className={`rounded-2xl border overflow-hidden transition-colors duration-200 motion-reduce:transition-none ${
                       isCelebrating
                         ? 'bg-[#005756]/[0.04] border-[#005756]/30'
-                        : 'bg-white border-slate-200'
+                        : 'bg-white border-slate-200/70'
                     }`}
                   >
                     <div className="p-4">

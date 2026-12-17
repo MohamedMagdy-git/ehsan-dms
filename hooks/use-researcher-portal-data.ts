@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { AuthUser, BeneficiaryCase, CaseStudyReport, ResearcherProfile } from '@/types';
 import type { Case } from '@/types/field-case';
 import { formatCaseCode } from '@/lib/case-code';
@@ -10,10 +10,12 @@ import {
   readResearcherOfflineQueue,
   removeResearcherOfflineQueueItem,
 } from '@/lib/researcher/offline-queue';
+import { uploadPendingMediaInReport } from '@/lib/supabase/storage';
 import { computeUnifiedSurveyProgressFromCase } from '@/components/researcher/survey-progress-helper';
 
 interface UseResearcherPortalDataParams {
   authUser: AuthUser;
+  isDemoMode: boolean;
   appCases: BeneficiaryCase[];
   researcherProfiles: ResearcherProfile[];
   draftVersion: number;
@@ -25,6 +27,7 @@ interface UseResearcherPortalDataParams {
 
 export function useResearcherPortalData({
   authUser,
+  isDemoMode,
   appCases,
   researcherProfiles,
   draftVersion,
@@ -54,14 +57,15 @@ export function useResearcherPortalData({
   }, [appCases, authUser.researcherId, isResearcherAccount, researcherProfiles]);
 
   const activeResearcherName = activeResearcher?.name ?? authUser.name ?? 'الباحث الميداني';
-  const activeResearcherId = activeResearcher?.id ?? authUser.researcherId ?? 'res-01';
+  const activeResearcherId =
+    activeResearcher?.id ?? authUser.researcherId ?? (isDemoMode ? 'res-01' : '');
 
   const cases = useMemo<Case[]>(() => {
     void draftVersion;
     const activeAppCases = appCases.filter((c) => c.status !== 'deleted');
     const assigned = activeAppCases.filter(
       (c) =>
-        c.researcherId === activeResearcherId ||
+        (activeResearcherId !== '' && c.researcherId === activeResearcherId) ||
         c.assignedResearcher?.trim() === activeResearcherName.trim()
     );
     const sourceAppCases = isResearcherAccount
@@ -73,14 +77,14 @@ export function useResearcherPortalData({
     const baseList: Case[] =
       sourceAppCases.length > 0
         ? sourceAppCases.map((bc) => beneficiaryCaseToFieldCase(bc, activeResearcherId))
-        : isResearcherAccount
-          ? []
-          : INITIAL_MOCK_CASES.map((item) => ({
+        : isDemoMode && !isResearcherAccount
+          ? INITIAL_MOCK_CASES.map((item) => ({
               ...item,
               completionScore: computeUnifiedSurveyProgressFromCase(item, {
                 includeLocalDraft: true,
               }).percentage,
-            }));
+            }))
+          : [];
 
     const merged = baseList.map((item) => {
       const override = localDraftOverrides[item.id];
@@ -110,39 +114,51 @@ export function useResearcherPortalData({
     activeResearcherName,
     appCases,
     draftVersion,
+    isDemoMode,
     isResearcherAccount,
     localDraftOverrides,
     readCaseIds,
   ]);
 
-  const flushOfflineQueue = useCallback(() => {
-    if (typeof navigator === 'undefined' || !navigator.onLine) return;
+  const isFlushingQueueRef = useRef(false);
+
+  const flushOfflineQueue = useCallback(async () => {
+    if (typeof navigator === 'undefined' || !navigator.onLine || isFlushingQueueRef.current) return;
     const queued = readResearcherOfflineQueue();
     if (queued.length === 0) return;
 
-    let synced = 0;
-    for (const item of queued) {
-      try {
-        submitCaseStudyReport(item.report);
-        removeResearcherOfflineQueueItem(item.id);
-        synced += 1;
-      } catch {
-        // Keep item queued for next retry
+    isFlushingQueueRef.current = true;
+    try {
+      let synced = 0;
+      for (const item of queued) {
+        try {
+          const preparedReport = await uploadPendingMediaInReport(item.report);
+          submitCaseStudyReport(preparedReport);
+          removeResearcherOfflineQueueItem(item.id);
+          synced += 1;
+        } catch {
+          // Keep item queued for next retry
+        }
       }
-    }
-    if (synced > 0) {
-      showToast(
-        synced === 1
-          ? 'تم إرسال الدراسة المحفوظة تلقائياً فور عودة الاتصال'
-          : `تم إرسال (${synced}) دراسات محفوظة تلقائياً فور عودة الاتصال`
-      );
+      if (synced > 0) {
+        showToast(
+          synced === 1
+            ? 'تم إرسال الدراسة المحفوظة تلقائياً فور عودة الاتصال'
+            : `تم إرسال (${synced}) دراسات محفوظة تلقائياً فور عودة الاتصال`
+        );
+      }
+    } finally {
+      isFlushingQueueRef.current = false;
     }
   }, [showToast, submitCaseStudyReport]);
 
   useEffect(() => {
-    flushOfflineQueue();
-    window.addEventListener('online', flushOfflineQueue);
-    return () => window.removeEventListener('online', flushOfflineQueue);
+    const handleOnline = () => {
+      void flushOfflineQueue();
+    };
+    void flushOfflineQueue();
+    window.addEventListener('online', handleOnline);
+    return () => window.removeEventListener('online', handleOnline);
   }, [flushOfflineQueue]);
 
   const listItems = useMemo(

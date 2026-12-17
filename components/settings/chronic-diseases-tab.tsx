@@ -132,8 +132,15 @@ export function ChronicDiseasesTab() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {chronicDiseases.map((d) => (
-                <tr key={d.id} className="hover:bg-slate-50/50 transition-colors">
+              {chronicDiseases.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="py-8 px-5 text-center text-xs text-slate-500">
+                    لا توجد عناصر مسجلة حالياً
+                  </td>
+                </tr>
+              ) : (
+                chronicDiseases.map((d) => (
+                  <tr key={d.id} className="hover:bg-slate-50/50 transition-colors">
                   <td className="py-3.5 px-5 font-semibold text-slate-900 whitespace-nowrap">
                     {d.name}
                   </td>
@@ -197,7 +204,8 @@ export function ChronicDiseasesTab() {
                     </div>
                   </td>
                 </tr>
-              ))}
+              ))
+              )}
             </tbody>
           </table>
         </div>

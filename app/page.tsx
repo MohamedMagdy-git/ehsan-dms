@@ -5,7 +5,9 @@ import dynamic from 'next/dynamic';
 import { AuthProvider } from '@/context/auth-context';
 import { AppProvider, useApp } from '@/context/app-context';
 import { AuthGate } from '@/components/auth/auth-gate';
+import { Sidebar } from '@/components/layout/sidebar';
 import { Header } from '@/components/layout/header';
+import { BrandedSplash } from '@/components/common/branded-splash';
 import PageLoading from './loading';
 import { Footer } from '@/components/layout/footer';
 import { MobileBottomNav } from '@/components/layout/mobile-bottom-nav';
@@ -19,47 +21,75 @@ interface NavigatorWithConnection extends Navigator {
   };
 }
 
-const Sidebar = dynamic(
-  () => retryDynamicImport(() => import('@/components/layout/sidebar').then((m) => m.Sidebar)),
-  { ssr: false }
-);
-const DashboardView = dynamic(
-  () => retryDynamicImport(() => import('@/components/dashboard/dashboard-view').then((m) => m.DashboardView)),
-  { ssr: false, loading: () => <PageLoading fullScreen={false} /> }
-);
+const loadDashboardView = () =>
+  retryDynamicImport(() => import('@/components/dashboard/dashboard-view').then((m) => m.DashboardView));
+const loadCasesView = () =>
+  retryDynamicImport(() => import('@/components/cases/cases-view').then((m) => m.CasesView));
+const loadResearchView = () =>
+  retryDynamicImport(() => import('@/components/research/research-view').then((m) => m.ResearchView));
+const loadResearcherProfileView = () =>
+  retryDynamicImport(() =>
+    import('@/components/research/researcher-profile-view').then((m) => m.ResearcherProfileView)
+  );
+const loadDonationsView = () =>
+  retryDynamicImport(() => import('@/components/donations/donations-view').then((m) => m.DonationsView));
+const loadAllocationView = () =>
+  retryDynamicImport(() => import('@/components/allocation/allocation-view').then((m) => m.AllocationView));
+const loadDonorPortalView = () =>
+  retryDynamicImport(() => import('@/components/donor-portal/donor-portal-view').then((m) => m.DonorPortalView));
+const loadReportsView = () =>
+  retryDynamicImport(() => import('@/components/reports/reports-view').then((m) => m.ReportsView));
+const loadSettingsView = () =>
+  retryDynamicImport(() => import('@/components/settings/settings-view').then((m) => m.SettingsView));
 
-const CasesView = dynamic(
-  () => retryDynamicImport(() => import('@/components/cases/cases-view').then((m) => m.CasesView)),
-  { ssr: false, loading: () => <PageLoading fullScreen={false} /> }
-);
-const ResearchView = dynamic(
-  () => retryDynamicImport(() => import('@/components/research/research-view').then((m) => m.ResearchView)),
-  { ssr: false, loading: () => <PageLoading fullScreen={false} /> }
-);
-const ResearcherProfileView = dynamic(
-  () => retryDynamicImport(() => import('@/components/research/researcher-profile-view').then((m) => m.ResearcherProfileView)),
-  { ssr: false, loading: () => <PageLoading fullScreen={false} /> }
-);
-const DonationsView = dynamic(
-  () => retryDynamicImport(() => import('@/components/donations/donations-view').then((m) => m.DonationsView)),
-  { ssr: false, loading: () => <PageLoading fullScreen={false} /> }
-);
-const AllocationView = dynamic(
-  () => retryDynamicImport(() => import('@/components/allocation/allocation-view').then((m) => m.AllocationView)),
-  { ssr: false, loading: () => <PageLoading fullScreen={false} /> }
-);
-const DonorPortalView = dynamic(
-  () => retryDynamicImport(() => import('@/components/donor-portal/donor-portal-view').then((m) => m.DonorPortalView)),
-  { ssr: false, loading: () => <PageLoading fullScreen={false} /> }
-);
-const ReportsView = dynamic(
-  () => retryDynamicImport(() => import('@/components/reports/reports-view').then((m) => m.ReportsView)),
-  { ssr: false, loading: () => <PageLoading fullScreen={false} /> }
-);
-const SettingsView = dynamic(
-  () => retryDynamicImport(() => import('@/components/settings/settings-view').then((m) => m.SettingsView)),
-  { ssr: false, loading: () => <PageLoading fullScreen={false} /> }
-);
+const INITIAL_SECTION_LOADERS: Record<string, () => Promise<unknown>> = {
+  dashboard: loadDashboardView,
+  research: loadResearchView,
+  'researcher-profile': loadResearcherProfileView,
+  cases: loadCasesView,
+  donations: loadDonationsView,
+  allocation: loadAllocationView,
+  'donor-portal': loadDonorPortalView,
+  reports: loadReportsView,
+  settings: loadSettingsView,
+};
+
+const DashboardView = dynamic(loadDashboardView, {
+  ssr: false,
+  loading: () => <PageLoading fullScreen={false} />,
+});
+const CasesView = dynamic(loadCasesView, {
+  ssr: false,
+  loading: () => <PageLoading fullScreen={false} />,
+});
+const ResearchView = dynamic(loadResearchView, {
+  ssr: false,
+  loading: () => <PageLoading fullScreen={false} />,
+});
+const ResearcherProfileView = dynamic(loadResearcherProfileView, {
+  ssr: false,
+  loading: () => <PageLoading fullScreen={false} />,
+});
+const DonationsView = dynamic(loadDonationsView, {
+  ssr: false,
+  loading: () => <PageLoading fullScreen={false} />,
+});
+const AllocationView = dynamic(loadAllocationView, {
+  ssr: false,
+  loading: () => <PageLoading fullScreen={false} />,
+});
+const DonorPortalView = dynamic(loadDonorPortalView, {
+  ssr: false,
+  loading: () => <PageLoading fullScreen={false} />,
+});
+const ReportsView = dynamic(loadReportsView, {
+  ssr: false,
+  loading: () => <PageLoading fullScreen={false} />,
+});
+const SettingsView = dynamic(loadSettingsView, {
+  ssr: false,
+  loading: () => <PageLoading fullScreen={false} />,
+});
 
 const CaseDetailsModal = dynamic(
   () => retryDynamicImport(() => import('@/components/cases/case-details-modal').then((m) => m.CaseDetailsModal)),
@@ -86,11 +116,13 @@ function MainApp() {
   const {
     activeSection,
     currentSessionProfile,
+    isHydrated,
     selectedCaseId,
     editingCase,
     setEditingCase,
     isNewCaseModalOpen,
     setIsNewCaseModalOpen,
+    newCaseDefaultResearcher,
     isNewDonationModalOpen,
     setIsNewDonationModalOpen,
     isFieldSurveyModalOpen,
@@ -98,6 +130,8 @@ function MainApp() {
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [isInitialViewReady, setIsInitialViewReady] = useState(false);
+  const [hasCompletedInitialLoad, setHasCompletedInitialLoad] = useState(false);
 
   // Strict Route Guard by role's allowed tabs
   const isSectionAllowed =
@@ -108,6 +142,50 @@ function MainApp() {
 
   const isDonorPortal = effectiveSection === 'donor-portal';
   const prevSectionRef = useRef(effectiveSection);
+  const initialSectionRef = useRef(effectiveSection);
+
+  useEffect(() => {
+    let cancelled = false;
+    let rafId: number | null = null;
+
+    const markReady = () => {
+      if (cancelled) return;
+      rafId = window.requestAnimationFrame(() => {
+        if (!cancelled) {
+          setIsInitialViewReady(true);
+        }
+      });
+    };
+
+    const safetyTimer = window.setTimeout(() => {
+      if (!cancelled) {
+        setIsInitialViewReady(true);
+      }
+    }, 4000);
+
+    const initialLoader =
+      INITIAL_SECTION_LOADERS[initialSectionRef.current] || loadDashboardView;
+
+    void initialLoader()
+      .catch(() => {})
+      .finally(markReady);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(safetyTimer);
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (hasCompletedInitialLoad || !isHydrated || !isInitialViewReady) return;
+    const rafId = window.requestAnimationFrame(() => {
+      setHasCompletedInitialLoad(true);
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [hasCompletedInitialLoad, isHydrated, isInitialViewReady]);
 
   useEffect(() => {
     if (prevSectionRef.current !== effectiveSection) {
@@ -175,6 +253,7 @@ function MainApp() {
 
   return (
     <div className="min-h-screen bg-[var(--app-canvas)] flex flex-col text-slate-900 font-sans">
+      {!hasCompletedInitialLoad && <BrandedSplash fullScreen />}
       {/* Sidebar */}
       {!isDonorPortal && (
         <Sidebar
@@ -246,6 +325,7 @@ function MainApp() {
         <NewCaseModal
           isOpen={isNewCaseModalOpen}
           onClose={() => setIsNewCaseModalOpen(false)}
+          defaultResearcherName={newCaseDefaultResearcher}
         />
       )}
       {isNewDonationModalOpen && (

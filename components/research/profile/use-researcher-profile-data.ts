@@ -4,10 +4,12 @@ import { useState, useMemo, useCallback } from 'react';
 import { useApp } from '@/context/app-context';
 import { useAuth } from '@/context/auth-context';
 import { useToast } from '@/context/toast-context';
-import { INITIAL_RESEARCHERS } from '@/data/initial-mock-data';
 import { getDataUpdateIntervalDays } from '@/services/scoring-engine';
 import type { BeneficiaryCase, ResearcherProfile } from '@/types';
-import type { ResearcherFormPayload } from '@/components/research/researcher-form-modal';
+import type {
+  ResearcherFormPayload,
+  ResearcherFormSubmitResult,
+} from '@/components/research/researcher-form-modal';
 import {
   buildUnifiedFieldReports,
   buildUnifiedResearcherProfiles,
@@ -26,13 +28,14 @@ import {
 } from './researcher-profile-filters';
 
 export function useResearcherProfileData() {
-  const { user: authUser } = useAuth();
+  const { user: authUser, isDemoMode } = useAuth();
   const {
     cases,
     visits,
     researchReports,
     scoringConfig,
     setSelectedCaseId,
+    openNewCaseModal,
     openFieldSurvey,
     currentUserRole,
     currentSessionProfile,
@@ -45,7 +48,7 @@ export function useResearcherProfileData() {
   const { toast } = useToast();
 
   const [adminSelectedResearcherId, setAdminSelectedResearcherId] = useState<string>(
-    INITIAL_RESEARCHERS[0]?.id || 'res-01'
+    () => researcherProfiles[0]?.id || ''
   );
   const [statusFilter, setStatusFilter] = useState<ResearcherStatusFilter>('all');
   const [activeTab, setActiveTab] = useState<ProfileTab>('cases');
@@ -126,8 +129,8 @@ export function useResearcherProfileData() {
     [visits, currentName]
   );
   const totalVisitsCount = useMemo(
-    () => computeTotalVisitsCount(currentName, researcherVisits.length),
-    [currentName, researcherVisits.length]
+    () => computeTotalVisitsCount(currentName, researcherVisits.length, isDemoMode),
+    [currentName, researcherVisits.length, isDemoMode]
   );
 
   const unifiedFieldReports = useMemo(
@@ -166,30 +169,63 @@ export function useResearcherProfileData() {
     setEditingResearcher(currentResearcher);
     setIsFormModalOpen(true);
   };
-  const handleFormSubmit = (payload: ResearcherFormPayload) => {
+  const handleFormSubmit = async (
+    payload: ResearcherFormPayload
+  ): Promise<ResearcherFormSubmitResult> => {
     if (editingResearcher) {
-      updateResearcher(editingResearcher.id, payload);
+      const res = await updateResearcher(editingResearcher.id, payload, {
+        skipAdminApi: isResearcherRole,
+      });
+      if (!res.success) {
+        const msg = res.error || 'تعذر تحديث بيانات الباحث، يرجى المحاولة مرة أخرى';
+        toast.error(msg);
+        return { error: msg };
+      }
       toast.success(
-        isResearcherRole ? 'تم تحديث بيانات ملفك الميداني بنجاح' : 'تم تحديث بيانات الباحث بنجاح'
+        isResearcherRole
+          ? 'تم تحديث بيانات ملفك الميداني بنجاح'
+          : payload.loginPassword
+            ? 'تم تحديث بيانات الباحث وكلمة المرور بنجاح'
+            : 'تم تحديث بيانات الباحث بنجاح'
       );
-    } else {
-      const created = addResearcher(payload);
-      setStatusFilter('all');
-      setAdminSelectedResearcherId(created.id);
-      toast.success(`تم إضافة (${created.name}) لفريق البحث الميداني`);
+      setIsFormModalOpen(false);
+      setEditingResearcher(null);
+      return null;
     }
+
+    const res = await addResearcher(payload);
+    if (!res.success || !res.researcher) {
+      const msg = res.error || 'تعذر إضافة الباحث، يرجى المحاولة مرة أخرى';
+      toast.error(msg);
+      return { error: msg };
+    }
+    return { createdResearcher: res.researcher };
+  };
+  const handleViewCreatedResearcher = (researcherId: string) => {
+    setStatusFilter('all');
+    setAdminSelectedResearcherId(researcherId);
+    setSearchQuery('');
+    setCaseFilter('all');
     setIsFormModalOpen(false);
     setEditingResearcher(null);
   };
-  const handleConfirmDeactivate = () => {
+  const handleConfirmDeactivate = async () => {
     if (!currentResearcher) return;
-    toggleResearcherStatus(currentResearcher.id);
+    const res = await toggleResearcherStatus(currentResearcher.id);
+    if (!res.success) {
+      toast.error(res.error || 'تعذر إيقاف حساب الباحث حالياً');
+      return;
+    }
     setIsDeactivateModalOpen(false);
     toast.info(`تم إيقاف حساب (${currentResearcher.name}) مؤقتاً مع حفظ كامل سجله التاريخي`);
   };
-  const handleReactivate = () => {
+  const handleReactivate = async () => {
     if (!currentResearcher) return;
-    toggleResearcherStatus(currentResearcher.id);
+    const res = await toggleResearcherStatus(currentResearcher.id);
+    if (!res.success) {
+      toast.error(res.error || 'تعذر إعادة تفعيل حساب الباحث حالياً');
+      return;
+    }
     toast.success(`تم إعادة تفعيل حساب (${currentResearcher.name}) لإسناد الحالات الجديدة`);
   };
 
@@ -226,11 +262,13 @@ export function useResearcherProfileData() {
     filteredCases,
     filteredReports,
     setSelectedCaseId,
+    openNewCaseModal,
     openFieldSurvey,
     handleSelectResearcher,
     handleOpenAddModal,
     handleOpenEditModal,
     handleFormSubmit,
+    handleViewCreatedResearcher,
     handleConfirmDeactivate,
     handleReactivate,
   };

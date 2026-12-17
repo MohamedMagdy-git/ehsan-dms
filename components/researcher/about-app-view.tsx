@@ -1,14 +1,51 @@
 'use client';
 
-import React from 'react';
-import { ArrowRight, Building2, ShieldCheck, Smartphone, WifiOff } from 'lucide-react';
+import React, { useSyncExternalStore } from 'react';
+import { ArrowRight, Building2, Headphones, ShieldCheck, WifiOff } from 'lucide-react';
 import { IhsanLogo } from '@/components/ui/ihsan-logo';
+import { useOnlineStatus } from '@/hooks/use-online-status';
+import {
+  readResearcherOfflineQueue,
+  RESEARCHER_OFFLINE_QUEUE_EVENT,
+} from '@/lib/researcher/offline-queue';
 
 interface AboutAppViewProps {
   onBack: () => void;
 }
 
+function subscribeOfflineQueue(callback: () => void): () => void {
+  window.addEventListener(RESEARCHER_OFFLINE_QUEUE_EVENT, callback);
+  window.addEventListener('storage', callback);
+  return () => {
+    window.removeEventListener(RESEARCHER_OFFLINE_QUEUE_EVENT, callback);
+    window.removeEventListener('storage', callback);
+  };
+}
+
+function getOfflineQueueSnapshot(): number {
+  return readResearcherOfflineQueue().length;
+}
+
+function getOfflineQueueServerSnapshot(): number {
+  return 0;
+}
+
+function formatPendingSyncLabel(count: number): string {
+  if (count <= 0) return 'جميع الملفات مرسلة';
+  if (count === 1) return 'دراسة واحدة بانتظار المزامنة';
+  if (count === 2) return 'دراستان بانتظار المزامنة';
+  if (count >= 3 && count <= 10) return `${count} دراسات بانتظار المزامنة`;
+  return `${count} دراسة بانتظار المزامنة`;
+}
+
 export function AboutAppView({ onBack }: AboutAppViewProps) {
+  const { isOnline } = useOnlineStatus();
+  const pendingSyncCount = useSyncExternalStore(
+    subscribeOfflineQueue,
+    getOfflineQueueSnapshot,
+    getOfflineQueueServerSnapshot
+  );
+
   return (
     <section
       dir="rtl"
@@ -28,7 +65,7 @@ export function AboutAppView({ onBack }: AboutAppViewProps) {
       </div>
 
       {/* App Identity Card */}
-      <div className="rounded-2xl bg-white border border-slate-200/80 p-5 text-center space-y-3">
+      <div className="rounded-2xl bg-white border border-slate-200/70 p-5 text-center space-y-3">
         <div className="w-14 h-14 mx-auto rounded-2xl bg-[#005756] text-white flex items-center justify-center">
           <IhsanLogo variant="white" className="w-8 h-8" />
         </div>
@@ -49,8 +86,31 @@ export function AboutAppView({ onBack }: AboutAppViewProps) {
         </div>
       </div>
 
+      {/* Calm Device App Status Card */}
+      <div className="rounded-2xl bg-white border border-slate-200/70 divide-y divide-slate-200/70 overflow-hidden">
+        <div className="px-4 py-3">
+          <h3 className="text-xs font-bold text-slate-800">
+            حالة التطبيق على هذا الجهاز
+          </h3>
+        </div>
+
+        <div className="px-4 py-3 flex items-center justify-between gap-3 text-xs">
+          <span className="text-slate-500">حالة الاتصال</span>
+          <span className="font-semibold text-slate-700">
+            {isOnline ? 'متصل بالشبكة' : 'غير متصل'}
+          </span>
+        </div>
+
+        <div className="px-4 py-3 flex items-center justify-between gap-3 text-xs">
+          <span className="text-slate-500">حالة المزامنة</span>
+          <span className="font-semibold text-slate-700 tabular-nums">
+            {formatPendingSyncLabel(pendingSyncCount)}
+          </span>
+        </div>
+      </div>
+
       {/* Developer Attribution Card */}
-      <div className="rounded-2xl bg-white border border-slate-200/80 p-4 space-y-2.5">
+      <div className="rounded-2xl bg-white border border-slate-200/70 p-4 space-y-2.5">
         <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
           <Building2 size={15} className="text-[#005756] shrink-0" aria-hidden="true" />
           <span>التصميم والتطوير</span>
@@ -59,18 +119,18 @@ export function AboutAppView({ onBack }: AboutAppViewProps) {
           شركة GenSystem للأنظمة الذكية والحلول السحابية
         </p>
         <p className="text-xs text-slate-500 leading-relaxed">
-          جميع الحقوق محفوظة لإدارة منظومة إحسان والجهة المطوّرة.
+          جميع الحقوق محفوظة لإدارة منظومة إحسان والجهة المطوّرة © 2026
         </p>
       </div>
 
       {/* Core Operational Highlights */}
-      <div className="rounded-2xl bg-white border border-slate-200/80 divide-y divide-slate-100 overflow-hidden">
+      <div className="rounded-2xl bg-white border border-slate-200/70 divide-y divide-slate-200/70 overflow-hidden">
         <div className="px-4 py-3.5 flex items-start gap-3">
           <WifiOff size={16} className="text-[#005756] mt-0.5 shrink-0" aria-hidden="true" />
           <div className="space-y-0.5">
             <h3 className="text-xs font-bold text-slate-800">العمل الميداني وحفظ المسودات</h3>
             <p className="text-[11px] text-slate-500 leading-relaxed">
-              تُحفظ استمارة البحث تلقائياً على جهازك وتُرسل فور توفر الاتصال بالإنترنت.
+              تُحفظ المسودات والمرفقات محلياً على جهازك أثناء الزيارة، وتُرسل الدراسات وتأكيدات التسليم المعلّقة تلقائياً فور عودة الاتصال.
             </p>
           </div>
         </div>
@@ -86,11 +146,11 @@ export function AboutAppView({ onBack }: AboutAppViewProps) {
         </div>
 
         <div className="px-4 py-3.5 flex items-start gap-3">
-          <Smartphone size={16} className="text-[#005756] mt-0.5 shrink-0" aria-hidden="true" />
+          <Headphones size={16} className="text-[#005756] mt-0.5 shrink-0" aria-hidden="true" />
           <div className="space-y-0.5">
-            <h3 className="text-xs font-bold text-slate-800">نسخة الإصدار الأول</h3>
+            <h3 className="text-xs font-bold text-slate-800">الدعم الفني وإدارة الحساب</h3>
             <p className="text-[11px] text-slate-500 leading-relaxed">
-              للدعم الفني أو إعادة تعيين كلمة المرور، يرجى التواصل مع إدارة الجمعية.
+              لطلب المساعدة الفنية أو تغيير كلمة المرور، تواصل مع إدارة الجمعية.
             </p>
           </div>
         </div>

@@ -34,7 +34,7 @@ export function OverviewFollowUpCard({
         <button
           type="button"
           onClick={onOpenReassignDialog}
-          className="text-[11px] text-[var(--brand-primary)] hover:underline font-semibold cursor-pointer"
+          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-[#005756] bg-[#005756]/[0.06] hover:bg-[#005756]/[0.12] rounded-lg transition-colors cursor-pointer shrink-0"
         >
           تغيير
         </button>
@@ -101,7 +101,7 @@ export function OverviewFollowUpCard({
           <div key={row.label} className="py-2 flex items-center justify-between gap-3">
             <dt className="text-slate-500 shrink-0">{row.label}</dt>
             <dd
-              className={`font-semibold text-slate-800 flex items-center gap-1.5 ${
+              className={`font-semibold text-slate-800 flex items-center justify-end flex-wrap gap-2.5 ${
                 row.tabular ? 'tabular-nums' : ''
               }`}
             >

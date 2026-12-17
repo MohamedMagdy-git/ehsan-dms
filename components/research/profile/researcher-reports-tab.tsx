@@ -1,50 +1,72 @@
 'use client';
 
-import React from 'react';
+import React, { useRef } from 'react';
 import { motion } from 'motion/react';
-import { Eye, FileText, MapPin, RotateCcw } from 'lucide-react';
+import { ClipboardCheck, Eye, FileText, RotateCcw } from 'lucide-react';
+import { EmptyState } from '@/components/shared/empty-state';
+import { usePagination } from '@/hooks/use-pagination';
+import { DataPagination } from '@/components/shared/data-pagination';
 import type { UnifiedFieldReportEntry } from './researcher-profile-helpers';
 
 interface ResearcherReportsTabProps {
   unifiedFieldReports: UnifiedFieldReportEntry[];
   filteredReports: UnifiedFieldReportEntry[];
+  resetKey?: string;
   prefersReducedMotion: boolean | null;
   sectionTransition: { duration: number; ease?: 'easeOut' };
   onClearSearch: () => void;
-  onOpenFieldSurvey: () => void;
+  onOpenNewCase: () => void;
   onSelectCaseId: (caseId: string) => void;
 }
 
 export function ResearcherReportsTab({
   unifiedFieldReports,
   filteredReports,
+  resetKey,
   prefersReducedMotion,
   sectionTransition,
   onClearSearch,
-  onOpenFieldSurvey,
+  onOpenNewCase,
   onSelectCaseId,
 }: ResearcherReportsTabProps) {
+  const listTopRef = useRef<HTMLDivElement>(null);
+  const {
+    page,
+    pageSize,
+    totalItems,
+    paginatedItems: paginatedReports,
+    setPage,
+    setPageSize,
+  } = usePagination(filteredReports, {
+    resetKey,
+    scrollTargetRef: listTopRef,
+  });
+
   return (
     <motion.div
+      ref={listTopRef}
       key="reports"
       initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={sectionTransition}
+      className="scroll-mt-4"
     >
       {filteredReports.length === 0 ? (
-        <div className="py-10 px-6 text-center space-y-2.5">
-          <FileText size={24} className="mx-auto text-slate-300" />
-          <p className="text-sm font-semibold text-slate-800">
-            {unifiedFieldReports.length === 0
-              ? 'مفيش تقارير زيارات مسجلة للباحث ده لحد دلوقتي'
-              : 'مفيش تقارير مطابقة لبحثك'}
-          </p>
-          <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
-            {unifiedFieldReports.length === 0
-              ? 'أول ما تتسجل زيارة ميدانية أو بحث حالة باسم الباحث، هيظهر التقرير والتوصية هنا فوراً.'
-              : 'جرّب كلمات بحث تانية أو امسح خانة البحث.'}
-          </p>
-          {unifiedFieldReports.length > 0 ? (
+        unifiedFieldReports.length === 0 ? (
+          <EmptyState
+            icon={ClipboardCheck}
+            title="لا توجد تقارير زيارات مسجلة لهذا الباحث بعد"
+            description="ستظهر التقارير هنا بعد إسناد الحالات وإتمام الزيارات الميدانية"
+            actionLabel="تسجيل حالة جديدة"
+            onAction={onOpenNewCase}
+          />
+        ) : (
+          <div className="py-10 px-6 text-center space-y-2.5">
+            <FileText size={24} className="mx-auto text-slate-300" />
+            <p className="text-sm font-semibold text-slate-800">لا توجد تقارير مطابقة للبحث</p>
+            <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
+              جرّب كلمات بحث أخرى أو امسح خانة البحث.
+            </p>
             <button
               type="button"
               onClick={onClearSearch}
@@ -53,20 +75,12 @@ export function ResearcherReportsTab({
               <RotateCcw size={13} className="text-slate-400" />
               <span>مسح البحث</span>
             </button>
-          ) : (
-            <button
-              type="button"
-              onClick={onOpenFieldSurvey}
-              className="inline-flex items-center gap-1.5 mt-1 px-4 py-2 text-xs font-semibold text-white bg-[#005756] hover:bg-[#004746] shadow-none rounded-lg transition-colors cursor-pointer"
-            >
-              <MapPin size={14} />
-              <span>ابدأ بحث حالة</span>
-            </button>
-          )}
-        </div>
+          </div>
+        )
       ) : (
-        <div className="divide-y divide-slate-100">
-          {filteredReports.map((entry) => (
+        <>
+          <div className="divide-y divide-slate-100">
+            {paginatedReports.map((entry) => (
             <article
               key={entry.id}
               className="p-4 sm:p-6 hover:bg-slate-50/50 transition-colors space-y-3"
@@ -85,7 +99,7 @@ export function ResearcherReportsTab({
                   <span className="text-slate-300" aria-hidden="true">·</span>
                   <span
                     className={`text-xs font-medium ${
-                      entry.isUrgentStatus ? 'text-amber-700 font-semibold' : 'text-slate-500'
+                      entry.isUrgentStatus ? 'text-[#005756] font-semibold' : 'text-slate-500'
                     }`}
                   >
                     {entry.typeLabel}
@@ -143,7 +157,15 @@ export function ResearcherReportsTab({
               )}
             </article>
           ))}
-        </div>
+          </div>
+          <DataPagination
+            page={page}
+            pageSize={pageSize}
+            totalItems={totalItems}
+            onPageChange={setPage}
+            onPageSizeChange={setPageSize}
+          />
+        </>
       )}
     </motion.div>
   );

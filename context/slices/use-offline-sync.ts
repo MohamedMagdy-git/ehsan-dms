@@ -5,7 +5,12 @@ import {
   readOfflineStudyQueue,
   removeOfflineStudyQueueItem,
 } from '@/hooks/use-field-offline-tools';
-import type { BeneficiaryCase, CaseStudyReport, FieldVisit } from '@/types';
+import {
+  isPendingMediaUri,
+  uploadCaseMediaFile,
+  uploadPendingMediaInReport,
+} from '@/lib/supabase/storage';
+import type { BeneficiaryCase, CaseStudyReport, FieldVisit, MockAttachment } from '@/types';
 
 export interface UseOfflineSyncParams {
   updateCase: (id: string, updates: Partial<BeneficiaryCase>) => void;
@@ -63,7 +68,8 @@ export function useOfflineSync({
       if (offlineStudyQueue.length > 0 && doSubmitCaseStudyReport) {
         for (const entry of offlineStudyQueue) {
           try {
-            doSubmitCaseStudyReport(entry.report);
+            const preparedReport = await uploadPendingMediaInReport(entry.report);
+            doSubmitCaseStudyReport(preparedReport);
             removeOfflineStudyQueueItem(entry.id);
             syncedCount++;
           } catch (studyErr) {
@@ -77,18 +83,64 @@ export function useOfflineSync({
       if (queue && queue.length > 0) {
         for (const item of queue) {
           try {
+            const caseKey = item.caseId || item.id;
+            const preparedVisit =
+              item.payload.visitRecord && isPendingMediaUri(item.payload.visitRecord.voiceNoteUrl)
+                ? {
+                    ...item.payload.visitRecord,
+                    voiceNoteUrl: await uploadCaseMediaFile(
+                      caseKey,
+                      item.payload.visitRecord.voiceNoteUrl,
+                      'voice',
+                      'visit-voice.webm'
+                    ),
+                  }
+                : item.payload.visitRecord;
+
             if (item.surveyMode === 'update_existing' && item.caseId) {
               if (item.payload.caseUpdates) {
-                doUpdateCase(item.caseId, item.payload.caseUpdates);
+                const updates = { ...item.payload.caseUpdates };
+                if (updates.voiceNoteUrl && isPendingMediaUri(updates.voiceNoteUrl)) {
+                  updates.voiceNoteUrl = await uploadCaseMediaFile(
+                    item.caseId,
+                    updates.voiceNoteUrl,
+                    'voice',
+                    'voice-note.webm'
+                  );
+                }
+                if (Array.isArray(updates.attachments)) {
+                  updates.attachments = await Promise.all(
+                    updates.attachments.map(async (att: MockAttachment) => {
+                      if (!att.url || !isPendingMediaUri(att.url)) return att;
+                      const url = await uploadCaseMediaFile(
+                        item.caseId!,
+                        att.url,
+                        att.category === 'voice_memo' ? 'voice' : 'attachments',
+                        att.fileName
+                      );
+                      return url !== att.url ? { ...att, url } : att;
+                    })
+                  );
+                }
+                doUpdateCase(item.caseId, updates);
               }
-              if (item.payload.visitRecord) {
-                doAddVisit(item.payload.visitRecord);
+              if (preparedVisit) {
+                doAddVisit(preparedVisit);
               }
             } else if (item.surveyMode === 'new_case' && item.payload.newCaseData) {
-              const res = doAddCase(item.payload.newCaseData);
-              if (res.success && res.caseId && item.payload.visitRecord) {
+              const newCaseData = { ...item.payload.newCaseData };
+              if (newCaseData.voiceNoteUrl && isPendingMediaUri(newCaseData.voiceNoteUrl)) {
+                newCaseData.voiceNoteUrl = await uploadCaseMediaFile(
+                  caseKey,
+                  newCaseData.voiceNoteUrl,
+                  'voice',
+                  'voice-note.webm'
+                );
+              }
+              const res = doAddCase(newCaseData);
+              if (res.success && res.caseId && preparedVisit) {
                 doAddVisit({
-                  ...item.payload.visitRecord,
+                  ...preparedVisit,
                   caseId: res.caseId,
                 });
               }

@@ -35,6 +35,7 @@ import {
 } from '@/data/initial-mock-data';
 import { DEFAULT_SCORING_CONFIG } from '@/services/scoring-engine';
 import { useAuth } from '@/context/auth-context';
+import { isSupabaseConfigured } from '@/lib/supabase/config';
 import {
   normalizeReportResearcher,
   normalizeVisitResearcher,
@@ -96,7 +97,8 @@ function readSavedActiveSection(): string {
 }
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const { user: authUser, switchDemoUser } = useAuth();
+  const { user: authUser, isAuthenticated, isDemoMode, switchDemoUser } = useAuth();
+  const isSupabaseMode = isSupabaseConfigured();
 
   const [activeSection, setActiveSectionState] = useState<string>(readSavedActiveSection);
 
@@ -122,10 +124,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     authUser.role === 'researcher' ? 'researcher' : currentUserRole;
   const [activeDonorId, setActiveDonorId] = useState<string>('donor-ahmed-hossam');
   const [currentPeriod, setCurrentPeriod] = useState<string>('2026-11');
-  const [isNewCaseModalOpen, setIsNewCaseModalOpen] = useState<boolean>(false);
+  const [isNewCaseModalOpen, setIsNewCaseModalOpenState] = useState<boolean>(false);
+  const [newCaseDefaultResearcher, setNewCaseDefaultResearcher] = useState<string | null>(null);
   const [isNewDonationModalOpen, setIsNewDonationModalOpen] = useState<boolean>(false);
   const [isFieldSurveyModalOpen, setIsFieldSurveyModalOpen] = useState<boolean>(false);
   const [surveyTargetCaseId, setSurveyTargetCaseId] = useState<string | null>(null);
+
+  const setIsNewCaseModalOpen = useCallback((open: boolean) => {
+    setIsNewCaseModalOpenState(open);
+    if (!open) {
+      setNewCaseDefaultResearcher(null);
+    }
+  }, []);
+
+  const openNewCaseModal = useCallback((defaultResearcher?: string) => {
+    const cleanName = defaultResearcher?.trim() || null;
+    setNewCaseDefaultResearcher(cleanName);
+    setIsNewCaseModalOpenState(true);
+  }, []);
 
   const openCaseDetails = useCallback((caseId: string, defaultTab: CaseDetailsTab = 'profile') => {
     setSelectedCaseTab(defaultTab);
@@ -138,24 +154,32 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const initialNormalizedCases = useMemo(
-    () => INITIAL_CASES.map((c) => normalizeCaseWithLifecycle(c, DEFAULT_SCORING_CONFIG)),
-    []
+    () =>
+      isSupabaseMode
+        ? []
+        : INITIAL_CASES.map((c) => normalizeCaseWithLifecycle(c, DEFAULT_SCORING_CONFIG)),
+    [isSupabaseMode]
   );
   const initialFinancialSeed = useMemo(
-    () => buildUnifiedSeedFinancials(initialNormalizedCases, DEFAULT_SCORING_CONFIG),
-    [initialNormalizedCases]
+    () =>
+      isSupabaseMode
+        ? { seededDonations: [] as Donation[], seededAllocations: {} as Record<string, MonthlyAllocation> }
+        : buildUnifiedSeedFinancials(initialNormalizedCases, DEFAULT_SCORING_CONFIG),
+    [initialNormalizedCases, isSupabaseMode]
   );
 
   const [cases, setCases] = useState<BeneficiaryCase[]>(() => initialNormalizedCases);
   const [donations, setDonations] = useState<Donation[]>(() => initialFinancialSeed.seededDonations);
   const [visits, setVisits] = useState<FieldVisit[]>(() =>
-    INITIAL_VISITS.map(normalizeVisitResearcher)
+    isSupabaseMode ? [] : INITIAL_VISITS.map(normalizeVisitResearcher)
   );
   const [researchReports, setResearchReports] = useState<CaseResearchReport[]>(() =>
-    INITIAL_RESEARCH_REPORTS.map(normalizeReportResearcher)
+    isSupabaseMode ? [] : INITIAL_RESEARCH_REPORTS.map(normalizeReportResearcher)
   );
   const [scoringConfig, setScoringConfig] = useState<ScoringRulesConfig>(DEFAULT_SCORING_CONFIG);
-  const [auditLogs, setAuditLogs] = useState<AuditLog[]>(INITIAL_AUDIT_LOGS);
+  const [auditLogs, setAuditLogs] = useState<AuditLog[]>(() =>
+    isSupabaseMode ? [] : INITIAL_AUDIT_LOGS
+  );
   const [chronicDiseases, setChronicDiseases] = useState<ChronicDiseaseConfig[]>(
     DEFAULT_CHRONIC_DISEASES
   );
@@ -163,15 +187,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [referralSources, setReferralSources] = useState<ReferralSourceConfig[]>(
     DEFAULT_REFERRAL_SOURCE_CONFIGS
   );
-  const [deliveredCustodyIds, setDeliveredCustodyIds] = useState<string[]>(
-    () => INITIAL_SEED_DELIVERED_CUSTODY_IDS
+  const [deliveredCustodyIds, setDeliveredCustodyIds] = useState<string[]>(() =>
+    isSupabaseMode ? [] : INITIAL_SEED_DELIVERED_CUSTODY_IDS
   );
-  const [deliveredDates, setDeliveredDates] = useState<Record<string, string>>(
-    () => INITIAL_SEED_DELIVERED_DATES
+  const [deliveredDates, setDeliveredDates] = useState<Record<string, string>>(() =>
+    isSupabaseMode ? {} : INITIAL_SEED_DELIVERED_DATES
   );
-  const [caseNotes, setCaseNotes] = useState<CaseNote[]>(INITIAL_CASE_NOTES);
+  const [caseNotes, setCaseNotes] = useState<CaseNote[]>(() =>
+    isSupabaseMode ? [] : INITIAL_CASE_NOTES
+  );
   const [researcherProfiles, setResearcherProfiles] = useState<ResearcherProfile[]>(() =>
-    buildInitialResearcherProfiles()
+    isSupabaseMode ? [] : buildInitialResearcherProfiles()
   );
   const researchers = useMemo<string[]>(
     () =>
@@ -194,8 +220,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
   const [isHydrated, setIsHydrated] = useState<boolean>(false);
 
-  useAppPersistence({
+  const { isSupabaseHydrated, refreshFromSupabase, markResearcherSyncedInSnapshot } =
+    useAppPersistence({
+    isAuthenticated,
+    authUserId: authUser.id,
     cases, setCases, donations, setDonations, visits, setVisits,
+    researchReports, setResearchReports,
     allocations, setAllocations, scoringConfig, setScoringConfig,
     auditLogs, setAuditLogs, chronicDiseases, setChronicDiseases,
     needReasons, setNeedReasons, referralSources, setReferralSources,
@@ -266,6 +296,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     cases, setCases, setVisits, setResearchReports, setCaseNotes,
     researcherProfiles, setResearcherProfiles, scoringConfig, authUser,
     addAuditLog, syncDraftAllocationsWithCases: allocationActions.syncDraftAllocationsWithCases,
+    isDemoMode, markResearcherSyncedInSnapshot,
   });
 
   const offlineSync = useOfflineSync({
@@ -303,9 +334,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         casesTargetFilter, setCasesTargetFilter, researchTargetTab, setResearchTargetTab,
         selectedCaseId, setSelectedCaseId, selectedCaseTab, setSelectedCaseTab,
         openCaseDetails, editingCase, setEditingCase, isNewCaseModalOpen, setIsNewCaseModalOpen,
+        newCaseDefaultResearcher, setNewCaseDefaultResearcher, openNewCaseModal,
         isNewDonationModalOpen, setIsNewDonationModalOpen, isFieldSurveyModalOpen,
         setIsFieldSurveyModalOpen, surveyTargetCaseId, setSurveyTargetCaseId, openFieldSurvey,
-        isHydrated, currentUserRole: effectiveUserRole, setCurrentUserRole: handleSetCurrentUserRole,
+        isHydrated, isSupabaseHydrated, refreshFromSupabase,
+        currentUserRole: effectiveUserRole, setCurrentUserRole: handleSetCurrentUserRole,
         allSessionProfiles: ROLE_PROFILES, activeDonorId, setActiveDonorId,
         currentPeriod, setCurrentPeriod, cases, donations, visits, researchReports,
         allocations, scoringConfig, auditLogs, chronicDiseases, needReasons,

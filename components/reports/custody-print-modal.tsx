@@ -104,8 +104,11 @@ export function CustodyPrintModal({
     [activeFundedItems]
   );
 
-  const sessionMinutesNum = allocation.sessionMinutesNumber || '14/2026';
-  const sessionMinutesDate = allocation.sessionMinutesDate || allocation.approvedDate || '2026-10-18';
+  const sessionMinutesNum = allocation.sessionMinutesNumber || '—';
+  const sessionMinutesDate =
+    allocation.sessionMinutesDate ||
+    allocation.approvedDate ||
+    new Date().toISOString().slice(0, 10);
   const printDateStr = new Date().toLocaleDateString('ar-EG-u-nu-latn', {
     year: 'numeric',
     month: 'long',

@@ -2,11 +2,12 @@
 
 import React from 'react';
 import { motion, MotionConfig, useReducedMotion } from 'motion/react';
-import { FileText, Search, Users } from 'lucide-react';
+import { FileText, Search, UserCheck, Users } from 'lucide-react';
 import {
   ResearcherDeactivateModal,
   ResearcherFormModal,
 } from '@/components/research/researcher-form-modal';
+import { EmptyState } from '@/components/shared/empty-state';
 import { useResearcherProfileData } from './profile/use-researcher-profile-data';
 import { ResearcherControlsBar } from './profile/researcher-controls-bar';
 import { ResearcherIdentityCard } from './profile/researcher-identity-card';
@@ -22,7 +23,36 @@ export function ResearcherProfileView() {
 
   const { currentResearcher } = data;
   if (!currentResearcher) {
-    return null;
+    return (
+      <>
+        <motion.div
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={sectionTransition}
+          className="bg-white rounded-xl border border-slate-200/80 shadow-none"
+        >
+          <EmptyState
+            icon={UserCheck}
+            title="لا يوجد باحثون مسجلون حالياً"
+            actionLabel={!data.isResearcherRole ? 'إضافة باحث جديد' : undefined}
+            onAction={!data.isResearcherRole ? data.handleOpenAddModal : undefined}
+          />
+        </motion.div>
+
+        <ResearcherFormModal
+          isOpen={data.isFormModalOpen}
+          onClose={() => {
+            data.setIsFormModalOpen(false);
+            data.setEditingResearcher(null);
+          }}
+          editingResearcher={data.editingResearcher}
+          existingNames={data.allResearcherProfiles.map((r) => r.name)}
+          onSubmit={data.handleFormSubmit}
+          onViewCreatedResearcher={data.handleViewCreatedResearcher}
+          mode={data.isResearcherRole ? 'self-profile' : 'admin'}
+        />
+      </>
+    );
   }
 
   const isCurrentInactive = currentResearcher.status === 'inactive';
@@ -165,6 +195,7 @@ export function ResearcherProfileView() {
               needsRevisionCount={data.needsRevisionCases.length}
               firstVisitPendingCount={data.firstVisitPendingCases.length}
               caseFilter={data.caseFilter}
+              resetKey={`${currentResearcher.id}|${data.caseFilter}|${data.searchQuery.trim()}`}
               prefersReducedMotion={prefersReducedMotion}
               sectionTransition={sectionTransition}
               isCaseOverdueLive={data.isCaseOverdueLive}
@@ -173,6 +204,7 @@ export function ResearcherProfileView() {
                 data.setSearchQuery('');
                 data.setCaseFilter('all');
               }}
+              onOpenNewCase={() => data.openNewCaseModal(currentResearcher.name)}
               onOpenFieldSurvey={data.openFieldSurvey}
               onSelectCaseId={data.setSelectedCaseId}
             />
@@ -182,10 +214,11 @@ export function ResearcherProfileView() {
             <ResearcherReportsTab
               unifiedFieldReports={data.unifiedFieldReports}
               filteredReports={data.filteredReports}
+              resetKey={`${currentResearcher.id}|${data.searchQuery.trim()}`}
               prefersReducedMotion={prefersReducedMotion}
               sectionTransition={sectionTransition}
               onClearSearch={() => data.setSearchQuery('')}
-              onOpenFieldSurvey={() => data.openFieldSurvey()}
+              onOpenNewCase={() => data.openNewCaseModal(currentResearcher.name)}
               onSelectCaseId={data.setSelectedCaseId}
             />
           )}
@@ -201,6 +234,7 @@ export function ResearcherProfileView() {
         editingResearcher={data.editingResearcher}
         existingNames={data.allResearcherProfiles.map((r) => r.name)}
         onSubmit={data.handleFormSubmit}
+        onViewCreatedResearcher={data.handleViewCreatedResearcher}
         mode={data.isResearcherRole ? 'self-profile' : 'admin'}
       />
 

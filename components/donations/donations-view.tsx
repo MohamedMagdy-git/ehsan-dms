@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { useApp } from '@/context/app-context';
 import {
@@ -9,10 +9,15 @@ import {
   CheckCircle2,
   Clock,
   RotateCcw,
+  HeartHandshake,
 } from 'lucide-react';
 import { DonationChannel } from '@/types';
 import { MoneyDisplay } from '@/components/common/money-display';
 import { CustomSelect } from '@/components/ui/custom-select';
+import { EmptyState } from '@/components/shared/empty-state';
+import { usePagination } from '@/hooks/use-pagination';
+import { DataPagination } from '@/components/shared/data-pagination';
+import { DonationsKpiCards } from '@/components/donations/donations-kpi-cards';
 
 interface DonationsViewProps {
   onOpenNewDonation: () => void;
@@ -41,19 +46,36 @@ export function DonationsView({ onOpenNewDonation }: DonationsViewProps) {
     setStatusFilter('all');
   };
 
-  const filteredDonations = donations.filter((d) => {
-    const query = searchQuery.trim().toLowerCase();
-    const matchesSearch =
-      query === '' ||
-      d.donorName.toLowerCase().includes(query) ||
-      d.donorReference.toLowerCase().includes(query) ||
-      (d.manualReceiptNo && d.manualReceiptNo.toLowerCase().includes(query)) ||
-      (d.notes && d.notes.toLowerCase().includes(query));
+  const filteredDonations = useMemo(
+    () =>
+      donations.filter((d) => {
+        const query = searchQuery.trim().toLowerCase();
+        const matchesSearch =
+          query === '' ||
+          d.donorName.toLowerCase().includes(query) ||
+          d.donorReference.toLowerCase().includes(query) ||
+          (d.manualReceiptNo && d.manualReceiptNo.toLowerCase().includes(query)) ||
+          (d.notes && d.notes.toLowerCase().includes(query));
 
-    const matchesChannel = channelFilter === 'all' || d.channel === channelFilter;
-    const matchesStatus = statusFilter === 'all' || d.status === statusFilter;
+        const matchesChannel = channelFilter === 'all' || d.channel === channelFilter;
+        const matchesStatus = statusFilter === 'all' || d.status === statusFilter;
 
-    return matchesSearch && matchesChannel && matchesStatus;
+        return matchesSearch && matchesChannel && matchesStatus;
+      }),
+    [donations, searchQuery, channelFilter, statusFilter]
+  );
+
+  const listTopRef = useRef<HTMLDivElement>(null);
+  const {
+    page,
+    pageSize,
+    totalItems,
+    paginatedItems: paginatedDonations,
+    setPage,
+    setPageSize,
+  } = usePagination(filteredDonations, {
+    resetKey: `${searchQuery.trim()}|${channelFilter}|${statusFilter}`,
+    scrollTargetRef: listTopRef,
   });
 
   const getChannelLabel = (channel: DonationChannel) => {
@@ -97,105 +119,14 @@ export function DonationsView({ onOpenNewDonation }: DonationsViewProps) {
       </div>
 
       {/* Top KPI Cards (4 Unified Calm White Cards) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Card 1: Available Treasury Balance (Received - Approved Disbursed) */}
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-none flex flex-col justify-between hover:border-slate-300 transition-colors">
-          <div>
-            <span className="text-xs font-semibold text-slate-700 block">
-              الرصيد المتاح بالخزينة
-            </span>
-            <span className="text-[11px] text-slate-500 block mt-0.5">
-              السيولة المتاحة حالياً
-            </span>
-          </div>
-          <div className="mt-3">
-            <MoneyDisplay
-              amount={metrics.netTreasuryBalance}
-              size="xl"
-              variant="teal"
-              numberClassName="text-[#005756]"
-            />
-            <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-              <span className="text-[#005756] font-semibold">جاهز للصرف</span>
-              <span>بعد خصم المنصرف</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Card 2: Received in Treasury */}
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-none flex flex-col justify-between hover:border-slate-300 transition-colors">
-          <div>
-            <span className="text-xs font-semibold text-slate-700 block">
-              المستلم بالخزينة
-            </span>
-            <span className="text-[11px] text-slate-500 block mt-0.5">
-              تبرعات دخلت الخزينة فعلياً
-            </span>
-          </div>
-          <div className="mt-3">
-            <MoneyDisplay
-              amount={metrics.receivedDonationsTotal}
-              size="xl"
-              variant="neutral"
-              numberClassName="text-slate-800"
-            />
-            <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-              <span>حالة السيولة</span>
-              <span className="text-slate-700 font-semibold">خزينة موحدة</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Card 3: Pledged Pending Collection */}
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-none flex flex-col justify-between hover:border-slate-300 transition-colors">
-          <div>
-            <span className="text-xs font-semibold text-slate-700 block">
-              تعهدات قيد التحصيل
-            </span>
-            <span className="text-[11px] text-slate-500 block mt-0.5">
-              مبالغ منتظرة لم تُودع بعد
-            </span>
-          </div>
-          <div className="mt-3">
-            <MoneyDisplay
-              amount={metrics.pledgedDonationsTotal}
-              size="xl"
-              variant="neutral"
-              numberClassName="text-slate-800"
-            />
-            <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-              <span>الإدراج بالصرف</span>
-              <span className="text-slate-600 font-medium">بعد الإيداع الفعلي</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Card 4: Total Recorded Transactions */}
-        <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-none flex flex-col justify-between hover:border-slate-300 transition-colors">
-          <div>
-            <span className="text-xs font-semibold text-slate-700 block">
-              عدد حركات التبرع
-            </span>
-            <span className="text-[11px] text-slate-500 block mt-0.5">
-              إجمالي السجلات المسجلة
-            </span>
-          </div>
-          <div className="mt-3">
-            <div className="flex items-baseline gap-1.5 tabular-nums">
-              <span className="text-2xl font-bold tracking-tight text-slate-800">
-                {donations.length}
-              </span>
-              <span className="text-xs text-slate-500 font-normal">حركة</span>
-            </div>
-            <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 tabular-nums">
-              <span>تفصيل السجلات</span>
-              <span className="text-slate-700 font-semibold">
-                {receivedCount} مستلمة · {pledgedCount} قيد التحصيل
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
+      <DonationsKpiCards
+        netTreasuryBalance={metrics.netTreasuryBalance}
+        receivedDonationsTotal={metrics.receivedDonationsTotal}
+        pledgedDonationsTotal={metrics.pledgedDonationsTotal}
+        totalCount={donations.length}
+        receivedCount={receivedCount}
+        pledgedCount={pledgedCount}
+      />
 
       {/* Streamlined Filter Toolbar (3 Filters) */}
       <div className="p-4 bg-white rounded-xl border border-slate-200/80 shadow-none space-y-3">
@@ -263,17 +194,24 @@ export function DonationsView({ onOpenNewDonation }: DonationsViewProps) {
       </div>
 
       {/* Donations Ledger: Responsive Mobile Cards + 6-Column Desktop Table */}
-      <div className="bg-white rounded-xl border border-slate-200/80 shadow-none overflow-hidden">
+      <div
+        ref={listTopRef}
+        className="bg-white rounded-xl border border-slate-200/80 shadow-none overflow-hidden scroll-mt-4"
+      >
         {/* Mobile View: Clean White Card List */}
         <div className="block md:hidden divide-y divide-slate-100">
           {filteredDonations.length === 0 ? (
-            <div className="py-10 px-4 text-center space-y-2.5">
-              <p className="text-xs text-slate-500">
-                {donations.length === 0
-                  ? 'لا توجد تبرعات مسجلة حتى الآن'
-                  : 'لا توجد تبرعات تطابق اختيارات البحث'}
-              </p>
-              {hasActiveFilters ? (
+            donations.length === 0 && !hasActiveFilters ? (
+              <EmptyState
+                icon={HeartHandshake}
+                title="لا توجد تبرعات مسجلة بعد"
+                description="سجّل أول تبرع لتغذية رصيد الخزينة"
+                actionLabel="تسجيل تبرع"
+                onAction={onOpenNewDonation}
+              />
+            ) : (
+              <div className="py-10 px-4 text-center space-y-2.5">
+                <p className="text-xs text-slate-500">لا توجد تبرعات تطابق اختيارات البحث</p>
                 <button
                   type="button"
                   onClick={handleResetFilters}
@@ -281,19 +219,10 @@ export function DonationsView({ onOpenNewDonation }: DonationsViewProps) {
                 >
                   عرض كل التبرعات
                 </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={onOpenNewDonation}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[var(--brand-primary)] text-white text-xs font-bold rounded-xl cursor-pointer"
-                >
-                  <Plus size={14} />
-                  <span>تسجيل أول تبرع</span>
-                </button>
-              )}
-            </div>
+              </div>
+            )
           ) : (
-            filteredDonations.map((d) => (
+            paginatedDonations.map((d) => (
               <div
                 key={d.id}
                 className="p-4 space-y-2.5 hover:bg-slate-50/70 transition-colors"
@@ -372,14 +301,23 @@ export function DonationsView({ onOpenNewDonation }: DonationsViewProps) {
             <tbody className="divide-y divide-slate-100">
               {filteredDonations.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-12 px-4 text-center">
-                    <div className="space-y-2.5">
-                      <p className="text-xs text-slate-500">
-                        {donations.length === 0
-                          ? 'لا توجد تبرعات مسجلة حتى الآن'
-                          : 'لا توجد تبرعات تطابق اختيارات البحث'}
-                      </p>
-                      {hasActiveFilters ? (
+                  <td
+                    colSpan={6}
+                    className={
+                      donations.length === 0 && !hasActiveFilters ? 'p-2' : 'py-12 px-4 text-center'
+                    }
+                  >
+                    {donations.length === 0 && !hasActiveFilters ? (
+                      <EmptyState
+                        icon={HeartHandshake}
+                        title="لا توجد تبرعات مسجلة بعد"
+                        description="سجّل أول تبرع لتغذية رصيد الخزينة"
+                        actionLabel="تسجيل تبرع"
+                        onAction={onOpenNewDonation}
+                      />
+                    ) : (
+                      <div className="space-y-2.5">
+                        <p className="text-xs text-slate-500">لا توجد تبرعات تطابق اختيارات البحث</p>
                         <button
                           type="button"
                           onClick={handleResetFilters}
@@ -387,21 +325,12 @@ export function DonationsView({ onOpenNewDonation }: DonationsViewProps) {
                         >
                           مسح الفلاتر وعرض كل التبرعات
                         </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={onOpenNewDonation}
-                          className="inline-flex items-center gap-1.5 px-4 py-2 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white text-xs font-bold rounded-xl transition-colors cursor-pointer"
-                        >
-                          <Plus size={14} />
-                          <span>تسجيل أول تبرع</span>
-                        </button>
-                      )}
-                    </div>
+                      </div>
+                    )}
                   </td>
                 </tr>
               ) : (
-                filteredDonations.map((d) => (
+                paginatedDonations.map((d) => (
                   <tr key={d.id} className="hover:bg-slate-50/70 transition-colors">
                     {/* Donor & Receipt Metadata */}
                     <td className="py-3.5 px-4">
@@ -459,6 +388,14 @@ export function DonationsView({ onOpenNewDonation }: DonationsViewProps) {
             </tbody>
           </table>
         </div>
+
+        <DataPagination
+          page={page}
+          pageSize={pageSize}
+          totalItems={totalItems}
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
+        />
       </div>
     </motion.div>
   );

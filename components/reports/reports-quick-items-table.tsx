@@ -1,11 +1,14 @@
 'use client';
 
-import React from 'react';
-import { CheckCircle2, Clock } from 'lucide-react';
+import React, { useRef } from 'react';
+import { CheckCircle2, Clock, FileText } from 'lucide-react';
 import type { AllocationItem, BeneficiaryCase, MonthlyAllocation } from '@/types';
 import type { DeliveryConfirmTarget } from '@/components/custody/delivery-proof-modal';
 import { buildCycleCustodyDeliveryItem } from '@/lib/delivery-proof-helpers';
 import { getDefaultDeliveryNote, resolveEffectiveDeliveryNote } from '@/lib/payout-helpers';
+import { EmptyState } from '@/components/shared/empty-state';
+import { usePagination } from '@/hooks/use-pagination';
+import { DataPagination } from '@/components/shared/data-pagination';
 
 interface ReportsQuickItemsTableProps {
   currentAllocation: MonthlyAllocation | undefined;
@@ -13,6 +16,7 @@ interface ReportsQuickItemsTableProps {
   caseMap: Map<string, BeneficiaryCase>;
   deliveredCustodyIds: string[];
   getDeliveredDate: (caseId: string, period?: string, custodyItemId?: string) => string | undefined;
+  resetKey?: string;
   onNoteChange: (itemId: string, nextNote: string | undefined) => void;
   onSelectDeliveryTarget: (target: DeliveryConfirmTarget) => void;
 }
@@ -32,9 +36,24 @@ export function ReportsQuickItemsTable({
   caseMap,
   deliveredCustodyIds,
   getDeliveredDate,
+  resetKey,
   onNoteChange,
   onSelectDeliveryTarget,
 }: ReportsQuickItemsTableProps) {
+  const tableTopRef = useRef<HTMLDivElement>(null);
+  const {
+    page,
+    pageSize,
+    totalItems,
+    startIndex,
+    paginatedItems,
+    setPage,
+    setPageSize,
+  } = usePagination(activeQuickItems, {
+    resetKey: resetKey ?? currentAllocation?.period ?? 'default',
+    scrollTargetRef: tableTopRef,
+  });
+
   const handleInputChange = (item: AllocationItem, caseObj: BeneficiaryCase | undefined, rawVal: string) => {
     const hasDefaultNote = Boolean(getDefaultDeliveryNote(caseObj));
     if (rawVal === '' && !hasDefaultNote) {
@@ -44,38 +63,53 @@ export function ReportsQuickItemsTable({
     onNoteChange(item.id, rawVal);
   };
 
+  const emptyTitle = !currentAllocation
+    ? 'لا توجد دورات صرف معتمدة حتى الآن'
+    : 'لا توجد حالات مستحقة للصرف';
+  const emptyDescription = !currentAllocation
+    ? 'ستظهر كشوف الصرف الميداني تلقائياً بعد اعتماد أول دورة'
+    : 'جرّب تغيير الدفعة المعتمدة أو الباحث المسؤول';
+
   return (
-    <div className="space-y-2 pt-2">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-          <span>كشف الحالات الميدانية وملاحظات التسليم:</span>
+    <div
+      ref={tableTopRef}
+      className="bg-white rounded-2xl border border-slate-200 shadow-none overflow-hidden scroll-mt-4"
+    >
+      {/* Card Top Strip */}
+      <div className="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+          <span className="font-bold text-slate-800">كشف الحالات الميدانية وملاحظات التسليم</span>
           <span className="text-slate-400 font-normal">
-            (يمكنك إضافة أو تعديل ملاحظات التوجيه الميداني لكل حالة قبل الطباعة)
+            · يمكن تعديل ملاحظة التوجيه الميداني لكل حالة قبل الطباعة
           </span>
-        </span>
+        </div>
       </div>
 
       {/* Desktop Table View */}
-      <div className="hidden md:block bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
-        <table className="w-full text-right border-collapse text-xs">
+      <div className="hidden md:block overflow-x-auto">
+        <table className="w-full text-right border-collapse">
           <thead>
-            <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold">
-              <th className="py-3 px-3 text-center w-12">م</th>
-              <th className="py-3 px-4 w-72 whitespace-nowrap">اسم الحالة وشهرتها</th>
-              <th className="py-3 px-4 w-36 whitespace-nowrap">المبلغ المقرر صرفه</th>
-              <th className="py-3 px-3 w-36 whitespace-nowrap text-center">حالة التسليم</th>
-              <th className="py-3 px-4">ملاحظات الإدارة والتسليم الميداني</th>
+            <tr className="bg-slate-50/80 border-b border-slate-200/80 text-slate-600 text-xs font-semibold">
+              <th className="py-3.5 px-3 text-center w-12 tracking-tight">م</th>
+              <th className="py-3.5 px-4 w-72 whitespace-nowrap tracking-tight">اسم الحالة وشهرتها</th>
+              <th className="py-3.5 px-4 w-36 whitespace-nowrap tracking-tight">المبلغ المقرر صرفه</th>
+              <th className="py-3.5 px-3 w-36 whitespace-nowrap text-center tracking-tight">حالة التسليم</th>
+              <th className="py-3.5 px-4 tracking-tight">ملاحظات الإدارة والتسليم الميداني</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-slate-100 text-xs">
             {activeQuickItems.length === 0 ? (
               <tr>
-                <td colSpan={5} className="py-8 text-center text-slate-400 font-medium">
-                  لا توجد حالات مستحقة للصرف مطابقة للمحددات المختارة
+                <td colSpan={5} className="p-2">
+                  <EmptyState
+                    icon={FileText}
+                    title={emptyTitle}
+                    description={emptyDescription}
+                  />
                 </td>
               </tr>
             ) : (
-              activeQuickItems.map((item, idx) => {
+              paginatedItems.map((item, idx) => {
                 const caseObj = caseMap.get(item.caseId);
                 const displayName = formatBeneficiaryDisplayName(caseObj, item.caseName);
                 const currentNote = resolveEffectiveDeliveryNote(item, caseObj);
@@ -90,27 +124,27 @@ export function ReportsQuickItemsTable({
                   Boolean(deliveredDate);
 
                 return (
-                  <tr key={item.id} className="hover:bg-slate-50/60 transition-colors">
-                    <td className="py-3 px-3 text-center text-slate-400 tabular-nums font-bold">
-                      {idx + 1}
+                  <tr key={item.id} className="hover:bg-slate-50/70 transition-colors">
+                    <td className="py-3.5 px-3 text-center text-slate-400 tabular-nums font-semibold">
+                      {startIndex + idx + 1}
                     </td>
 
-                    <td className="py-3 px-4 whitespace-nowrap">
-                      <div className="font-bold text-slate-900">{displayName}</div>
-                      <div className="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5">
+                    <td className="py-3.5 px-4 whitespace-nowrap">
+                      <div className="font-semibold text-slate-900">{displayName}</div>
+                      <div className="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1.5">
                         <span className="tabular-nums font-semibold text-slate-700">{item.caseCode}</span>
-                        <span>·</span>
+                        <span aria-hidden="true">·</span>
                         <span>الباحث: {caseObj?.assignedResearcher || 'غير محدد'}</span>
                       </div>
                     </td>
 
-                    <td className="py-3 px-4 whitespace-nowrap">
+                    <td className="py-3.5 px-4 whitespace-nowrap">
                       <div className="text-sm font-bold text-slate-800 tabular-nums">
                         {item.approvedAmount.toLocaleString('en-US')} ج.م
                       </div>
                     </td>
 
-                    <td className="py-3 px-3 whitespace-nowrap text-center">
+                    <td className="py-3.5 px-3 whitespace-nowrap text-center">
                       {currentAllocation && (
                         isDelivered ? (
                           <button
@@ -128,9 +162,9 @@ export function ReportsQuickItemsTable({
                                 deliveredDate,
                               })
                             }
-                            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap bg-[var(--brand-tint)] hover:bg-teal-100/70 text-[var(--brand-primary)] transition-colors cursor-pointer tabular-nums"
+                            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap bg-[#005756]/[0.08] hover:bg-[#005756]/[0.14] text-[#005756] transition-colors cursor-pointer tabular-nums"
                           >
-                            <CheckCircle2 className="w-3.5 h-3.5 text-[var(--brand-primary)] shrink-0" />
+                            <CheckCircle2 className="w-3.5 h-3.5 text-[#005756] shrink-0" />
                             <span>
                               {deliveredDate ? `تم التسليم · ${deliveredDate}` : 'تم التسليم'}
                             </span>
@@ -158,7 +192,7 @@ export function ReportsQuickItemsTable({
                       )}
                     </td>
 
-                    <td className="py-2 px-4">
+                    <td className="py-2.5 px-4">
                       <input
                         type="text"
                         value={currentNote}
@@ -175,14 +209,18 @@ export function ReportsQuickItemsTable({
         </table>
       </div>
 
-      {/* Mobile Card Stack */}
-      <div className="md:hidden space-y-3">
+      {/* Mobile Card List */}
+      <div className="md:hidden divide-y divide-slate-100">
         {activeQuickItems.length === 0 ? (
-          <div className="p-6 text-center bg-white rounded-2xl border border-slate-200 text-slate-400 text-xs">
-            لا توجد حالات مستحقة للصرف مطابقة للمحددات
+          <div className="p-2">
+            <EmptyState
+              icon={FileText}
+              title={emptyTitle}
+              description={emptyDescription}
+            />
           </div>
         ) : (
-          activeQuickItems.map((item, idx) => {
+          paginatedItems.map((item, idx) => {
             const caseObj = caseMap.get(item.caseId);
             const displayName = formatBeneficiaryDisplayName(caseObj, item.caseName);
             const currentNote = resolveEffectiveDeliveryNote(item, caseObj);
@@ -197,15 +235,15 @@ export function ReportsQuickItemsTable({
               Boolean(deliveredDate);
 
             return (
-              <div key={item.id} className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs space-y-3">
+              <div key={item.id} className="p-4 space-y-3 hover:bg-slate-50/70 transition-colors">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="font-bold text-sm text-slate-900">{displayName}</div>
-                    <div className="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5 flex-wrap">
-                      <span className="tabular-nums text-slate-400 font-semibold">#{idx + 1}</span>
-                      <span>·</span>
-                      <span className="tabular-nums font-semibold text-teal-800">{item.caseCode}</span>
-                      <span>·</span>
+                    <div className="font-semibold text-sm text-slate-900">{displayName}</div>
+                    <div className="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1.5 flex-wrap">
+                      <span className="tabular-nums text-slate-400 font-semibold">#{startIndex + idx + 1}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="tabular-nums font-semibold text-[#005756]">{item.caseCode}</span>
+                      <span aria-hidden="true">·</span>
                       <span>الباحث: {caseObj?.assignedResearcher || 'غير محدد'}</span>
                     </div>
                   </div>
@@ -231,9 +269,9 @@ export function ReportsQuickItemsTable({
                               deliveredDate,
                             })
                           }
-                          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap bg-[var(--brand-tint)] hover:bg-teal-100/70 text-[var(--brand-primary)] transition-colors cursor-pointer tabular-nums"
+                          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap bg-[#005756]/[0.08] hover:bg-[#005756]/[0.14] text-[#005756] transition-colors cursor-pointer tabular-nums"
                         >
-                          <CheckCircle2 className="w-3.5 h-3.5 text-[var(--brand-primary)] shrink-0" />
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[#005756] shrink-0" />
                           <span>
                             {deliveredDate ? `تم التسليم · ${deliveredDate}` : 'تم التسليم'}
                           </span>
@@ -263,8 +301,8 @@ export function ReportsQuickItemsTable({
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold text-slate-500 block mb-1">
-                    ملاحظة التسليم للباحث:
+                  <label className="text-xs font-medium text-slate-500 block mb-1">
+                    ملاحظة التسليم للباحث
                   </label>
                   <input
                     type="text"
@@ -279,6 +317,14 @@ export function ReportsQuickItemsTable({
           })
         )}
       </div>
+
+      <DataPagination
+        page={page}
+        pageSize={pageSize}
+        totalItems={totalItems}
+        onPageChange={setPage}
+        onPageSizeChange={setPageSize}
+      />
     </div>
   );
 }

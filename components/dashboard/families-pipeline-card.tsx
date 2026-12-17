@@ -141,6 +141,12 @@ export function FamiliesPipelineCard({
     return { deliveredCount, totalCount, percent };
   }, [dashboardCycle, cases, deliveredCustodyIds, deliveredDates, getDeliveredDate]);
 
+  const hasDashboardCycle = Boolean(dashboardCycle);
+  const hasDeliveredFamilies =
+    hasDashboardCycle && totalCases > 0 && isAllocationApproved && deliverySummary.deliveredCount > 0;
+  const effectiveCoveragePercentage =
+    hasDashboardCycle && totalCases > 0 ? coveragePercentage : 0;
+
   const approvedCasesCount = eligibleCasesList.length;
   const safeTotalCases = totalCases || 1;
   const approvedPercent = Math.round((approvedCasesCount / safeTotalCases) * 100);
@@ -163,7 +169,7 @@ export function FamiliesPipelineCard({
                 </h3>
                 <InfoTooltip
                   title="توزيع الأسر المسجلة"
-                  badge={dashboardCyclePeriodLabel}
+                  badge={hasDashboardCycle ? dashboardCyclePeriodLabel : 'لا توجد دورة صرف حالياً'}
                   badgeColor="slate"
                   icon="help"
                   iconSize={13}
@@ -250,24 +256,42 @@ export function FamiliesPipelineCard({
           <div className="p-3 rounded-xl bg-slate-100/75 hover:bg-slate-100 transition-colors">
             <span className="text-[11px] text-slate-500 block">مشمولة في الدورة</span>
             <span className="text-base font-bold text-slate-800 mt-0.5 block tabular-nums">
-              {formatFamiliesCount(fundedFamiliesCount)}
+              {formatFamiliesCount(hasDashboardCycle ? fundedFamiliesCount : 0)}
             </span>
             <span className="text-[10px] text-slate-500 truncate block mt-0.5">
-              {dashboardCyclePeriodLabel}
-              {!isAllocationApproved ? ' · مسودة' : ''}
+              {hasDashboardCycle && totalCases > 0
+                ? `${dashboardCyclePeriodLabel}${!isAllocationApproved ? ' · مسودة' : ''}`
+                : 'لا توجد دورة صرف حالياً'}
             </span>
             <span
               className="text-[10px] text-slate-500 block tabular-nums truncate"
               suppressHydrationWarning
             >
-              {totalAllocated.toLocaleString('en-US')} ج.م · تغطية {coveragePercentage}%
+              {(hasDashboardCycle ? totalAllocated : 0).toLocaleString('en-US')} ج.م · تغطية{' '}
+              {effectiveCoveragePercentage}%
             </span>
           </div>
 
-          <div className="p-3 rounded-xl bg-[#005756]/[0.08] hover:bg-[#005756]/[0.12] transition-colors">
-            <span className="text-[11px] text-[#005756]/90 font-medium block">تم تسليمها</span>
-            <span className="text-base font-bold text-[#005756] mt-0.5 block tabular-nums">
-              {isAllocationApproved ? (
+          <div
+            className={`p-3 rounded-xl transition-colors ${
+              hasDeliveredFamilies
+                ? 'bg-[#005756]/[0.05] hover:bg-[#005756]/[0.08]'
+                : 'bg-slate-50/70 hover:bg-slate-100/70'
+            }`}
+          >
+            <span
+              className={`text-[11px] font-medium block ${
+                hasDeliveredFamilies ? 'text-[#005756]/90' : 'text-slate-500'
+              }`}
+            >
+              أسر استلمت الدعم
+            </span>
+            <span
+              className={`text-base font-bold mt-0.5 block tabular-nums ${
+                hasDeliveredFamilies ? 'text-[#005756]' : 'text-slate-800'
+              }`}
+            >
+              {hasDeliveredFamilies ? (
                 <>
                   <span dir="ltr" className="inline-block tabular-nums">
                     {deliverySummary.deliveredCount}
@@ -278,13 +302,17 @@ export function FamiliesPipelineCard({
                   </span>
                 </>
               ) : (
-                'بانتظار الاعتماد'
+                '0 أسرة'
               )}
             </span>
-            <span className="text-[10px] text-[#005756]/75 block mt-0.5 tabular-nums">
-              {isAllocationApproved
-                ? `إتمام التسليم ${deliverySummary.percent}%`
-                : 'تبدأ المتابعة بعد الاعتماد'}
+            <span
+              className={`text-[10px] block mt-0.5 tabular-nums ${
+                hasDeliveredFamilies ? 'text-[#005756]/75' : 'text-slate-500'
+              }`}
+            >
+              {!hasDashboardCycle || totalCases === 0 || !isAllocationApproved
+                ? 'بانتظار اعتماد دورة'
+                : `إتمام التسليم ${deliverySummary.percent}%`}
             </span>
           </div>
 
@@ -405,6 +433,7 @@ export function FamiliesPipelineCard({
         fundedFamiliesCount={fundedFamiliesCount}
         totalAllocated={totalAllocated}
         isAllocationApproved={isAllocationApproved}
+        hasDashboardCycle={hasDashboardCycle}
         dashboardCycleTitle={dashboardCycleTitle}
         eligibleCasesList={eligibleCasesList}
         nonEligibleCases={nonEligibleCases}

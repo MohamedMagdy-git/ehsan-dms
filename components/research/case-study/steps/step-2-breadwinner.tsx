@@ -174,6 +174,10 @@ export function Step2Breadwinner({
           age={section2.age}
           identityDocs={section2.identityDocs}
           onChange={(nextDocs) => onChange({ ...section2, identityDocs: nextDocs })}
+          attachmentMeta={section2.attachmentMeta}
+          onAttachmentMetaChange={(nextMeta) =>
+            onChange({ ...section2, attachmentMeta: nextMeta })
+          }
           memberPrefix="breadwinner"
           alwaysAdultCard
         />

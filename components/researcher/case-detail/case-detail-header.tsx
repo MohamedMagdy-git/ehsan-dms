@@ -5,6 +5,7 @@ import { AlertCircle, ChevronRight, Clock, MessageCircle, Phone } from 'lucide-r
 import { formatCaseCode } from '@/lib/case-code';
 import { getCaseStatusMeta } from '@/lib/case-status';
 import { getPriorityMeta } from '@/lib/priority';
+import { getResearcherPriorityLabel } from '../case-priority-badge';
 import {
   formatMembersCount,
   formatTelHref,
@@ -106,7 +107,13 @@ export function CaseDetailHeader({
                   aria-hidden="true"
                   className={`w-1.5 h-1.5 rounded-full shrink-0 ${priorityTone.dot}`}
                 />
-                <span>{priorityMeta.badgeText}</span>
+                <span className="inline-flex items-center gap-1">
+                  <span>{getResearcherPriorityLabel(priorityMeta.level)}</span>
+                  <span aria-hidden="true" className="opacity-60">
+                    ·
+                  </span>
+                  <span>{priorityMeta.level}</span>
+                </span>
               </span>
             </div>
           </div>

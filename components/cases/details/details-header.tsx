@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { X, AlertTriangle } from 'lucide-react';
+import { X, AlertTriangle, Clock } from 'lucide-react';
 import type { BeneficiaryCase } from '@/types';
 import { CASE_STATUS_META, normalizeCaseStatus } from '@/lib/case-status';
 import { getEffectiveCasePriorityInfo } from '@/services/scoring-engine';
@@ -32,6 +32,7 @@ export function DetailsHeader({
   onOpenExceptionDialog,
 }: DetailsHeaderProps) {
   const canonicalStatus = normalizeCaseStatus(currentCase.status, currentCase.isVisitOverdue);
+  const isDraft = canonicalStatus === 'draft';
   const priorityInfo = getEffectiveCasePriorityInfo(currentCase);
   const locationLabel = currentCase.district || currentCase.governorate || 'غير محدد';
   const researcherLabel = currentCase.assignedResearcher || 'غير محدد';
@@ -96,28 +97,38 @@ export function DetailsHeader({
         </div>
       </div>
 
-      {/* Inline Exception Notice Bar */}
-      {currentCase.vulnerability.incompleteDocuments && (
+      {/* Inline Status / Exception Notice Bar */}
+      {(isDraft || currentCase.vulnerability.incompleteDocuments) && (
         <div className="px-4 sm:px-6 py-2.5 bg-slate-50 border-b border-slate-200 text-xs text-slate-600 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
-            <AlertTriangle size={14} className="text-slate-400 shrink-0" />
-            <span className="truncate">
-              <strong className="text-slate-700">مستندات الحالة غير مكتملة</strong> ·{' '}
-              {currentCase.vulnerability.exceptionApproved ? (
-                <span className="text-[var(--brand-primary)] font-semibold">
-                  تم اعتماد الاستثناء بواسطة {currentCase.vulnerability.exceptionApprovedBy}
-                </span>
-              ) : (
-                <span className="text-slate-500">بانتظار مراجعة الإدارة أو استكمال الأوراق</span>
-              )}
-            </span>
+            {isDraft ? (
+              <Clock size={14} className="text-slate-400 shrink-0" />
+            ) : (
+              <AlertTriangle size={14} className="text-slate-400 shrink-0" />
+            )}
+            {isDraft ? (
+              <span className="text-slate-600">
+                الملف في مرحلة البحث الميداني — بانتظار إتمام الزيارة وإرسال الاستمارة من الباحث
+              </span>
+            ) : (
+              <span className="truncate">
+                <strong className="text-slate-700">مستندات الحالة غير مكتملة</strong> ·{' '}
+                {currentCase.vulnerability.exceptionApproved ? (
+                  <span className="text-[var(--brand-primary)] font-semibold">
+                    تم اعتماد الاستثناء بواسطة {currentCase.vulnerability.exceptionApprovedBy}
+                  </span>
+                ) : (
+                  <span className="text-slate-500">بانتظار مراجعة الإدارة أو استكمال الأوراق</span>
+                )}
+              </span>
+            )}
           </div>
 
-          {!currentCase.vulnerability.exceptionApproved && isAdmin && (
+          {!isDraft && !currentCase.vulnerability.exceptionApproved && isAdmin && (
             <button
               type="button"
               onClick={onOpenExceptionDialog}
-              className="px-2.5 py-1 bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white font-semibold rounded-lg transition-colors text-[11px] shrink-0 cursor-pointer whitespace-nowrap"
+              className="px-2.5 py-1 bg-[#005756] hover:bg-[#004746] text-white font-semibold rounded-lg transition-colors text-[11px] shrink-0 cursor-pointer whitespace-nowrap"
             >
               موافقة استثنائية
             </button>

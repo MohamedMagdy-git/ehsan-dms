@@ -91,7 +91,7 @@ export function ResearcherDistrictsPicker({
       )}
 
       <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-        <span className="text-[11px] text-slate-400 ml-1">مناطق سريعة:</span>
+        <span className="text-[11px] text-slate-400 ml-1">اختيار سريع:</span>
         {SUGGESTED_DISTRICTS.map((sug) => {
           const alreadyAdded = districts.includes(sug);
           return (
