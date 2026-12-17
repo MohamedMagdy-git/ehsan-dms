@@ -8,6 +8,10 @@ import { IhsanLogo } from '@/components/ui/ihsan-logo';
 import { useAuth } from '@/context/auth-context';
 import { DEMO_ADMIN_CREDENTIALS } from '@/lib/auth-credentials';
 import { LoginBrandPanel } from './login-brand-panel';
+import {
+  QuranicVerseBanner,
+  ResearcherCalmBackdrop,
+} from './researcher-calm-backdrop';
 
 export function LoginView() {
   const { loginWithCredentials, rememberedIdentifier, isDemoMode } = useAuth();
@@ -52,41 +56,36 @@ export function LoginView() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-slate-50/60 grid grid-cols-1 lg:grid-cols-2">
+    <div dir="rtl" className="min-h-dvh lg:min-h-screen w-full bg-slate-50/70 lg:bg-slate-50/60 grid grid-cols-1 lg:grid-cols-2">
       {/* Right Side in RTL: Unified Login Form Area */}
-      <main className="relative overflow-hidden flex flex-col justify-between px-5 py-7 sm:px-10 sm:py-10 lg:px-16 bg-slate-50/80 lg:bg-slate-50/60">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 lg:hidden bg-[linear-gradient(to_right,rgba(15,23,42,0.035)_1px,transparent_1px),linear-gradient(to_bottom,rgba(15,23,42,0.035)_1px,transparent_1px)] bg-[size:48px_48px]"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 m-auto w-80 h-80 sm:w-[26rem] sm:h-[26rem] rounded-full lg:hidden bg-[radial-gradient(circle,rgba(0,87,86,0.06)_0%,rgba(0,87,86,0.04)_45%,transparent_72%)] blur-3xl"
-        />
-
-        {/* Mobile & Tablet Brand Lockup */}
-        <div className="relative z-10 flex lg:hidden items-center justify-center gap-3 pt-2">
-          <div className="w-11 h-11 rounded-2xl bg-[var(--brand-primary)] text-white flex items-center justify-center shadow-xs shrink-0">
-            <IhsanLogo variant="white" className="w-6 h-6" />
-          </div>
-          <div className="text-right">
-            <span className="block text-base font-bold text-slate-900 leading-tight">
-              منظومة إحسان
-            </span>
-            <span className="block text-xs text-slate-500 mt-0.5">كفالة ودعم الأسر</span>
-          </div>
+      <main className="relative overflow-hidden flex flex-col justify-between px-5 py-7 lg:px-16 lg:py-10 bg-slate-50/70 lg:bg-slate-50/60">
+        <div className="lg:hidden">
+          <ResearcherCalmBackdrop glowPosition="top" />
         </div>
+
+        {/* Mobile & Tablet Calm Brand Lockup + Verse */}
+        <header className="relative z-10 lg:hidden pt-3 pb-5 text-center space-y-3">
+          <div className="w-13 h-13 mx-auto rounded-2xl bg-[#005756] text-white flex items-center justify-center shadow-xs">
+            <IhsanLogo variant="white" className="w-7 h-7" />
+          </div>
+          <div className="space-y-1.5">
+            <p className="text-xl font-bold text-slate-900 tracking-tight">
+              منظومة إحسان
+            </p>
+            <QuranicVerseBanner variant="login" />
+          </div>
+        </header>
 
         <div className="hidden lg:block h-4" aria-hidden="true" />
 
         {/* Centered Form Card */}
-        <div className="relative z-10 w-full max-w-[400px] mx-auto my-auto py-8">
-          <div className="bg-white border border-slate-200/85 rounded-2xl p-6 sm:p-8 shadow-[0_8px_30px_-16px_rgba(15,23,42,0.08)]">
-            <header className="mb-6 text-right">
-              <h1 className="text-2xl font-bold text-slate-900 tracking-tight leading-tight">
+        <div className="relative z-10 w-full max-w-md lg:max-w-[400px] mx-auto my-auto lg:py-8">
+          <div className="bg-white border border-slate-200/85 rounded-2xl p-5 sm:p-6 lg:p-8 shadow-[0_8px_28px_-18px_rgba(15,23,42,0.08)] lg:shadow-[0_8px_30px_-16px_rgba(15,23,42,0.08)]">
+            <header className="mb-5 lg:mb-6 text-right">
+              <h1 className="text-lg lg:text-2xl font-bold text-slate-900 lg:tracking-tight leading-tight">
                 تسجيل الدخول
               </h1>
-              <p className="text-sm text-slate-500 mt-1.5 leading-relaxed">
+              <p className="text-xs lg:text-sm text-slate-500 mt-1 lg:mt-1.5 lg:leading-relaxed">
                 أدخل بياناتك للمتابعة إلى منظومة إحسان
               </p>
             </header>
@@ -220,7 +219,7 @@ export function LoginView() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full h-11 mt-1 inline-flex items-center justify-center gap-2 rounded-xl bg-[#005756] hover:bg-[#004746] active:scale-[0.99] disabled:opacity-75 disabled:cursor-not-allowed text-white text-sm font-semibold shadow-xs shadow-teal-950/15 transition-all cursor-pointer"
+                className="w-full h-11.5 lg:h-11 mt-1 inline-flex items-center justify-center gap-2 rounded-xl bg-[#005756] hover:bg-[#004746] active:scale-[0.99] disabled:opacity-75 disabled:cursor-not-allowed text-white text-sm font-semibold lg:shadow-xs lg:shadow-teal-950/15 transition-all cursor-pointer"
               >
                 {isSubmitting ? (
                   <>
@@ -249,8 +248,8 @@ export function LoginView() {
         </div>
 
         {/* Quiet Unified Footer */}
-        <footer className="relative z-10 text-center pb-1 space-y-1">
-          <p className="text-xs text-slate-400">منظومة إحسان · الإصدار v1.0.0</p>
+        <footer className="relative z-10 pt-6 lg:pt-0 pb-1 text-center space-y-1">
+          <p className="text-[11px] lg:text-xs font-medium lg:font-normal text-slate-400">منظومة إحسان · الإصدار v1.0.0</p>
           <p className="text-[11px] text-slate-400">
             شركة GenSystem للأنظمة الذكية والحلول السحابية
           </p>
