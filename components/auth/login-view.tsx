@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AlertCircle, Eye, EyeOff, Info, Loader2, Lock, User, X } from 'lucide-react';
 import { IhsanCheckbox } from '@/components/ui/ihsan-checkbox';
@@ -24,6 +24,14 @@ export function LoginView() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [showForgotNotice, setShowForgotNotice] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    const rafId = window.requestAnimationFrame(() => {
+      setMounted(true);
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, []);
 
   const handleFillAdminDemo = () => {
     setIdentifier(DEMO_ADMIN_CREDENTIALS.identifier);
@@ -65,14 +73,30 @@ export function LoginView() {
 
         {/* Mobile & Tablet Calm Brand Lockup + Verse */}
         <header className="relative z-10 lg:hidden pt-3 pb-5 text-center space-y-3">
-          <div className="w-13 h-13 mx-auto rounded-2xl bg-[#005756] text-white flex items-center justify-center shadow-xs">
+          <div
+            className={`w-13 h-13 mx-auto rounded-2xl bg-[#005756] text-white flex items-center justify-center shadow-xs transition-opacity duration-500 ease-out motion-reduce:transition-none motion-reduce:opacity-100 ${
+              mounted ? 'opacity-100' : 'opacity-0'
+            }`}
+          >
             <IhsanLogo variant="white" className="w-7 h-7" />
           </div>
           <div className="space-y-1.5">
-            <p className="text-xl font-bold text-slate-900 tracking-tight">
+            <p
+              className={`text-xl font-bold text-slate-900 tracking-tight transition-opacity duration-500 ease-out motion-reduce:transition-none motion-reduce:opacity-100 ${
+                mounted ? 'opacity-100' : 'opacity-0'
+              }`}
+            >
               منظومة إحسان
             </p>
-            <QuranicVerseBanner variant="login" />
+            <div className="overflow-hidden py-0.5">
+              <div
+                className={`transition-all duration-700 delay-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:translate-y-0 motion-reduce:opacity-100 ${
+                  mounted ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0'
+                }`}
+              >
+                <QuranicVerseBanner variant="login" />
+              </div>
+            </div>
           </div>
         </header>
 

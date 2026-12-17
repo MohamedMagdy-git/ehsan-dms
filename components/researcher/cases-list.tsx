@@ -149,6 +149,7 @@ export function CasesList({
       {/* 3-Column Borderless Soft Pastel Status Filter Grid */}
       <div role="group" aria-label="فلاتر حالات البحث الميداني" className="grid grid-cols-3 gap-2">
         {CANONICAL_CASE_STATUS_OPTIONS.map((opt) => {
+          const count = statusCounts[opt.value];
           const isActive = selectedStatus === opt.value;
           const isDimmed = selectedStatus !== null && !isActive;
           const theme = getResearcherStatusTheme(opt.value);
@@ -159,14 +160,18 @@ export function CasesList({
               type="button"
               aria-pressed={isActive}
               onClick={() => setSelectedStatus(isActive ? null : opt.value)}
-              className={`relative overflow-hidden min-h-[60px] rounded-xl border-0 p-2.5 text-right flex flex-col justify-between cursor-pointer active:scale-[0.97] hover:brightness-[0.97] transition-all duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/25 ${theme.filterBg} ${
+              className={`relative overflow-hidden min-h-[64px] rounded-xl border-0 p-2.5 text-right flex flex-col justify-between cursor-pointer active:scale-[0.97] hover:brightness-[0.97] transition-all duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/25 ${theme.filterBg} ${
                 isActive ? `ring-2 ring-offset-1 ${theme.activeRing}` : ''
               } ${isDimmed ? 'opacity-75 hover:opacity-95' : ''}`}
             >
-              <div className="relative z-10 w-full flex-1 flex flex-col justify-between gap-1.5">
+              <div className="relative z-10 w-full flex-1 flex flex-col justify-between gap-1">
                 <div className="w-full flex items-center justify-between gap-1">
-                  <span className={`tabular-nums text-base font-bold leading-none ${theme.countText}`}>
-                    {statusCounts[opt.value]}
+                  <span
+                    className={`tabular-nums text-2xl font-bold leading-none ${theme.countText} ${
+                      count === 0 ? 'opacity-45' : ''
+                    }`}
+                  >
+                    {count}
                   </span>
                   {isActive && (
                     <Check
