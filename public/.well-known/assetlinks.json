@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.vercel.ehsan_dms.twa",
+      "sha256_cert_fingerprints": [
+        "D4:BE:02:98:98:B0:52:EF:F8:D2:09:1C:B1:50:E2:37:B5:F4:E8:17:D8:D8:04:E9:9E:42:EE:84:5A:72:AA:76"
+      ]
+    }
+  }
+]
