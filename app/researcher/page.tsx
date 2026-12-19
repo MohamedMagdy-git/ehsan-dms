@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AuthProvider, useAuth } from '@/context/auth-context';
 import { AppProvider, useApp } from '@/context/app-context';
 import { AuthGate } from '@/components/auth/auth-gate';
@@ -16,6 +16,7 @@ import {
 import { DeliveryView } from '@/components/researcher/delivery-view';
 import { MoreView } from '@/components/researcher/researcher-extra-views';
 import {
+  RESEARCHER_MAIN_TAB_ORDER,
   ResearcherShell,
   ResearcherTabId,
   ResearcherViewMode,
@@ -52,12 +53,14 @@ import {
 import { Case, CaseStatus, ChecklistItem, PriorityLevel } from '@/types/field-case';
 import { Answers, suggestPriority } from '@/lib/researcher/intake-engine';
 
-type TransitionDir = 'push' | 'back' | 'fade';
+type TransitionDir = 'push' | 'back' | 'fade' | 'tab-next' | 'tab-prev';
 
 const TRANSITION_CLASSES: Record<TransitionDir, string> = {
   push: 'animate-in fade-in slide-in-from-right-3 duration-200 ease-out motion-reduce:animate-none',
   back: 'animate-in fade-in slide-in-from-left-3 duration-200 ease-out motion-reduce:animate-none',
   fade: 'animate-in fade-in duration-150 ease-out motion-reduce:animate-none',
+  'tab-next': 'animate-in fade-in slide-in-from-left-3 duration-[180ms] ease-out motion-reduce:animate-none',
+  'tab-prev': 'animate-in fade-in slide-in-from-right-3 duration-[180ms] ease-out motion-reduce:animate-none',
 };
 
 function ResearcherPortalContent() {
@@ -79,6 +82,7 @@ function ResearcherPortalContent() {
   const [detailInitialTab, setDetailInitialTab] = useState<DetailTab>('overview');
   const [intakeInitialStep, setIntakeInitialStep] = useState<number | undefined>(undefined);
   const [currentView, setCurrentView] = useState<ResearcherViewMode>('home');
+  const currentViewRef = useRef<ResearcherViewMode>('home');
   const [transitionDir, setTransitionDir] = useState<TransitionDir>('fade');
   const [checklistItems] = useState<ChecklistItem[]>(() =>
     isDemoMode ? SAMPLE_CHECKLIST_ITEMS : []
@@ -120,10 +124,22 @@ function ResearcherPortalContent() {
 
   const syncScreenFromHistory = useCallback(
     (screen: ResearcherHistoryScreen, dir: ResearcherHistoryTransition) => {
+      const prevView = currentViewRef.current;
+      currentViewRef.current = screen.view;
+
+      let resolvedDir: TransitionDir = dir;
+      if (dir === 'fade') {
+        const prevIdx = RESEARCHER_MAIN_TAB_ORDER.indexOf(prevView as ResearcherTabId);
+        const nextIdx = RESEARCHER_MAIN_TAB_ORDER.indexOf(screen.view as ResearcherTabId);
+        if (prevIdx !== -1 && nextIdx !== -1 && prevIdx !== nextIdx) {
+          resolvedDir = nextIdx > prevIdx ? 'tab-next' : 'tab-prev';
+        }
+      }
+
       setSelectedCaseId(screen.caseId);
       setDetailInitialTab(screen.detailTab);
       setIntakeInitialStep(screen.intakeStep);
-      setTransitionDir(dir);
+      setTransitionDir(resolvedDir);
       setCurrentView(screen.view);
     },
     []
