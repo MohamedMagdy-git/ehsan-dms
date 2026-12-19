@@ -13,11 +13,6 @@ import {
   type CaseDetailViewModel,
 } from './detail-helpers';
 
-const BRAND_ARC_PATH =
-  'M232.21,1383.64C93.57,1023.47,267.89,738.16,660.45,732.71c285.91-4,636.09,28.9,721.48-420.19-306,298-599.84,90.91-966.34,191.27-448.79,122.92-570.8,649.36-183.38,879.85';
-const BRAND_DOT_PATH =
-  'M526.16,7.39C641.1-23.4,759.24,44.81,790,159.75S752.62,392.82,637.69,423.62s-233.08-37.4-263.88-152.34S411.22,38.19,526.16,7.39';
-
 interface CaseDetailHeaderProps {
   vm: CaseDetailViewModel;
   hideHeader?: boolean;
@@ -70,19 +65,22 @@ export function CaseDetailHeader({
         </header>
       )}
 
-      {/* Brand-Colored Case Identity Header (#005756) with Subtle Brand Watermark */}
+      {/* Brand-Colored Case Identity Header (#005756) with Subtle Bottom-Right Organic Wave */}
       <section
         aria-label="ملخص الحالة"
         className="relative w-full overflow-hidden bg-[#005756] text-white px-4 pt-3.5 pb-4"
       >
         <svg
-          viewBox="-40 -40 1462 1464"
+          viewBox="0 0 260 120"
+          preserveAspectRatio="none"
           xmlns="http://www.w3.org/2000/svg"
           aria-hidden="true"
-          className="pointer-events-none select-none absolute -bottom-6 -left-6 w-32 h-32 text-white opacity-[0.06]"
+          className="pointer-events-none select-none absolute bottom-0 right-0 w-56 h-24 text-white opacity-[0.06]"
         >
-          <path d={BRAND_ARC_PATH} fill="currentColor" fillRule="evenodd" />
-          <path d={BRAND_DOT_PATH} fill="currentColor" fillRule="evenodd" />
+          <path
+            d="M260,120 L260,12 C210,18 175,48 135,76 C95,104 52,114 0,120 Z"
+            fill="currentColor"
+          />
         </svg>
 
         <div className="relative z-10 flex items-start justify-between gap-3">

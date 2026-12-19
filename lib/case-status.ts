@@ -166,3 +166,106 @@ export function getDataUpdateIntervalDays(config?: {
   }
   return DEFAULT_DATA_UPDATE_INTERVAL_DAYS;
 }
+
+export function formatCaseCountArabic(count: number): string {
+  const safeCount = Math.max(0, Math.round(count));
+  if (safeCount === 1) return 'حالة واحدة';
+  if (safeCount === 2) return 'حالتان';
+  if (safeCount >= 3 && safeCount <= 10) return `${safeCount} حالات`;
+  return `${safeCount} حالة`;
+}
+
+export interface NextCaseLifecycleAction {
+  hasApprovedCase: boolean;
+  approvedCount: number;
+  targetStatus: CanonicalCaseStatus | null;
+  count: number;
+  description: string;
+  actionLabel: string;
+}
+
+export function getNextCaseLifecycleAction(
+  cases: Array<{ status?: string | null; isVisitOverdue?: boolean }>
+): NextCaseLifecycleAction {
+  const statusCounts: Record<CanonicalCaseStatus, number> = {
+    approved: 0,
+    pending_review: 0,
+    needs_revision: 0,
+    needs_update: 0,
+    draft: 0,
+    deleted: 0,
+  };
+
+  for (const c of cases) {
+    const canonical = normalizeCaseStatus(c.status, c.isVisitOverdue);
+    if (canonical !== 'deleted') {
+      statusCounts[canonical] += 1;
+    }
+  }
+
+  const approvedCount = statusCounts.approved;
+  const hasApprovedCase = approvedCount > 0;
+
+  if (statusCounts.pending_review > 0) {
+    const count = statusCounts.pending_review;
+    return {
+      hasApprovedCase,
+      approvedCount,
+      targetStatus: 'pending_review',
+      count,
+      description:
+        count === 2
+          ? `${formatCaseCountArabic(count)} بانتظار مراجعتك واعتمادهما`
+          : `${formatCaseCountArabic(count)} بانتظار مراجعتك واعتمادها`,
+      actionLabel: 'فحص واعتماد',
+    };
+  }
+
+  if (statusCounts.needs_revision > 0) {
+    const count = statusCounts.needs_revision;
+    return {
+      hasApprovedCase,
+      approvedCount,
+      targetStatus: 'needs_revision',
+      count,
+      description: `${formatCaseCountArabic(count)} بانتظار استكمال الباحث`,
+      actionLabel: 'متابعة التعديل',
+    };
+  }
+
+  if (statusCounts.needs_update > 0) {
+    const count = statusCounts.needs_update;
+    return {
+      hasApprovedCase,
+      approvedCount,
+      targetStatus: 'needs_update',
+      count,
+      description:
+        count === 2
+          ? `${formatCaseCountArabic(count)} تحتاجان تحديث البيانات`
+          : `${formatCaseCountArabic(count)} تحتاج تحديث البيانات`,
+      actionLabel: 'متابعة التحديث',
+    };
+  }
+
+  if (statusCounts.draft > 0) {
+    const count = statusCounts.draft;
+    return {
+      hasApprovedCase,
+      approvedCount,
+      targetStatus: 'draft',
+      count,
+      description: `${formatCaseCountArabic(count)} بانتظار إتمام البحث الميداني`,
+      actionLabel: 'متابعة البحث',
+    };
+  }
+
+  return {
+    hasApprovedCase,
+    approvedCount,
+    targetStatus: null,
+    count: 0,
+    description: 'تأهيل أول أسرة في سجل الحالات',
+    actionLabel: 'تسجيل حالة',
+  };
+}

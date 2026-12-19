@@ -341,8 +341,8 @@ export function DashboardView() {
         allocations={allocations}
         onOpenResearchers={() => setActiveSection('settings')}
         onOpenNewCase={() => setIsNewCaseModalOpen(true)}
-        onReviewPendingCases={() => {
-          setCasesTargetFilter('awaiting_approval');
+        onOpenCasesByStatus={(status) => {
+          setCasesTargetFilter(status);
           setActiveSection('cases');
         }}
         onOpenNewDonation={() => setIsNewDonationModalOpen(true)}

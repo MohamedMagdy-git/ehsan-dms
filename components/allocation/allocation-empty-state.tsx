@@ -4,6 +4,7 @@ import React from 'react';
 import { Calendar, Plus, Users, Wallet } from 'lucide-react';
 import { MoneyDisplay } from '@/components/common/money-display';
 import { CustomSelect } from '@/components/ui/custom-select';
+import type { CanonicalCaseStatus, NextCaseLifecycleAction } from '@/lib/case-status';
 
 interface AllocationCycleOption {
   value: string;
@@ -13,14 +14,14 @@ interface AllocationCycleOption {
 interface AllocationEmptyStateProps {
   availableTreasuryBalance: number;
   eligibleCasesCount: number;
-  pendingReviewCasesCount: number;
+  nextCaseAction: NextCaseLifecycleAction;
   canEditAllocation: boolean;
   allocationOptions: AllocationCycleOption[];
   currentPeriod: string;
   onSelectPeriod: (period: string) => void;
   onOpenNewDonation: () => void;
   onOpenNewCase: () => void;
-  onReviewPendingCases: () => void;
+  onOpenCasesByStatus: (status: CanonicalCaseStatus) => void;
   onPrepareFirstCycle: () => void;
   onOpenNewCycleModal: () => void;
 }
@@ -32,24 +33,17 @@ function formatApprovedCasesPhrase(count: number): string {
   return `${count} حالة معتمدة`;
 }
 
-function formatPendingCasesPhrase(count: number): string {
-  if (count === 1) return 'حالة واحدة';
-  if (count === 2) return 'حالتان';
-  if (count >= 3 && count <= 10) return `${count} حالات`;
-  return `${count} حالة`;
-}
-
 export function AllocationEmptyState({
   availableTreasuryBalance,
   eligibleCasesCount,
-  pendingReviewCasesCount,
+  nextCaseAction,
   canEditAllocation,
   allocationOptions,
   currentPeriod,
   onSelectPeriod,
   onOpenNewDonation,
   onOpenNewCase,
-  onReviewPendingCases,
+  onOpenCasesByStatus,
   onPrepareFirstCycle,
   onOpenNewCycleModal,
 }: AllocationEmptyStateProps) {
@@ -169,30 +163,25 @@ export function AllocationEmptyState({
                 لا توجد حالات معتمدة للصرف بعد
               </h3>
               <p className="text-xs text-slate-500 leading-relaxed tabular-nums">
-                {pendingReviewCasesCount > 0
-                  ? `يوجد ${formatPendingCasesPhrase(pendingReviewCasesCount)} بانتظار المراجعة والاعتماد قبل بدء التوزيع.`
+                {nextCaseAction.targetStatus
+                  ? nextCaseAction.description
                   : 'سجّل أول حالة واعتمد ملفها لبدء تجهيز دورة الصرف الشهرية.'}
               </p>
             </div>
 
             <div className="flex items-center justify-center gap-2.5 flex-wrap pt-1">
-              {pendingReviewCasesCount > 0 ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={onReviewPendingCases}
-                    className="min-h-[38px] px-4 py-2 bg-[#005756] hover:bg-[#004746] text-white rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/30"
-                  >
-                    مراجعة الحالات
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onOpenNewCase}
-                    className="min-h-[38px] px-4 py-2 bg-white border border-slate-200/80 hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/30"
-                  >
-                    تسجيل حالة جديدة
-                  </button>
-                </>
+              {nextCaseAction.targetStatus ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (nextCaseAction.targetStatus) {
+                      onOpenCasesByStatus(nextCaseAction.targetStatus);
+                    }
+                  }}
+                  className="min-h-[38px] px-4 py-2 bg-[#005756] hover:bg-[#004746] text-white rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/30"
+                >
+                  {nextCaseAction.actionLabel}
+                </button>
               ) : (
                 <button
                   type="button"

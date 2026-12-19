@@ -3,7 +3,7 @@
 import React, { useSyncExternalStore } from 'react';
 import { Check, ChevronLeft, X } from 'lucide-react';
 import type { BeneficiaryCase, Donation, MonthlyAllocation, ResearcherProfile } from '@/types';
-import { normalizeCaseStatus } from '@/lib/case-status';
+import { getNextCaseLifecycleAction, type CanonicalCaseStatus } from '@/lib/case-status';
 
 export const ADMIN_SETUP_GUIDE_DISMISSED_KEY = 'ehsan_admin_setup_guide_dismissed_v1';
 const DISMISS_CHANGE_EVENT = 'ehsan-admin-setup-guide-change';
@@ -38,7 +38,7 @@ interface AdminSetupGuideCardProps {
   allocations: Record<string, MonthlyAllocation>;
   onOpenResearchers: () => void;
   onOpenNewCase: () => void;
-  onReviewPendingCases: () => void;
+  onOpenCasesByStatus: (status: CanonicalCaseStatus) => void;
   onOpenNewDonation: () => void;
   onOpenAllocation: () => void;
 }
@@ -59,7 +59,7 @@ export function AdminSetupGuideCard({
   allocations,
   onOpenResearchers,
   onOpenNewCase,
-  onReviewPendingCases,
+  onOpenCasesByStatus,
   onOpenNewDonation,
   onOpenAllocation,
 }: AdminSetupGuideCardProps) {
@@ -70,13 +70,9 @@ export function AdminSetupGuideCard({
   );
 
   const hasActiveResearcher = researcherProfiles.some((r) => r.status !== 'inactive');
-  const hasApprovedCase = cases.some(
-    (c) => normalizeCaseStatus(c.status, c.isVisitOverdue) === 'approved'
-  );
-  const pendingReviewCount = cases.filter((c) => {
-    const canonical = normalizeCaseStatus(c.status, c.isVisitOverdue);
-    return canonical === 'pending_review' || canonical === 'needs_revision';
-  }).length;
+  const nextCaseAction = getNextCaseLifecycleAction(cases);
+  const { hasApprovedCase, targetStatus } = nextCaseAction;
+
   const hasReceivedDonation = donations.some((d) => d.status === 'received');
   const hasApprovedAllocation = Object.values(allocations).some(
     (a) => a.status === 'approved' || a.status === 'closed'
@@ -94,13 +90,11 @@ export function AdminSetupGuideCard({
     {
       id: 'case',
       title: 'اعتماد أول حالة',
-      description:
-        pendingReviewCount > 0
-          ? 'مراجعة الحالات المرفوعة واعتمادها'
-          : 'تأهيل أول أسرة في سجل الحالات',
+      description: nextCaseAction.description,
       completed: hasApprovedCase,
-      actionLabel: pendingReviewCount > 0 ? 'مراجعة الحالات' : 'تسجيل حالة',
-      onAction: pendingReviewCount > 0 ? onReviewPendingCases : onOpenNewCase,
+      actionLabel: nextCaseAction.actionLabel,
+      onAction: () =>
+        targetStatus ? onOpenCasesByStatus(targetStatus) : onOpenNewCase(),
     },
     {
       id: 'donation',

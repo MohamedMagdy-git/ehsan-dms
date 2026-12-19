@@ -51,7 +51,11 @@ import { BudgetCeilingSliderRow } from '@/components/allocation/budget-ceiling-s
 import { DeliveryNoteModal } from '@/components/allocation/delivery-note-modal';
 import { EmergencyProposalsSection } from '@/components/allocation/emergency-proposals-section';
 import { CustomSelect } from '@/components/ui/custom-select';
-import { CASE_STATUS_META, normalizeCaseStatus } from '@/lib/case-status';
+import {
+  CASE_STATUS_META,
+  getNextCaseLifecycleAction,
+  normalizeCaseStatus,
+} from '@/lib/case-status';
 import {
   calculateWaterfallSummary,
   getManualExceptionCandidates,
@@ -1237,10 +1241,7 @@ export function AllocationView() {
         isOneTimeEmergencyRecommendation(c) &&
         !c.oneTimeAidFulfilledCycleId)
   ).length;
-  const pendingReviewCasesCount = cases.filter((c) => {
-    const canonical = normalizeCaseStatus(c.status, c.isVisitOverdue);
-    return canonical === 'pending_review' || canonical === 'needs_revision';
-  }).length;
+  const nextCaseAction = getNextCaseLifecycleAction(cases);
   const allocationOptions = Object.entries(allocations).map(([key, alloc]) => ({
     value: key,
     label: formatAllocationCycleDropdownLabel(alloc, key),
@@ -1252,7 +1253,7 @@ export function AllocationView() {
         <AllocationEmptyState
           availableTreasuryBalance={actualUnrestricted}
           eligibleCasesCount={eligibleCasesCount}
-          pendingReviewCasesCount={pendingReviewCasesCount}
+          nextCaseAction={nextCaseAction}
           canEditAllocation={permissions.canEditAllocation}
           allocationOptions={allocationOptions}
           currentPeriod={currentPeriod}
@@ -1266,8 +1267,8 @@ export function AllocationView() {
           }}
           onOpenNewDonation={() => setIsNewDonationModalOpen(true)}
           onOpenNewCase={() => setIsNewCaseModalOpen(true)}
-          onReviewPendingCases={() => {
-            setCasesTargetFilter('awaiting_approval');
+          onOpenCasesByStatus={(status) => {
+            setCasesTargetFilter(status);
             setActiveSection('cases');
           }}
           onPrepareFirstCycle={() => {
