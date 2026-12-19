@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { useResearcherOverlayHistory } from './researcher-history';
 
 export interface MobileBottomSheetProps {
   isOpen: boolean;
@@ -39,6 +40,7 @@ export function MobileBottomSheet({
   zIndexClassName = 'z-[70]',
 }: MobileBottomSheetProps) {
   const prefersReducedMotion = useReducedMotion();
+  const sheetHistoryId = `sheet-${useId()}`;
   const [isExpanded, setIsExpanded] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [dragDeltaY, setDragDeltaY] = useState(0);
@@ -46,6 +48,8 @@ export function MobileBottomSheet({
   const dragStartYRef = useRef<number | null>(null);
   const dragStartTimeRef = useRef<number>(0);
   const pointerIdRef = useRef<number | null>(null);
+
+  useResearcherOverlayHistory(sheetHistoryId, isOpen, onClose);
 
   useEffect(() => {
     if (!isOpen) return;

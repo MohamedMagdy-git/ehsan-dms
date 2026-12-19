@@ -20,6 +20,11 @@ import {
   ResearcherTabId,
   ResearcherViewMode,
 } from '@/components/researcher/researcher-shell';
+import {
+  useResearcherPortalHistory,
+  type ResearcherHistoryScreen,
+  type ResearcherHistoryTransition,
+} from '@/components/researcher/researcher-history';
 import { ChunkErrorBoundary } from '@/components/common/chunk-error-boundary';
 import {
   buildResearcherDeliveryCycles,
@@ -113,18 +118,35 @@ function ResearcherPortalContent() {
     [cases, selectedCaseId]
   );
 
-  const goTo = useCallback((nextView: ResearcherViewMode, dir: TransitionDir) => {
-    setTransitionDir(dir);
-    setCurrentView(nextView);
-  }, []);
+  const syncScreenFromHistory = useCallback(
+    (screen: ResearcherHistoryScreen, dir: ResearcherHistoryTransition) => {
+      setSelectedCaseId(screen.caseId);
+      setDetailInitialTab(screen.detailTab);
+      setIntakeInitialStep(screen.intakeStep);
+      setTransitionDir(dir);
+      setCurrentView(screen.view);
+    },
+    []
+  );
 
-  const handleTabChange = useCallback((tabId: ResearcherTabId) => goTo(tabId, 'fade'), [goTo]);
-  const openCasesTab = useCallback(() => goTo('cases', 'fade'), [goTo]);
+  const portalHistory = useResearcherPortalHistory(syncScreenFromHistory);
+
+  const handleTabChange = useCallback(
+    (tabId: ResearcherTabId) => portalHistory.navigateTab(tabId),
+    [portalHistory]
+  );
+  const openCasesTab = useCallback(
+    () => portalHistory.navigateTab('cases'),
+    [portalHistory]
+  );
   const openNewCase = useCallback(() => {
-    setSelectedCaseId(null);
-    setIntakeInitialStep(undefined);
-    goTo('intake', 'push');
-  }, [goTo]);
+    portalHistory.pushScreen({
+      view: 'intake',
+      caseId: null,
+      detailTab: 'overview',
+      intakeStep: undefined,
+    });
+  }, [portalHistory]);
 
   const notifications = useMemo(
     () => buildResearcherNotifications(cases, caseNotes, readNotifIds),
@@ -158,12 +180,14 @@ function ResearcherPortalContent() {
   const openDetail = useCallback(
     (id: string, tab: DetailTab = 'overview') => {
       setReadCaseIds((prev) => new Set(prev).add(id));
-      setSelectedCaseId(id);
-      setDetailInitialTab(tab);
-      setIntakeInitialStep(undefined);
-      goTo('detail', 'push');
+      portalHistory.pushScreen({
+        view: 'detail',
+        caseId: id,
+        detailTab: tab,
+        intakeStep: undefined,
+      });
     },
-    [goTo]
+    [portalHistory]
   );
 
   const handleSelectNotification = useCallback(
@@ -177,19 +201,26 @@ function ResearcherPortalContent() {
   const openVisitIntake = useCallback(
     (id: string) => {
       setReadCaseIds((prev) => new Set(prev).add(id));
-      setSelectedCaseId(id);
-      setIntakeInitialStep(undefined);
-      goTo('intake', 'push');
+      portalHistory.pushScreen({
+        view: 'intake',
+        caseId: id,
+        detailTab: 'overview',
+        intakeStep: undefined,
+      });
     },
-    [goTo]
+    [portalHistory]
   );
 
   const openIntakeAtStep = useCallback(
     (stepIndex?: number) => {
-      setIntakeInitialStep(stepIndex);
-      goTo('intake', 'push');
+      portalHistory.pushScreen({
+        view: 'intake',
+        caseId: selectedCaseId,
+        detailTab: detailInitialTab,
+        intakeStep: stepIndex,
+      });
     },
-    [goTo]
+    [detailInitialTab, portalHistory, selectedCaseId]
   );
 
   const handleMarkAlertsRead = useCallback(() => {
@@ -214,11 +245,10 @@ function ResearcherPortalContent() {
         cases.length + 1
       );
       setLocalDraftOverrides((prev) => ({ ...prev, [record.id]: record }));
-      setSelectedCaseId(record.id);
       showToast('تم حفظ المسودة محلياً بنجاح');
-      goTo('cases', 'back');
+      portalHistory.unwindToCases(record.id);
     },
-    [cases.length, currentCase, goTo, showToast]
+    [cases.length, currentCase, portalHistory, showToast]
   );
 
   const handleSubmitReview = useCallback(
@@ -259,13 +289,14 @@ function ResearcherPortalContent() {
   );
 
   return (
-    <ResearcherShell
-      activeTab={currentView}
-      casesCount={cases.length}
-      pendingDeliveriesCount={pendingDeliveriesCount}
-      onTabChange={handleTabChange}
-      onNewCase={openNewCase}
-    >
+    <portalHistory.Provider>
+      <ResearcherShell
+        activeTab={currentView}
+        casesCount={cases.length}
+        pendingDeliveriesCount={pendingDeliveriesCount}
+        onTabChange={handleTabChange}
+        onNewCase={openNewCase}
+      >
       <div
         key={`${currentView}-${selectedCaseId ?? 'root'}`}
         className={`flex-1 min-w-0 flex flex-col bg-[#F8FAFC] ${TRANSITION_CLASSES[transitionDir]}`}
@@ -318,7 +349,7 @@ function ResearcherPortalContent() {
             caseData={currentCase}
             checklistItems={checklistItems}
             initialTab={detailInitialTab}
-            onBack={() => goTo('cases', 'back')}
+            onBack={portalHistory.goBack}
             onAction={() => openIntakeAtStep(undefined)}
             onOpenStep={openIntakeAtStep}
           />
@@ -340,13 +371,21 @@ function ResearcherPortalContent() {
             })()}
             onSaveDraft={handleSaveDraft}
             onSubmitReview={handleSubmitReview}
-            onStartNewCase={() => { setSelectedCaseId(null); setIntakeInitialStep(undefined); }}
-            onReturnHome={() => { setSelectedCaseId(null); setIntakeInitialStep(undefined); goTo('home', 'back'); }}
-            onBack={() => { setIntakeInitialStep(undefined); goTo(currentCase ? 'detail' : 'home', 'back'); }}
+            onStartNewCase={() =>
+              portalHistory.replaceScreen({
+                view: 'intake',
+                caseId: null,
+                detailTab: 'overview',
+                intakeStep: undefined,
+              })
+            }
+            onReturnHome={portalHistory.unwindToHome}
+            onBack={portalHistory.unwindScreen}
           />
         )}
       </div>
-    </ResearcherShell>
+      </ResearcherShell>
+    </portalHistory.Provider>
   );
 }
 

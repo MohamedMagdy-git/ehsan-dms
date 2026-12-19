@@ -22,6 +22,7 @@ import { ResearcherOnboarding } from '@/components/auth/researcher-onboarding';
 import type { Case } from '@/types/field-case';
 import { AboutAppView } from './about-app-view';
 import { FaqView } from './faq-view';
+import { useResearcherOverlayHistory } from './researcher-history';
 import { ScheduleView } from './schedule-view';
 
 export { ScheduleView, type ScheduleViewProps } from './schedule-view';
@@ -69,6 +70,15 @@ export function MoreView({
   const [showOnboardingReplay, setShowOnboardingReplay] = useState(false);
   const [showIosInstallHint, setShowIosInstallHint] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
+
+  useResearcherOverlayHistory('more-visits', showVisits, () => setShowVisits(false));
+  useResearcherOverlayHistory('more-about', showAbout, () => setShowAbout(false));
+  useResearcherOverlayHistory('more-faq', showFaq, () => setShowFaq(false));
+  useResearcherOverlayHistory(
+    'more-onboarding',
+    showOnboardingReplay,
+    () => setShowOnboardingReplay(false)
+  );
 
   if (showVisits) {
     return (

@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Save } from 'lucide-react';
+import { useResearcherOverlayHistory } from './researcher-history';
 
 export interface CloseConfirmModalProps {
   isOpen: boolean;
@@ -20,6 +21,8 @@ export function CloseConfirmModal({
   onContinue,
   onDiscardAndExit,
 }: CloseConfirmModalProps) {
+  useResearcherOverlayHistory('intake-close-confirm', isOpen, onContinue);
+
   if (!isOpen) return null;
 
   return (
