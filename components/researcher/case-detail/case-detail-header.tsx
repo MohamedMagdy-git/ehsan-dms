@@ -1,6 +1,7 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { useReducedMotion } from 'motion/react';
 import { AlertCircle, ChevronRight, Clock, MessageCircle, Phone } from 'lucide-react';
 import { formatCaseCode } from '@/lib/case-code';
 import { getCaseStatusMeta } from '@/lib/case-status';
@@ -26,6 +27,30 @@ export function CaseDetailHeader({
   onBack,
   onOpenTracker,
 }: CaseDetailHeaderProps) {
+  const heroSectionRef = useRef<HTMLElement>(null);
+  const [isCompact, setIsCompact] = useState(false);
+  const prefersReducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    if (hideHeader) return;
+    const target = heroSectionRef.current;
+    if (!target || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsCompact(!entry.isIntersecting);
+      },
+      {
+        root: null,
+        rootMargin: '-48px 0px 0px 0px',
+        threshold: 0,
+      }
+    );
+
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [hideHeader]);
+
   const statusMeta = getCaseStatusMeta(vm.canonicalStatus);
   const priorityMeta = getPriorityMeta(vm.priority);
   const telHref = formatTelHref(vm.phone);
@@ -46,27 +71,72 @@ export function CaseDetailHeader({
         ? { stroke: 'stroke-sky-300', text: 'text-sky-100' }
         : { stroke: 'stroke-amber-300', text: 'text-amber-200' };
 
+  const transitionClass = prefersReducedMotion
+    ? ''
+    : 'transition-all duration-[220ms] ease-out';
+
   return (
     <>
       {!hideHeader && (
-        <header className="sticky top-0 z-30 w-full h-12 px-3 bg-[#005756] border-b border-white/10 grid grid-cols-[36px_1fr_36px] items-center">
+        <header className="sticky top-0 z-30 w-full h-12 px-3 bg-[#005756] border-b border-white/10 flex items-center justify-between gap-2 overflow-hidden">
           <button
             type="button"
             onClick={onBack}
             aria-label="رجوع"
-            className="w-9 h-9 rounded-xl hover:bg-white/15 flex items-center justify-center text-white transition-transform duration-150 active:scale-95 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+            className="relative z-10 w-9 h-9 shrink-0 rounded-xl hover:bg-white/15 flex items-center justify-center text-white transition-transform duration-150 active:scale-95 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
           >
             <ChevronRight size={20} aria-hidden="true" />
           </button>
-          <h1 className="text-center font-mono text-sm font-bold text-white tracking-tight truncate">
-            {formatCaseCode(vm.caseNo)}
-          </h1>
-          <span aria-hidden="true" className="w-9" />
+
+          {/* Top-of-page centered case code (cross-fades out on scroll) */}
+          <div
+            aria-hidden={isCompact}
+            className={`absolute inset-x-12 inset-y-0 flex items-center justify-center pointer-events-none ${transitionClass} ${
+              isCompact ? 'opacity-0 -translate-y-2' : 'opacity-100 translate-y-0'
+            }`}
+          >
+            <span className="font-mono text-sm font-bold text-white tracking-tight truncate">
+              {formatCaseCode(vm.caseNo)}
+            </span>
+          </div>
+
+          {/* Scrolled compact case identity (name + small code) */}
+          <div
+            className={`flex-1 min-w-0 flex flex-col justify-center text-right ${transitionClass} ${
+              isCompact
+                ? 'opacity-100 translate-y-0'
+                : 'opacity-0 translate-y-2 pointer-events-none'
+            }`}
+          >
+            <span className="text-xs font-bold text-white leading-tight truncate">
+              {vm.headName}
+            </span>
+            <span className="font-mono text-[10px] text-white/75 leading-tight truncate tabular-nums">
+              {formatCaseCode(vm.caseNo)}
+            </span>
+          </div>
+
+          {/* Scrolled calm completion percentage pill balancing the back button */}
+          <button
+            type="button"
+            onClick={onOpenTracker}
+            tabIndex={isCompact ? 0 : -1}
+            aria-hidden={!isCompact}
+            aria-label={`اكتمال الملف ${vm.completionScore}%`}
+            className={`relative z-10 shrink-0 min-w-[36px] inline-flex items-center justify-center rounded-full bg-white/15 hover:bg-white/25 ring-1 ring-white/20 px-2 py-0.5 text-[11px] font-bold tabular-nums cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${completionTone.text} ${transitionClass} ${
+              isCompact
+                ? 'opacity-100 translate-y-0'
+                : 'opacity-0 translate-y-1.5 pointer-events-none'
+            }`}
+          >
+            {vm.completionScore}%
+          </button>
         </header>
       )}
 
       {/* Brand-Colored Case Identity Header (#005756) with Subtle Bottom-Right Organic Wave */}
       <section
+        ref={heroSectionRef}
         aria-label="ملخص الحالة"
         className="relative w-full overflow-hidden bg-[#005756] text-white px-4 pt-3.5 pb-4"
       >

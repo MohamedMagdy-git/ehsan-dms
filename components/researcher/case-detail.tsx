@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { useApp } from '@/context/app-context';
 import { useAuth } from '@/context/auth-context';
@@ -46,9 +46,124 @@ export function CaseDetail({
   hideHeader = false,
 }: CaseDetailProps) {
   const [activeTab, setActiveTab] = useState<DetailTab>(initialTab);
+  const [slideDirection, setSlideDirection] = useState<1 | -1>(1);
   const [isTrackerOpen, setIsTrackerOpen] = useState(false);
   const [draftVersion, setDraftVersion] = useState(0);
   const prefersReducedMotion = useReducedMotion();
+  const tabButtonRefs = useRef<Partial<Record<DetailTab, HTMLButtonElement | null>>>({});
+  const hasMountedTabEffectRef = useRef(false);
+  const touchStateRef = useRef<{
+    startX: number;
+    startY: number;
+    lastX: number;
+    lastY: number;
+    active: boolean;
+    cancelled: boolean;
+  }>({
+    startX: 0,
+    startY: 0,
+    lastX: 0,
+    lastY: 0,
+    active: false,
+    cancelled: false,
+  });
+
+  const switchTab = useCallback(
+    (nextTab: DetailTab) => {
+      if (nextTab === activeTab) return;
+      const currentIdx = TABS.findIndex((t) => t.id === activeTab);
+      const nextIdx = TABS.findIndex((t) => t.id === nextTab);
+      setSlideDirection(nextIdx >= currentIdx ? 1 : -1);
+      setActiveTab(nextTab);
+    },
+    [activeTab]
+  );
+
+  // Smoothly center the active tab in the horizontal nav bar on change (skip initial mount)
+  useEffect(() => {
+    if (!hasMountedTabEffectRef.current) {
+      hasMountedTabEffectRef.current = true;
+      return;
+    }
+    const activeButton = tabButtonRefs.current[activeTab];
+    activeButton?.scrollIntoView({
+      inline: 'center',
+      block: 'nearest',
+      behavior: prefersReducedMotion ? 'auto' : 'smooth',
+    });
+  }, [activeTab, prefersReducedMotion]);
+
+  const handleContentTouchStart = (e: React.TouchEvent<HTMLElement>) => {
+    if (e.touches.length !== 1) {
+      touchStateRef.current.active = false;
+      return;
+    }
+    const target = e.target as HTMLElement | null;
+    if (target) {
+      if (target.closest('input, textarea, select, [data-no-swipe="true"]')) {
+        touchStateRef.current.active = false;
+        return;
+      }
+      // Avoid hijacking gestures that start inside an inner horizontally scrollable container
+      let node: HTMLElement | null = target;
+      const boundary = e.currentTarget;
+      while (node && node !== boundary) {
+        const style = window.getComputedStyle(node);
+        const isHorizontallyScrollable =
+          (style.overflowX === 'auto' || style.overflowX === 'scroll') &&
+          node.scrollWidth > node.clientWidth + 2;
+        if (isHorizontallyScrollable) {
+          touchStateRef.current.active = false;
+          return;
+        }
+        node = node.parentElement;
+      }
+    }
+
+    const touch = e.touches[0];
+    touchStateRef.current = {
+      startX: touch.clientX,
+      startY: touch.clientY,
+      lastX: touch.clientX,
+      lastY: touch.clientY,
+      active: true,
+      cancelled: false,
+    };
+  };
+
+  const handleContentTouchMove = (e: React.TouchEvent<HTMLElement>) => {
+    const state = touchStateRef.current;
+    if (!state.active || state.cancelled || e.touches.length !== 1) return;
+    const touch = e.touches[0];
+    state.lastX = touch.clientX;
+    state.lastY = touch.clientY;
+    const dx = state.lastX - state.startX;
+    const dy = state.lastY - state.startY;
+    if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 10) {
+      state.cancelled = true;
+    }
+  };
+
+  const handleContentTouchEnd = () => {
+    const state = touchStateRef.current;
+    if (!state.active) return;
+    state.active = false;
+    if (state.cancelled) return;
+
+    const dx = state.lastX - state.startX;
+    const dy = state.lastY - state.startY;
+    if (Math.abs(dx) < 55 || Math.abs(dx) <= Math.abs(dy) * 1.5) return;
+
+    const currentIdx = TABS.findIndex((t) => t.id === activeTab);
+    if (currentIdx === -1) return;
+
+    // RTL swipe direction: dragging right (dx > 0) reveals the next tab on the left;
+    // dragging left (dx < 0) returns to the previous tab on the right.
+    const nextIdx = dx > 0 ? currentIdx + 1 : currentIdx - 1;
+    if (nextIdx >= 0 && nextIdx < TABS.length) {
+      switchTab(TABS[nextIdx].id);
+    }
+  };
   const { user } = useAuth();
   const {
     cases: appCases,
@@ -182,10 +297,13 @@ export function CaseDetail({
               return (
                 <button
                   key={tab.id}
+                  ref={(el) => {
+                    tabButtonRefs.current[tab.id] = el;
+                  }}
                   type="button"
                   role="tab"
                   aria-selected={isActive}
-                  onClick={() => setActiveTab(tab.id)}
+                  onClick={() => switchTab(tab.id)}
                   className={`relative shrink-0 min-h-[44px] px-2.5 text-xs font-bold whitespace-nowrap inline-flex items-center gap-1.5 transition-colors cursor-pointer select-none ${
                     isActive
                       ? 'text-[#005756]'
@@ -222,14 +340,23 @@ export function CaseDetail({
           </div>
         </nav>
 
-        {/* Alert Banners + Smoothly Animated Tab Content */}
-        <main className="px-4 py-4 pb-24 bg-slate-50/70">
+        {/* Alert Banners + Swipeable Directionally Animated Tab Content */}
+        <main
+          className="px-4 py-4 pb-24 bg-slate-50/70 touch-pan-y"
+          onTouchStart={handleContentTouchStart}
+          onTouchMove={handleContentTouchMove}
+          onTouchEnd={handleContentTouchEnd}
+        >
           <CaseDetailBanners vm={vm} />
 
           <motion.div
             key={activeTab}
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
+            initial={
+              prefersReducedMotion
+                ? false
+                : { opacity: 0, x: slideDirection === 1 ? -14 : 14 }
+            }
+            animate={{ opacity: 1, x: 0 }}
             transition={
               prefersReducedMotion
                 ? { duration: 0 }
