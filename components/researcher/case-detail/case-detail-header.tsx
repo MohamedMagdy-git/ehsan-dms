@@ -54,7 +54,7 @@ export function CaseDetailHeader({
   return (
     <>
       {!hideHeader && (
-        <header className="sticky top-0 z-30 h-12 px-3 bg-[#005756] border-b border-white/10 grid grid-cols-[36px_1fr_36px] items-center">
+        <header className="sticky top-0 z-30 w-full h-12 px-3 bg-[#005756] border-b border-white/10 grid grid-cols-[36px_1fr_36px] items-center">
           <button
             type="button"
             onClick={onBack}
@@ -73,7 +73,7 @@ export function CaseDetailHeader({
       {/* Brand-Colored Case Identity Header (#005756) with Subtle Brand Watermark */}
       <section
         aria-label="ملخص الحالة"
-        className="relative overflow-hidden bg-[#005756] text-white px-4 pt-3.5 pb-4"
+        className="relative w-full overflow-hidden bg-[#005756] text-white px-4 pt-3.5 pb-4"
       >
         <svg
           viewBox="-40 -40 1462 1464"
