@@ -1,9 +1,13 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { Users, ChevronLeft, Plus } from 'lucide-react';
+import { ChevronLeft, Plus } from 'lucide-react';
 import type { BeneficiaryCase, MonthlyAllocation } from '@/types';
-import { normalizeCaseStatus } from '@/lib/case-status';
+import {
+  CASE_STATUS_META,
+  normalizeCaseStatus,
+  type CanonicalCaseStatus,
+} from '@/lib/case-status';
 import { buildCycleCustodyDeliveryItem } from '@/lib/delivery-proof-helpers';
 import { InfoTooltip } from '@/components/common/info-tooltip';
 import { FamiliesStatusModal } from '@/components/dashboard/families-status-modal';
@@ -74,33 +78,48 @@ export function FamiliesPipelineCard({
   onOpenAwaitingApprovalCases,
   onOpenAllCases,
 }: FamiliesPipelineCardProps) {
-  const { eligibleCasesList, nonEligibleCases, needsUpdateCasesCount, awaitingReviewCasesCount } =
-    useMemo(() => {
-      const ready: BeneficiaryCase[] = [];
-      const notReady: BeneficiaryCase[] = [];
-      let needsUpdate = 0;
-      let awaitingReview = 0;
+  const {
+    eligibleCasesList,
+    nonEligibleCases,
+    needsUpdateCasesCount,
+    awaitingReviewCasesCount,
+    canonicalStatusCounts,
+  } = useMemo(() => {
+    const ready: BeneficiaryCase[] = [];
+    const notReady: BeneficiaryCase[] = [];
+    let needsUpdate = 0;
+    let awaitingReview = 0;
+    const statusCounts: Record<CanonicalCaseStatus, number> = {
+      approved: 0,
+      needs_update: 0,
+      pending_review: 0,
+      needs_revision: 0,
+      draft: 0,
+      deleted: 0,
+    };
 
-      for (const c of cases) {
-        const canonical = normalizeCaseStatus(c.status, c.isVisitOverdue);
-        if (canonical === 'approved') {
-          ready.push(c);
-        } else {
-          notReady.push(c);
-          if (canonical === 'needs_update') needsUpdate += 1;
-          if (canonical === 'pending_review' || canonical === 'needs_revision') {
-            awaitingReview += 1;
-          }
+    for (const c of cases) {
+      const canonical = normalizeCaseStatus(c.status, c.isVisitOverdue);
+      statusCounts[canonical] += 1;
+      if (canonical === 'approved') {
+        ready.push(c);
+      } else {
+        notReady.push(c);
+        if (canonical === 'needs_update') needsUpdate += 1;
+        if (canonical === 'pending_review' || canonical === 'needs_revision') {
+          awaitingReview += 1;
         }
       }
+    }
 
-      return {
-        eligibleCasesList: ready,
-        nonEligibleCases: notReady,
-        needsUpdateCasesCount: needsUpdate,
-        awaitingReviewCasesCount: awaitingReview,
-      };
-    }, [cases]);
+    return {
+      eligibleCasesList: ready,
+      nonEligibleCases: notReady,
+      needsUpdateCasesCount: needsUpdate,
+      awaitingReviewCasesCount: awaitingReview,
+      canonicalStatusCounts: statusCounts,
+    };
+  }, [cases]);
 
   const deliverySummary = useMemo(() => {
     if (!dashboardCycle) {
@@ -148,149 +167,204 @@ export function FamiliesPipelineCard({
     hasDashboardCycle && totalCases > 0 ? coveragePercentage : 0;
 
   const approvedCasesCount = eligibleCasesList.length;
-  const safeTotalCases = totalCases || 1;
-  const approvedPercent = Math.round((approvedCasesCount / safeTotalCases) * 100);
-  const needsUpdatePercent = (needsUpdateCasesCount / safeTotalCases) * 100;
-  const underReviewPercent = (underInvestigationCases / safeTotalCases) * 100;
-  const closedPercent = (closedCases / safeTotalCases) * 100;
+  const totalStatusCases = cases.length || 1;
+  const statusDistribution: Array<{
+    id: CanonicalCaseStatus;
+    label: string;
+    count: number;
+    percent: number;
+    exactPercent: number;
+    barClassName: string;
+    dotClassName: string;
+    badgeHoverBgClassName: string;
+    badgeHoverTextClassName: string;
+  }> = [
+    {
+      id: 'approved',
+      label: CASE_STATUS_META.approved.label,
+      count: canonicalStatusCounts.approved,
+      percent: Math.round((canonicalStatusCounts.approved / totalStatusCases) * 100),
+      exactPercent: (canonicalStatusCounts.approved / totalStatusCases) * 100,
+      barClassName: 'bg-[#005756]',
+      dotClassName: 'bg-[#005756]',
+      badgeHoverBgClassName: 'group-hover:bg-[var(--brand-tint)]',
+      badgeHoverTextClassName: 'group-hover:text-[var(--brand-primary)]',
+    },
+    {
+      id: 'needs_update',
+      label: CASE_STATUS_META.needs_update.label,
+      count: canonicalStatusCounts.needs_update,
+      percent: Math.round((canonicalStatusCounts.needs_update / totalStatusCases) * 100),
+      exactPercent: (canonicalStatusCounts.needs_update / totalStatusCases) * 100,
+      barClassName: 'bg-amber-500',
+      dotClassName: 'bg-amber-500',
+      badgeHoverBgClassName: 'group-hover:bg-amber-50',
+      badgeHoverTextClassName: 'group-hover:text-amber-700',
+    },
+    {
+      id: 'pending_review',
+      label: CASE_STATUS_META.pending_review.label,
+      count: canonicalStatusCounts.pending_review,
+      percent: Math.round((canonicalStatusCounts.pending_review / totalStatusCases) * 100),
+      exactPercent: (canonicalStatusCounts.pending_review / totalStatusCases) * 100,
+      barClassName: 'bg-slate-500',
+      dotClassName: 'bg-slate-500',
+      badgeHoverBgClassName: 'group-hover:bg-slate-100',
+      badgeHoverTextClassName: 'group-hover:text-slate-700',
+    },
+    {
+      id: 'needs_revision',
+      label: CASE_STATUS_META.needs_revision.label,
+      count: canonicalStatusCounts.needs_revision,
+      percent: Math.round((canonicalStatusCounts.needs_revision / totalStatusCases) * 100),
+      exactPercent: (canonicalStatusCounts.needs_revision / totalStatusCases) * 100,
+      barClassName: 'bg-amber-300',
+      dotClassName: 'bg-amber-300',
+      badgeHoverBgClassName: 'group-hover:bg-amber-50',
+      badgeHoverTextClassName: 'group-hover:text-amber-700',
+    },
+    {
+      id: 'draft',
+      label: CASE_STATUS_META.draft.label,
+      count: canonicalStatusCounts.draft,
+      percent: Math.round((canonicalStatusCounts.draft / totalStatusCases) * 100),
+      exactPercent: (canonicalStatusCounts.draft / totalStatusCases) * 100,
+      barClassName: 'bg-slate-300',
+      dotClassName: 'bg-slate-300',
+      badgeHoverBgClassName: 'group-hover:bg-slate-100',
+      badgeHoverTextClassName: 'group-hover:text-slate-500',
+    },
+    {
+      id: 'deleted',
+      label: CASE_STATUS_META.deleted.label,
+      count: canonicalStatusCounts.deleted,
+      percent: Math.round((canonicalStatusCounts.deleted / totalStatusCases) * 100),
+      exactPercent: (canonicalStatusCounts.deleted / totalStatusCases) * 100,
+      barClassName: 'bg-rose-400',
+      dotClassName: 'bg-rose-400',
+      badgeHoverBgClassName: 'group-hover:bg-rose-50',
+      badgeHoverTextClassName: 'group-hover:text-rose-700',
+    },
+  ];
 
   return (
     <>
-      <div className="p-5 bg-white rounded-xl border border-slate-200/80 shadow-none space-y-4">
+      <div className="p-5 sm:p-6 bg-white rounded-xl border border-slate-200/80 shadow-none space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <span className="p-2 rounded-xl bg-slate-50 text-slate-400 border border-slate-200/80 shrink-0">
-              <Users className="w-4 h-4 text-slate-400 shrink-0" />
-            </span>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-sm font-bold text-slate-900 tracking-tight">
-                  موقف الأسر هذا الشهر (إجمالي {formatFamiliesCount(totalCases)})
-                </h3>
-                <InfoTooltip
-                  title="توزيع الأسر المسجلة"
-                  badge={hasDashboardCycle ? dashboardCyclePeriodLabel : 'لا توجد دورة صرف حالياً'}
-                  badgeColor="slate"
-                  icon="help"
-                  iconSize={13}
-                  content={
-                    <div className="space-y-1.5 text-xs">
-                      <p>
-                        ملخص حالة الأسر المسجلة ({formatFamiliesCount(totalCases)}) بعد المراجعة
-                        الميدانية:
-                      </p>
-                      <div className="pt-1 border-t border-slate-800 space-y-1 text-[11px]">
-                        <div>
-                          • <strong>{formatFamiliesCount(approvedCasesCount)} معتمدة:</strong>{' '}
-                          مستوفية للبحث وجاهزة للصرف.
-                        </div>
-                        <div>
-                          •{' '}
-                          <strong>
-                            {formatFamiliesCount(needsUpdateCasesCount)} تحديث البيانات:
-                          </strong>{' '}
-                          موقوفة لحين إتمام زيارة التحديث الدوري.
-                        </div>
-                        <div>
-                          •{' '}
-                          <strong>
-                            {formatFamiliesCount(underInvestigationCases)} قيد البحث والمراجعة:
-                          </strong>{' '}
-                          مسودة أو قيد المراجعة أو استكمال البيانات.
-                        </div>
-                        <div>
-                          • <strong>{formatFamiliesCount(closedCases)} محذوفة:</strong> ملفات
-                          محذوفة محفوظة للأرشفة والتدقيق.
-                        </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <h3 className="text-sm font-bold text-slate-900 tracking-tight">
+                موقف الأسر هذا الشهر (إجمالي {formatFamiliesCount(totalCases)})
+              </h3>
+              <InfoTooltip
+                title="توزيع الأسر المسجلة"
+                badge={hasDashboardCycle ? dashboardCyclePeriodLabel : 'لا توجد دورة صرف حالياً'}
+                badgeColor="slate"
+                icon="help"
+                iconSize={13}
+                content={
+                  <div className="space-y-1.5 text-xs">
+                    <p>
+                      ملخص حالة الأسر المسجلة ({formatFamiliesCount(totalCases)}) بعد المراجعة
+                      الميدانية:
+                    </p>
+                    <div className="pt-1 border-t border-slate-800 space-y-1 text-[11px]">
+                      <div>
+                        • <strong>{formatFamiliesCount(approvedCasesCount)} معتمدة:</strong>{' '}
+                        مستوفية للبحث وجاهزة للصرف.
+                      </div>
+                      <div>
+                        •{' '}
+                        <strong>
+                          {formatFamiliesCount(needsUpdateCasesCount)} تحديث البيانات:
+                        </strong>{' '}
+                        موقوفة لحين إتمام زيارة التحديث الدوري.
+                      </div>
+                      <div>
+                        •{' '}
+                        <strong>
+                          {formatFamiliesCount(underInvestigationCases)} قيد البحث والمراجعة:
+                        </strong>{' '}
+                        مسودة أو قيد المراجعة أو استكمال البيانات.
+                      </div>
+                      <div>
+                        • <strong>{formatFamiliesCount(closedCases)} محذوفة:</strong> ملفات
+                        محذوفة محفوظة للأرشفة والتدقيق.
                       </div>
                     </div>
-                  }
-                />
-              </div>
-              <p className="text-xs text-slate-500 mt-0.5">
-                متابعة وضع كل أسرة من التسجيل حتى تسليم المساعدة
-              </p>
+                  </div>
+                }
+              />
             </div>
+            <p className="text-xs text-slate-500 mt-0.5">
+              متابعة وضع كل أسرة من التسجيل حتى تسليم المساعدة
+            </p>
           </div>
 
-          <div className="flex items-center gap-2 self-start sm:self-auto">
+          <div className="flex items-center gap-3.5 self-start sm:self-auto">
             <button
               type="button"
               onClick={onOpenNewCase}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/80 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200/80 transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
-              <Plus size={14} />
+              <Plus size={14} aria-hidden="true" />
               <span>إضافة حالة</span>
             </button>
             <button
               type="button"
               onClick={onOpenModal}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-[#005756] bg-white hover:bg-slate-50 px-3 py-2 rounded-xl border border-slate-200/80 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1 text-xs text-[#005756] font-semibold hover:underline cursor-pointer whitespace-nowrap shrink-0"
             >
               <span>عرض التفاصيل</span>
-              <ChevronLeft size={14} />
+              <ChevronLeft size={14} aria-hidden="true" />
             </button>
           </div>
         </div>
 
-        {/* 5 Independent Calm Surface-Tint Pipeline Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 text-xs">
-          <div className="p-3 rounded-xl bg-slate-100/75 hover:bg-slate-100 transition-colors">
-            <span className="text-[11px] text-slate-500 block">كل الأسر المسجلة</span>
-            <span className="text-base font-bold text-slate-800 mt-0.5 block tabular-nums">
+        {/* 5-Stage Minimalist Pipeline Strip with hairline vertical dividers on desktop */}
+        <div className="pt-5 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-5 gap-y-5 lg:gap-0 lg:[&>*:not(:first-child)]:border-s lg:[&>*:not(:first-child)]:border-slate-200/70">
+          <div className="flex flex-col justify-start gap-1.5 lg:pe-5">
+            <span className="text-xs font-medium text-slate-500">كل الأسر المسجلة</span>
+            <span className="text-xl font-bold text-slate-900 tracking-tight tabular-nums leading-tight">
               {formatFamiliesCount(totalCases)}
             </span>
-            <span className="text-[10px] text-slate-500 block mt-0.5">قاعدة البيانات</span>
+            <span className="text-[11px] text-slate-400">قاعدة البيانات</span>
           </div>
 
-          <div className="p-3 rounded-xl bg-slate-100/75 hover:bg-slate-100 transition-colors">
-            <span className="text-[11px] text-slate-500 block">جاهزة للصرف</span>
-            <span className="text-base font-bold text-slate-800 mt-0.5 block tabular-nums">
+          <div className="flex flex-col justify-start gap-1.5 lg:px-5">
+            <span className="text-xs font-medium text-slate-500">جاهزة للصرف</span>
+            <span className="text-xl font-bold text-slate-900 tracking-tight tabular-nums leading-tight">
               {formatFamiliesCount(eligibleCases)}
             </span>
-            <span className="text-[10px] text-slate-500 block mt-0.5 tabular-nums">
+            <span className="text-[11px] text-slate-400 tabular-nums">
               {activeEligibleStandardCases} أساسي + {approvedExceptionCases} استثناء
             </span>
           </div>
 
-          <div className="p-3 rounded-xl bg-slate-100/75 hover:bg-slate-100 transition-colors">
-            <span className="text-[11px] text-slate-500 block">مشمولة في الدورة</span>
-            <span className="text-base font-bold text-slate-800 mt-0.5 block tabular-nums">
+          <div className="flex flex-col justify-start gap-1.5 lg:px-5">
+            <span className="text-xs font-medium text-slate-500">مشمولة في الدورة</span>
+            <span className="text-xl font-bold text-slate-900 tracking-tight tabular-nums leading-tight">
               {formatFamiliesCount(hasDashboardCycle ? fundedFamiliesCount : 0)}
             </span>
-            <span className="text-[10px] text-slate-500 truncate block mt-0.5">
-              {hasDashboardCycle && totalCases > 0
-                ? `${dashboardCyclePeriodLabel}${!isAllocationApproved ? ' · مسودة' : ''}`
-                : 'لا توجد دورة صرف حالياً'}
-            </span>
-            <span
-              className="text-[10px] text-slate-500 block tabular-nums truncate"
-              suppressHydrationWarning
-            >
-              {(hasDashboardCycle ? totalAllocated : 0).toLocaleString('en-US')} ج.م · تغطية{' '}
-              {effectiveCoveragePercentage}%
-            </span>
+            <div className="space-y-0.5 min-w-0">
+              <span className="text-[11px] text-slate-400 truncate block">
+                {hasDashboardCycle && totalCases > 0
+                  ? `${dashboardCyclePeriodLabel}${!isAllocationApproved ? ' · مسودة' : ''}`
+                  : 'لا توجد دورة صرف حالياً'}
+              </span>
+              <span
+                className="text-[11px] text-slate-500 block tabular-nums truncate"
+                suppressHydrationWarning
+              >
+                {(hasDashboardCycle ? totalAllocated : 0).toLocaleString('en-US')} ج.م · تغطية{' '}
+                {effectiveCoveragePercentage}%
+              </span>
+            </div>
           </div>
 
-          <div
-            className={`p-3 rounded-xl transition-colors ${
-              hasDeliveredFamilies
-                ? 'bg-[#005756]/[0.05] hover:bg-[#005756]/[0.08]'
-                : 'bg-slate-50/70 hover:bg-slate-100/70'
-            }`}
-          >
-            <span
-              className={`text-[11px] font-medium block ${
-                hasDeliveredFamilies ? 'text-[#005756]/90' : 'text-slate-500'
-              }`}
-            >
-              أسر استلمت الدعم
-            </span>
-            <span
-              className={`text-base font-bold mt-0.5 block tabular-nums ${
-                hasDeliveredFamilies ? 'text-[#005756]' : 'text-slate-800'
-              }`}
-            >
+          <div className="flex flex-col justify-start gap-1.5 lg:px-5">
+            <span className="text-xs font-medium text-slate-500">أسر استلمت الدعم</span>
+            <span className="text-xl font-bold text-[#005756] tracking-tight tabular-nums leading-tight">
               {hasDeliveredFamilies ? (
                 <>
                   <span dir="ltr" className="inline-block tabular-nums">
@@ -305,120 +379,105 @@ export function FamiliesPipelineCard({
                 '0 أسرة'
               )}
             </span>
-            <span
-              className={`text-[10px] block mt-0.5 tabular-nums ${
-                hasDeliveredFamilies ? 'text-[#005756]/75' : 'text-slate-500'
-              }`}
-            >
+            <span className="text-[11px] text-slate-400 tabular-nums">
               {!hasDashboardCycle || totalCases === 0 || !isAllocationApproved
                 ? 'بانتظار اعتماد دورة'
                 : `إتمام التسليم ${deliverySummary.percent}%`}
             </span>
           </div>
 
-          <div className="col-span-2 sm:col-span-1 p-3 rounded-xl bg-amber-50/75 hover:bg-amber-100/60 transition-colors">
-            <span className="text-[11px] text-amber-900/75 font-medium block">
-              غير مشمولة حالياً
-            </span>
-            <span className="text-base font-bold text-slate-800 mt-0.5 block tabular-nums">
+          <div className="col-span-2 sm:col-span-1 flex flex-col justify-start gap-1.5 pt-4 border-t border-slate-100 sm:pt-0 sm:border-t-0 lg:ps-5">
+            <span className="text-xs font-medium text-amber-700">غير مشمولة حالياً</span>
+            <span className="text-xl font-bold text-slate-900 tracking-tight tabular-nums leading-tight">
               {formatFamiliesCount(nonEligibleCases.length)}
             </span>
             <button
               type="button"
               onClick={onOpenModal}
-              className="text-[10px] text-amber-900/75 hover:text-amber-950 underline font-medium cursor-pointer mt-0.5"
+              className="w-fit inline-flex items-center gap-0.5 text-[11px] text-amber-700 hover:text-amber-800 hover:underline font-medium cursor-pointer transition-colors"
             >
-              عرض الأسباب
+              <span>عرض الأسباب</span>
+              <ChevronLeft size={12} />
             </button>
           </div>
         </div>
 
-        {/* Calm Cohesive Progress Bar (Teal + Slate shades only) */}
-        <div>
-          <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden flex">
-            <div
-              style={{ width: `${(approvedCasesCount / safeTotalCases) * 100}%` }}
-              className="bg-[#005756] h-full transition-all"
-              title={`${formatFamiliesCount(approvedCasesCount)} معتمدة (${approvedPercent}%)`}
-            />
-            <div
-              style={{ width: `${needsUpdatePercent}%` }}
-              className="bg-slate-500 h-full transition-all"
-              title={`${formatFamiliesCount(needsUpdateCasesCount)} تحديث البيانات`}
-            />
-            <div
-              style={{ width: `${underReviewPercent}%` }}
-              className="bg-slate-400 h-full transition-all"
-              title={`${formatFamiliesCount(underInvestigationCases)} قيد البحث والمراجعة`}
-            />
-            <div
-              style={{ width: `${closedPercent}%` }}
-              className="bg-slate-300 h-full transition-all"
-              title={`${formatFamiliesCount(closedCases)} محذوفة`}
-            />
+        {/* Case Status Distribution Sub-section (All 6 Canonical Case Statuses) */}
+        <div className="pt-5 border-t border-slate-100 space-y-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <h4 className="text-xs font-semibold text-slate-700 tracking-tight">
+              توزيع حالات الملفات
+            </h4>
+            <span className="text-[11px] text-slate-400 tabular-nums">
+              {formatFamiliesCount(cases.length)}
+            </span>
           </div>
 
-          {/* Calm Interactive Legend Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2.5 text-xs">
-            <button
-              type="button"
-              onClick={onOpenModal}
-              className="w-full p-2.5 rounded-xl bg-white border border-slate-200/80 flex items-center justify-between gap-1.5 text-right hover:border-slate-300 hover:bg-slate-50/70 transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="w-2.5 h-2.5 rounded-xs bg-[#005756] shrink-0" />
-                <span className="font-semibold text-slate-800 text-[11px] truncate">معتمدة</span>
-              </div>
-              <span className="font-bold text-slate-900 text-xs tabular-nums shrink-0">
-                {formatFamiliesCount(approvedCasesCount)} ({approvedPercent}%)
-              </span>
-            </button>
+          <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden flex">
+            {statusDistribution
+              .filter((item) => item.count > 0)
+              .map((item) => (
+                <div
+                  key={item.id}
+                  style={{ width: `${item.exactPercent}%` }}
+                  className={`${item.barClassName} h-full border-s-2 border-white first:border-s-0 first:rounded-s-full last:rounded-e-full transition-all`}
+                  title={`${item.label}: ${formatFamiliesCount(item.count)} (${item.percent}%)`}
+                />
+              ))}
+          </div>
 
-            <button
-              type="button"
-              onClick={onOpenModal}
-              className="w-full p-2.5 rounded-xl bg-white border border-slate-200/80 flex items-center justify-between gap-1.5 text-right hover:border-slate-300 hover:bg-slate-50/70 transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="w-2.5 h-2.5 rounded-xs bg-slate-500 shrink-0" />
-                <span className="font-semibold text-slate-700 text-[11px] truncate">
-                  تحديث البيانات
-                </span>
-              </div>
-              <span className="font-bold text-slate-800 text-xs tabular-nums shrink-0">
-                {formatFamiliesCount(needsUpdateCasesCount)}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onOpenModal}
-              className="w-full p-2.5 rounded-xl bg-white border border-slate-200/80 flex items-center justify-between gap-1.5 text-right hover:border-slate-300 hover:bg-slate-50/70 transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="w-2.5 h-2.5 rounded-xs bg-slate-400 shrink-0" />
-                <span className="font-semibold text-slate-700 text-[11px] truncate">
-                  قيد البحث والمراجعة
-                </span>
-              </div>
-              <span className="font-bold text-slate-800 text-xs tabular-nums shrink-0">
-                {formatFamiliesCount(underInvestigationCases)}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onOpenModal}
-              className="w-full p-2.5 rounded-xl bg-white border border-slate-200/80 flex items-center justify-between gap-1.5 text-right hover:border-slate-300 hover:bg-slate-50/70 transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="w-2.5 h-2.5 rounded-xs bg-slate-300 shrink-0" />
-                <span className="font-semibold text-slate-700 text-[11px] truncate">محذوفة</span>
-              </div>
-              <span className="font-bold text-slate-800 text-xs tabular-nums shrink-0">
-                {formatFamiliesCount(closedCases)}
-              </span>
-            </button>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-5 gap-y-3">
+            {statusDistribution.map((item) => {
+              const isActive = item.count > 0;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={onOpenModal}
+                  className="group flex flex-col gap-0.5 border-0 bg-transparent p-0 text-right cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/25 rounded-md"
+                >
+                  <div className="relative h-6 flex items-center min-w-0">
+                    <span className="relative inline-flex items-center h-6 max-w-full ps-4 pe-2.5">
+                      <span
+                        className={`absolute top-1/2 -translate-y-1/2 start-0 h-2 w-2 rounded-full pointer-events-none ${item.dotClassName} ${
+                          isActive
+                            ? `transition-all duration-[230ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none group-hover:start-1.5 group-hover:w-[calc(100%-6px)] group-hover:h-6 ${item.badgeHoverBgClassName}`
+                            : 'opacity-35'
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <span
+                        className={`relative z-10 text-xs truncate transition-colors duration-[230ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                          isActive
+                            ? `font-medium text-slate-600 ${item.badgeHoverTextClassName}`
+                            : 'font-normal text-slate-400 group-hover:text-slate-600'
+                        }`}
+                      >
+                        {item.label}
+                      </span>
+                    </span>
+                  </div>
+                  <div className="ps-4 flex items-baseline gap-1.5 tabular-nums">
+                    <span
+                      className={
+                        isActive
+                          ? 'text-sm font-bold text-slate-900'
+                          : 'text-sm font-medium text-slate-400'
+                      }
+                    >
+                      {formatFamiliesCount(item.count)}
+                    </span>
+                    <span
+                      className={`text-xs font-normal ${
+                        isActive ? 'text-slate-400' : 'text-slate-300'
+                      }`}
+                    >
+                      ({item.percent}%)
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
