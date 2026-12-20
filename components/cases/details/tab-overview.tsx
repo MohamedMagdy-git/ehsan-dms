@@ -101,16 +101,16 @@ export function TabOverview({
           <h3 className="font-bold text-slate-800 text-xs sm:text-sm">توصية الباحث</h3>
         </div>
 
-        <dl className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-0 sm:divide-x sm:divide-x-reverse divide-slate-100 text-xs">
-          <div className="sm:pl-4 space-y-0.5">
+        <dl className="grid grid-cols-1 sm:grid-cols-3 text-xs">
+          <div className="pb-3 sm:pb-0 sm:pe-4 space-y-0.5">
             <dt className="text-[11px] text-slate-500">نوع المساعدة</dt>
             <dd className="font-bold text-slate-800">{assistanceTypeLabel}</dd>
           </div>
-          <div className="sm:px-4 space-y-0.5">
+          <div className="py-3 sm:py-0 border-t sm:border-t-0 sm:border-s border-slate-200/80 sm:px-4 space-y-0.5">
             <dt className="text-[11px] text-slate-500">نظام الصرف</dt>
             <dd className="font-bold text-slate-800">{payoutScheduleLabel}</dd>
           </div>
-          <div className="sm:pr-4 space-y-0.5">
+          <div className="pt-3 sm:pt-0 border-t sm:border-t-0 sm:border-s border-slate-200/80 sm:ps-4 space-y-0.5">
             <dt className="text-[11px] text-slate-500">المبلغ المقترح</dt>
             <dd className="font-bold text-[var(--brand-primary)] tabular-nums">
               {proposedAmount > 0 ? `${proposedAmount.toLocaleString('en-US')} ج.م` : 'غير محدد'}

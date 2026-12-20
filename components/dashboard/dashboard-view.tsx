@@ -5,28 +5,20 @@ import dynamic from 'next/dynamic';
 import { motion, useReducedMotion } from 'motion/react';
 import { useApp } from '@/context/app-context';
 import {
-  AlertTriangle,
   Clock,
-  ChevronLeft,
   CheckCircle2,
   X,
-  Printer,
-  AlertCircle,
   MapPin,
-  Plus,
   History,
 } from 'lucide-react';
 import { RoleInspirationalCard } from '@/components/common/role-inspirational-card';
 import { MoneyDisplay } from '@/components/common/money-display';
 import { EmptyState } from '@/components/shared/empty-state';
-import { normalizeCaseStatus } from '@/lib/case-status';
 import { CumulativeFamilySupportCard } from '@/components/dashboard/cumulative-family-support-card';
 import { AdminSetupGuideCard } from '@/components/dashboard/admin-setup-guide-card';
 import { TreasuryOverviewCards } from '@/components/dashboard/treasury-overview-cards';
-import {
-  FamiliesPipelineCard,
-  formatFamiliesCount,
-} from '@/components/dashboard/families-pipeline-card';
+import { FamiliesPipelineCard } from '@/components/dashboard/families-pipeline-card';
+import { DashboardActionCards } from '@/components/dashboard/dashboard-action-cards';
 import { ModalPortal } from '@/components/ui/modal-portal';
 import { InlinePanelLoader, ModalChunkLoader } from '@/components/common/dynamic-chunk-loader';
 import { usePagination } from '@/hooks/use-pagination';
@@ -215,31 +207,6 @@ export function DashboardView() {
   const dashboardCyclePeriodLabel = dashboardCycle?.periodLabel || dashboardCycleTitle;
   const fundedFamiliesCount = dashboardCycle?.summary.fundedCasesCount ?? metrics.eligibleCases;
 
-  // Card 2: Dynamic featured approved exception case (active eligible cases only)
-  const featuredExceptionCase = cases.find((c) => {
-    const canonical = normalizeCaseStatus(c.status, c.isVisitOverdue);
-    return (
-      (canonical === 'approved' || canonical === 'needs_update') &&
-      Boolean(c.vulnerability?.exceptionApproved)
-    );
-  });
-  const featuredExceptionAllocItem = featuredExceptionCase
-    ? dashboardCycle?.items.find((item) => item.caseId === featuredExceptionCase.id)
-    : undefined;
-  const featuredExceptionAmount = featuredExceptionAllocItem
-    ? featuredExceptionAllocItem.approvedAmount > 0
-      ? featuredExceptionAllocItem.approvedAmount
-      : featuredExceptionAllocItem.proposedAmount
-    : featuredExceptionCase?.financials.estimatedAssistanceNeed ??
-      featuredExceptionCase?.financials.netFinancialGap ??
-      0;
-
-  // Card 3: Dynamic overdue field visits (needs_update)
-  const overdueVisitCases = cases.filter(
-    (c) => normalizeCaseStatus(c.status, c.isVisitOverdue) === 'needs_update'
-  );
-  const featuredOverdueCase = overdueVisitCases[0];
-
   const isAnyDashboardModalOpen =
     showDonationBreakdownModal || showFamiliesStatusModal || showAuditLogModal;
 
@@ -396,292 +363,32 @@ export function DashboardView() {
       />
 
       {/* 4. Actionable Management Decisions & Alerts (قرارات وتنبيهات اليوم) */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {/* Card 1: Cycle Approval Decision (Strictly bound to dashboardCycle) */}
-        <div className="p-5 bg-white rounded-xl border border-slate-200/80 shadow-none flex flex-col gap-4 min-w-0 overflow-hidden">
-          {!dashboardCycle || cases.length === 0 ? (
-            <>
-              <div className="min-w-0">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 tracking-tight shrink-0">
-                    <AlertCircle size={14} className="text-slate-400" />
-                    دورة الصرف
-                  </span>
-                </div>
-
-                <h4 className="text-sm font-bold text-slate-900 mt-2.5 tracking-tight">
-                  لا توجد دورة صرف حالياً
-                </h4>
-                <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
-                  سجّل أول أسرة وتبرع لبدء تجهيز دورة الصرف
-                </p>
-              </div>
-
-              <div className="mt-auto pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                <button
-                  type="button"
-                  onClick={() => setIsNewCaseModalOpen(true)}
-                  className="w-full flex-1 min-h-[40px] py-2 px-3 bg-[#005756] hover:bg-[#004746] text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
-                >
-                  <Plus size={14} className="shrink-0" />
-                  <span>تسجيل حالة جديدة</span>
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="min-w-0">
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className={`inline-flex items-center gap-1.5 text-xs font-semibold tracking-tight shrink-0 ${
-                      isAllocationApproved ? 'text-[#005756]' : 'text-slate-700'
-                    }`}
-                  >
-                    {isAllocationApproved ? <CheckCircle2 size={14} /> : <AlertCircle size={14} />}
-                    {isAllocationApproved ? 'تم اعتماد الصرف' : 'بانتظار اعتمادك'}
-                  </span>
-                  <span className="text-xs font-medium text-slate-400 truncate">
-                    {dashboardCyclePeriodLabel}
-                  </span>
-                </div>
-
-                <h4 className="text-sm font-bold text-slate-900 mt-2.5 tracking-tight">
-                  {isAllocationApproved
-                    ? `${dashboardCycleTitle} معتمدة وجاهزة`
-                    : `${dashboardCycleTitle} جاهزة للاعتماد`}
-                </h4>
-                <p className="text-xs text-slate-600 mt-1.5 leading-relaxed" suppressHydrationWarning>
-                  {isAllocationApproved
-                    ? `تم اعتماد صرف ${metrics.approvedAssistanceTotal.toLocaleString('en-US')} ج.م لـ ${formatFamiliesCount(fundedFamiliesCount)} بواسطة ${dashboardCycle?.approvedBy || 'الإدارة'}.`
-                    : `إجمالي المبلغ: ${metrics.approvedAssistanceTotal.toLocaleString('en-US')} ج.م لـ ${formatFamiliesCount(fundedFamiliesCount)} بتغطية ${coveragePercentage}% للعجز.`}
-                </p>
-                {metrics.approvedCyclesCount > 1 && (
-                  <p className="text-[11px] text-slate-500 mt-1 tabular-nums" suppressHydrationWarning>
-                    إجمالي الدورات المعتمدة: {metrics.approvedCyclesCount} دورات بقيمة {metrics.approvedCyclesDisbursedTotal.toLocaleString('en-US')} ج.م.
-                  </p>
-                )}
-              </div>
-
-              <div className="mt-auto pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                {!isAllocationApproved ? (
-                  <button
-                    type="button"
-                    onClick={handleNavigateToAllocation}
-                    className="w-full flex-1 min-h-[40px] py-2 px-3 bg-[#005756] hover:bg-[#004746] text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
-                  >
-                    <span>مراجعة واعتماد الكشف</span>
-                    <ChevronLeft size={14} className="shrink-0" />
-                  </button>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => setIsQuickPrintModalOpen(true)}
-                      disabled={!dashboardCycle}
-                      className="flex-[2_1_auto] min-h-[40px] py-2 px-3 bg-[#005756] hover:bg-[#004746] text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      <Printer size={14} className="shrink-0" />
-                      <span>طباعة كشف الصرف</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleNavigateToAllocation}
-                      className="flex-[1_1_auto] min-h-[40px] py-2 px-3 bg-white border border-slate-200/80 text-slate-700 hover:bg-slate-50 text-xs font-semibold rounded-xl flex items-center justify-center cursor-pointer transition-colors whitespace-nowrap"
-                    >
-                      توزيع الميزانية
-                    </button>
-                  </>
-                )}
-              </div>
-            </>
-          )}
-        </div>
-
-        {/* Card 2: Exceptions & Urgent Case Review */}
-        <div className="p-5 bg-white rounded-xl border border-slate-200/80 shadow-none flex flex-col gap-4 min-w-0 overflow-hidden">
-          {featuredExceptionCase ? (
-            <>
-              <div className="min-w-0">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-slate-600 tracking-tight truncate">
-                    حالة استثناء معتمدة
-                  </span>
-                  <span className="text-xs tabular-nums text-slate-400 shrink-0" dir="ltr">
-                    {featuredExceptionCase.code}
-                  </span>
-                </div>
-
-                <h4 className="text-sm font-bold text-slate-900 mt-2.5 tracking-tight">
-                  {featuredExceptionCase.fullName} · {featuredExceptionCase.district}
-                </h4>
-                <p className="text-xs text-slate-600 mt-1.5 leading-relaxed" suppressHydrationWarning>
-                  {featuredExceptionAmount > 0
-                    ? `مخصص بقيمة ${featuredExceptionAmount.toLocaleString('en-US')} ج.م — `
-                    : ''}
-                  {featuredExceptionCase.vulnerability?.exceptionReason ||
-                    featuredExceptionCase.notes ||
-                    'تم اعتماد الاستثناء بناءً على تقرير المعاينة الميدانية.'}
-                </p>
-              </div>
-
-              <div className="mt-auto pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs text-slate-500 font-medium tabular-nums truncate min-w-0">
-                  {featuredExceptionCase.vulnerability?.confidenceScore
-                    ? `تقدير الباحث: ${featuredExceptionCase.vulnerability.confidenceScore}%`
-                    : `الباحث: ${featuredExceptionCase.assignedResearcher}`}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => openCaseDetails(featuredExceptionCase.id, 'profile')}
-                  className="text-xs text-slate-700 hover:text-[#005756] font-semibold flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap shrink-0"
-                >
-                  <span>مراجعة الملف</span>
-                  <ChevronLeft size={14} className="shrink-0" />
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="min-w-0">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-slate-600 tracking-tight">
-                    حالات الاستثناء
-                  </span>
-                  {cases.length > 0 && <span className="text-xs text-slate-400">محدّث</span>}
-                </div>
-                {cases.length === 0 ? (
-                  <p className="text-xs text-slate-500 mt-3 leading-relaxed">
-                    لا توجد حالات مسجلة بعد
-                  </p>
-                ) : (
-                  <>
-                    <h4 className="text-sm font-bold text-slate-900 mt-2.5 tracking-tight">
-                      لا توجد حالات استثناء معتمدة حالياً
-                    </h4>
-                    <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
-                      جميع الحالات المدرجة حالياً مستوفية للمستندات والضوابط القياسية.
-                    </p>
-                  </>
-                )}
-              </div>
-
-              <div className="mt-auto pt-3 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCasesTargetFilter(null);
-                    setActiveSection('cases');
-                  }}
-                  className="text-xs text-slate-700 hover:text-[#005756] font-semibold flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap shrink-0"
-                >
-                  <span>عرض سجل الحالات</span>
-                  <ChevronLeft size={14} className="shrink-0" />
-                </button>
-              </div>
-            </>
-          )}
-        </div>
-
-        {/* Card 3: Overdue Visits & Incomplete Documents (Calm Rose text strictly for urgent alert) */}
-        <div className="p-5 bg-white rounded-xl border border-slate-200/80 shadow-none flex flex-col gap-4 min-w-0 overflow-hidden">
-          {featuredOverdueCase ? (
-            <>
-              <div className="min-w-0">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-600 tracking-tight shrink-0">
-                    <AlertTriangle size={14} />
-                    تأخر في الزيارة الميدانية
-                  </span>
-                  <span className="text-xs text-rose-600 font-bold tabular-nums truncate">
-                    {overdueVisitCases.length > 1
-                      ? `${formatFamiliesCount(overdueVisitCases.length)} متأخرة`
-                      : featuredOverdueCase.lastVisitDate
-                        ? `آخر زيارة: ${featuredOverdueCase.lastVisitDate}`
-                        : 'بانتظار الزيارة'}
-                  </span>
-                </div>
-
-                <h4 className="text-sm font-bold text-slate-900 mt-2.5 tracking-tight">
-                  {featuredOverdueCase.fullName} · {featuredOverdueCase.district}{' '}
-                  <span className="tabular-nums text-xs font-normal text-slate-400" dir="ltr">
-                    ({featuredOverdueCase.code})
-                  </span>
-                </h4>
-                <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
-                  {featuredOverdueCase.notes ||
-                    (featuredOverdueCase.lastVisitDate
-                      ? `آخر زيارة ميدانية مسجلة بتاريخ ${featuredOverdueCase.lastVisitDate}، وتحتاج زيارة متابعة لتحديث بيانات الأسرة.`
-                      : 'تحتاج الحالة إلى تحديد موعد زيارة ميدانية لتحديث البيانات.')}
-                </p>
-              </div>
-
-              <div className="mt-auto pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-medium text-slate-500 truncate min-w-0">
-                  الباحث: {featuredOverdueCase.assignedResearcher}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setResearchTargetTab('overdue');
-                    setActiveSection('research');
-                  }}
-                  className="text-xs text-rose-600 hover:text-rose-700 font-semibold flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap shrink-0"
-                >
-                  <span>متابعة التحديث الدوري</span>
-                  <ChevronLeft size={14} className="shrink-0" />
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="min-w-0">
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className={`inline-flex items-center gap-1.5 text-xs font-semibold tracking-tight ${
-                      cases.length === 0 ? 'text-slate-600' : 'text-[#005756]'
-                    }`}
-                  >
-                    {cases.length > 0 && <CheckCircle2 size={14} />}
-                    الزيارات الميدانية الدورية
-                  </span>
-                  {cases.length > 0 && (
-                    <span className="text-xs text-slate-400 font-medium">محدّثة</span>
-                  )}
-                </div>
-
-                {cases.length === 0 ? (
-                  <p className="text-xs text-slate-500 mt-3 leading-relaxed">
-                    لا توجد حالات مسجلة بعد
-                  </p>
-                ) : (
-                  <>
-                    <h4 className="text-sm font-bold text-slate-900 mt-2.5 tracking-tight">
-                      جميع الزيارات الميدانية محدّثة
-                    </h4>
-                    <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
-                      لا توجد أسر متأخرة عن موعد الزيارة الدورية في السجل الحالي.
-                    </p>
-                  </>
-                )}
-              </div>
-
-              <div className="mt-auto pt-3 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setResearchTargetTab('all');
-                    setActiveSection('research');
-                  }}
-                  className="text-xs text-[#005756] hover:underline font-semibold flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap shrink-0"
-                >
-                  <span>جدول الزيارات الميدانية</span>
-                  <ChevronLeft size={14} className="shrink-0" />
-                </button>
-              </div>
-            </>
-          )}
-        </div>
-      </div>
+      <DashboardActionCards
+        cases={cases}
+        dashboardCycle={dashboardCycle}
+        dashboardCycleTitle={dashboardCycleTitle}
+        dashboardCyclePeriodLabel={dashboardCyclePeriodLabel}
+        fundedFamiliesCount={fundedFamiliesCount}
+        coveragePercentage={coveragePercentage}
+        approvedAssistanceTotal={metrics.approvedAssistanceTotal}
+        approvedCyclesCount={metrics.approvedCyclesCount}
+        approvedCyclesDisbursedTotal={metrics.approvedCyclesDisbursedTotal}
+        netTreasuryBalance={metrics.netTreasuryBalance}
+        onOpenNewCase={() => setIsNewCaseModalOpen(true)}
+        onOpenNewDonation={() => setIsNewDonationModalOpen(true)}
+        onOpenAllocation={() => setActiveSection('allocation')}
+        onNavigateToCycleAllocation={handleNavigateToAllocation}
+        onOpenQuickPrint={() => setIsQuickPrintModalOpen(true)}
+        onOpenCasesByFilter={(filter) => {
+          setCasesTargetFilter(filter);
+          setActiveSection('cases');
+        }}
+        onOpenCaseDetails={(caseId) => openCaseDetails(caseId, 'profile')}
+        onOpenResearchTab={(tab) => {
+          setResearchTargetTab(tab);
+          setActiveSection('research');
+        }}
+      />
 
       {/* 5. Recharts Interactive Analytics: Monthly Spending Rates & Completed Cases */}
       <DashboardAnalyticsCharts />

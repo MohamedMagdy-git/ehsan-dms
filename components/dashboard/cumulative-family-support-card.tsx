@@ -3,7 +3,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, Search, Wallet, X } from 'lucide-react';
 import { useApp } from '@/context/app-context';
-import { normalizeCaseStatus } from '@/lib/case-status';
+import {
+  formatCaseCountArabic,
+  getNextCaseLifecycleAction,
+  normalizeCaseStatus,
+} from '@/lib/case-status';
 import { MoneyDisplay } from '@/components/common/money-display';
 import { EmptyState } from '@/components/shared/empty-state';
 import { ModalPortal } from '@/components/ui/modal-portal';
@@ -48,7 +52,14 @@ function normalizeArabicText(value: string): string {
 }
 
 export function CumulativeFamilySupportCard() {
-  const { allocations, cases, setActiveSection, setSelectedCaseId } = useApp();
+  const {
+    allocations,
+    cases,
+    setActiveSection,
+    setCasesTargetFilter,
+    setIsNewCaseModalOpen,
+    setSelectedCaseId,
+  } = useApp();
   const [isAllFamiliesModalOpen, setIsAllFamiliesModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -146,6 +157,52 @@ export function CumulativeFamilySupportCard() {
     () => rows.slice(0, TOP_VISIBLE_FAMILIES_LIMIT),
     [rows]
   );
+
+  const emptyStateMeta = useMemo(() => {
+    if (topRows.length > 0) return null;
+
+    const lifecycle = getNextCaseLifecycleAction(cases);
+    const hasDraftCycle = Object.values(allocations).some(
+      (cycle) => cycle && cycle.status === 'draft'
+    );
+
+    if (lifecycle.hasApprovedCase) {
+      return {
+        title: 'لا توجد دورات صرف معتمدة بعد',
+        description: hasDraftCycle
+          ? 'توجد مسودة دورة صرف بانتظار المراجعة والاعتماد لتظهر المبالغ التراكمية هنا.'
+          : `${formatCaseCountArabic(lifecycle.approvedCount)} معتمدة وجاهزة لتجهيز أول دورة صرف.`,
+        actionLabel: hasDraftCycle ? 'مراجعة واعتماد الدورة' : 'تجهيز دورة الصرف',
+        onAction: () => setActiveSection('allocation'),
+      };
+    }
+
+    if (lifecycle.targetStatus !== null) {
+      return {
+        title: 'لم تُعتمد أي حالة للصرف بعد',
+        description: lifecycle.description,
+        actionLabel: lifecycle.actionLabel,
+        onAction: () => {
+          setCasesTargetFilter(lifecycle.targetStatus);
+          setActiveSection('cases');
+        },
+      };
+    }
+
+    return {
+      title: 'لا توجد دورات صرف معتمدة بعد',
+      description: 'ابدأ بتسجيل أول أسرة واعتماد ملفها لتظهر مبالغ الدعم التراكمي هنا.',
+      actionLabel: 'تسجيل حالة جديدة',
+      onAction: () => setIsNewCaseModalOpen(true),
+    };
+  }, [
+    allocations,
+    cases,
+    setActiveSection,
+    setCasesTargetFilter,
+    setIsNewCaseModalOpen,
+    topRows.length,
+  ]);
 
   const filteredModalRows = useMemo(() => {
     const query = normalizeArabicText(searchQuery);
@@ -252,106 +309,117 @@ export function CumulativeFamilySupportCard() {
 
   return (
     <>
-      <div className="lg:col-span-2 p-5 md:p-6 bg-white rounded-xl border border-slate-200/80 shadow-none flex flex-col gap-4">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <div>
-            <h3 className="text-sm font-bold text-slate-900 tracking-tight">
+      <div className="lg:col-span-2 p-5 sm:p-6 bg-white rounded-xl border border-slate-200/80 shadow-none flex flex-col gap-4 h-full min-w-0">
+        {/* Header (aligned with top analytics cards) */}
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
+          <div className="min-w-0">
+            <h3 className="text-sm font-bold text-slate-900 tracking-tight leading-snug">
               إجمالي الدعم التراكمي للأسر
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
               حصر المبالغ المنصرفة وعدد الدورات لكل أسرة عبر الدورات المعتمدة
             </p>
           </div>
 
-          <div className="flex items-center gap-3 self-start sm:self-auto shrink-0">
-            {rows.length > TOP_VISIBLE_FAMILIES_LIMIT && (
-              <button
-                type="button"
-                onClick={openAllFamiliesModal}
-                className="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200/80 text-xs font-semibold text-slate-700 hover:bg-slate-100 hover:text-[#005756] hover:border-slate-300/80 transition-colors cursor-pointer tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/30"
-              >
-                عرض الكل ({rows.length})
-              </button>
-            )}
+          {rows.length > TOP_VISIBLE_FAMILIES_LIMIT && (
             <button
               type="button"
-              onClick={() => setActiveSection('reports')}
-              className="text-xs text-[#005756] font-semibold hover:underline flex items-center gap-1 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/30 rounded"
+              onClick={openAllFamiliesModal}
+              className="self-start sm:self-auto px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200/80 text-xs font-semibold text-slate-700 hover:bg-slate-100 hover:text-[#005756] hover:border-slate-300/80 transition-colors cursor-pointer tabular-nums shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/30"
             >
-              <span>سجل الدورات</span>
-              <ChevronLeft size={14} />
+              عرض الكل ({rows.length})
             </button>
-          </div>
+          )}
         </div>
 
-        {/* Top 5 Cumulative Disbursements List (No Internal Scroll) */}
-        {topRows.length === 0 ? (
-          <div className="flex-1 flex items-center justify-center rounded-xl bg-slate-50/70 border border-slate-200/70">
+        {/* Body: Top 5 Cumulative Disbursements or State-Aware Borderless Empty State */}
+        {topRows.length === 0 && emptyStateMeta ? (
+          <div className="flex-1 min-h-[215px] sm:min-h-[235px] flex items-center justify-center">
             <EmptyState
               icon={Wallet}
-              title="لا توجد دورات صرف معتمدة حتى الآن"
+              title={emptyStateMeta.title}
+              description={emptyStateMeta.description}
+              actionLabel={emptyStateMeta.actionLabel}
+              onAction={emptyStateMeta.onAction}
+              compact
             />
           </div>
         ) : (
-          <div className="flex-1 space-y-1.5">
+          <div className="flex-1 min-h-[215px] sm:min-h-[235px] space-y-1.5">
             {topRows.map((item) => renderFamilyRow(item, false))}
           </div>
         )}
 
-        {/* Bottom 3-Metric Cumulative Summary Strip */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 p-3 bg-slate-50/70 rounded-xl border border-slate-200/80 text-xs tabular-nums">
-          <div className="flex items-center justify-between sm:block pb-2 sm:pb-0 border-b sm:border-b-0 border-slate-200/70">
-            <span className="text-[11px] text-slate-500 block">
-              إجمالي المنصرف التراكمي
-            </span>
-            <div className="sm:mt-1">
-              <MoneyDisplay amount={totalCumulativeDisbursed} size="sm" variant="teal" />
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between sm:block pb-2 sm:pb-0 border-b sm:border-b-0 sm:border-r border-slate-200/70 sm:pr-3">
-            <span className="text-[11px] text-slate-500 block">
-              متوسط نصيب الأسرة
-            </span>
-            <div className="sm:mt-1">
-              <MoneyDisplay amount={averagePerBeneficiaryFamily} size="sm" variant="neutral" />
-            </div>
-          </div>
-
-          {rows.length > 0 ? (
-            <button
-              type="button"
-              onClick={openAllFamiliesModal}
-              className="group flex items-center justify-between sm:block sm:border-r border-slate-200/70 sm:pr-3 text-right rounded-lg sm:rounded-none hover:text-[#005756] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/30"
-            >
-              <span className="text-[11px] text-slate-500 group-hover:text-[#005756] transition-colors flex items-center gap-1">
-                <span>الأسر المستفيدة</span>
-                <ChevronLeft
-                  size={12}
-                  className="text-slate-400 group-hover:text-[#005756] transition-colors hidden sm:inline"
+        {/* Unified Calm Hairline Footer */}
+        <div className="mt-auto pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs tabular-nums">
+          <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 min-w-0">
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-[11px] text-slate-500">المنصرف التراكمي:</span>
+              {rows.length > 0 ? (
+                <MoneyDisplay
+                  amount={totalCumulativeDisbursed}
+                  size="xs"
+                  variant="teal"
+                  numberClassName="text-xs font-bold"
                 />
-              </span>
-              <span className="text-sm font-bold text-slate-900 group-hover:text-[#005756] transition-colors sm:mt-1 flex items-center gap-1">
-                <span>
-                  {beneficiaryFamiliesCount} من {totalRegisteredCases} أسرة
+              ) : (
+                <span className="text-xs font-semibold text-slate-400">—</span>
+              )}
+            </div>
+
+            <span
+              aria-hidden="true"
+              className="hidden sm:inline-block h-3 w-px bg-slate-200/80"
+            />
+
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-[11px] text-slate-500">متوسط نصيب الأسرة:</span>
+              {rows.length > 0 ? (
+                <MoneyDisplay
+                  amount={averagePerBeneficiaryFamily}
+                  size="xs"
+                  variant="neutral"
+                  numberClassName="text-xs font-semibold"
+                />
+              ) : (
+                <span className="text-xs font-semibold text-slate-400">—</span>
+              )}
+            </div>
+
+            <span
+              aria-hidden="true"
+              className="hidden sm:inline-block h-3 w-px bg-slate-200/80"
+            />
+
+            {rows.length > 0 ? (
+              <button
+                type="button"
+                onClick={openAllFamiliesModal}
+                className="flex items-baseline gap-1.5 hover:text-[#005756] transition-colors cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/30"
+              >
+                <span className="text-[11px] text-slate-500">الأسر المستفيدة:</span>
+                <strong className="text-xs font-semibold text-slate-800 hover:text-[#005756] whitespace-nowrap">
+                  {beneficiaryFamiliesCount} من {totalRegisteredCases}
+                </strong>
+              </button>
+            ) : (
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-[11px] text-slate-500">الأسر المستفيدة:</span>
+                <span className="text-xs font-semibold text-slate-400 whitespace-nowrap">
+                  {totalRegisteredCases > 0 ? `0 من ${totalRegisteredCases}` : '—'}
                 </span>
-                <ChevronLeft
-                  size={13}
-                  className="text-slate-400 group-hover:text-[#005756] transition-colors sm:hidden"
-                />
-              </span>
-            </button>
-          ) : (
-            <div className="flex items-center justify-between sm:block sm:border-r border-slate-200/70 sm:pr-3">
-              <span className="text-[11px] text-slate-500 block">
-                الأسر المستفيدة
-              </span>
-              <span className="text-sm font-bold text-slate-900 sm:mt-1 block">
-                {beneficiaryFamiliesCount} من {totalRegisteredCases} أسرة
-              </span>
-            </div>
-          )}
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setActiveSection('reports')}
+            className="inline-flex items-center gap-1 text-xs font-semibold text-[#005756] hover:underline cursor-pointer shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/30 rounded"
+          >
+            <span>سجل الدورات</span>
+            <ChevronLeft size={14} aria-hidden="true" />
+          </button>
         </div>
       </div>
 

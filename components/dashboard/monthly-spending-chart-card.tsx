@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState, useSyncExternalStore } from 'react';
+import React, { useId, useMemo, useState, useSyncExternalStore } from 'react';
 import {
   ResponsiveContainer,
   AreaChart,
@@ -12,6 +12,7 @@ import {
   CartesianGrid,
   Tooltip,
 } from 'recharts';
+import { useReducedMotion } from 'motion/react';
 import { TrendingUp, ChevronLeft } from 'lucide-react';
 import { useApp } from '@/context/app-context';
 import { MoneyDisplay } from '@/components/common/money-display';
@@ -25,8 +26,11 @@ interface MonthlySpendingPoint {
   axisMonthLabel: string;
   disbursedAmount: number;
   assessedNeed: number;
+  maxValue: number;
+  varianceAmount: number;
   fundedFamilies: number;
   coveragePercent: number;
+  isOverNeed: boolean;
   isApproved: boolean;
 }
 
@@ -75,11 +79,25 @@ function formatPeriodLabels(
   };
 }
 
+function formatCyclesCountArabic(count: number): string {
+  const safe = Math.max(0, Math.round(count));
+  if (safe === 0) return 'لا توجد دورات';
+  if (safe === 1) return 'دورة واحدة';
+  if (safe === 2) return 'دورتان';
+  if (safe >= 3 && safe <= 10) return `${safe} دورات`;
+  return `${safe} دورة`;
+}
+
+function formatFamiliesCountArabic(count: number): string {
+  const safe = Math.max(0, Math.round(count));
+  if (safe === 0) return '0 أسرة';
+  if (safe === 1) return 'أسرة واحدة';
+  if (safe === 2) return 'أسرتان';
+  if (safe >= 3 && safe <= 10) return `${safe} أسر`;
+  return `${safe} أسرة`;
+}
+
 interface CustomTooltipPayloadItem {
-  name: string;
-  value: number;
-  dataKey: string;
-  color: string;
   payload: MonthlySpendingPoint;
 }
 
@@ -96,50 +114,203 @@ function SpendingCustomTooltip({
   return (
     <div
       dir="rtl"
-      className="bg-white border border-slate-200 rounded-xl p-2.5 sm:p-3 text-xs space-y-2 min-w-[190px] sm:min-w-[215px] max-w-[250px]"
+      className="bg-white border border-slate-200/90 rounded-xl shadow-[0_8px_24px_rgba(15,23,42,0.08)] p-3 text-xs space-y-2 min-w-[205px] max-w-[255px]"
     >
       <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-100">
         <span className="font-bold text-slate-900">{point.monthLabel}</span>
-        <span className="text-[10px] sm:text-[11px] font-medium text-slate-500">
-          {point.isApproved ? 'دورة معتمدة' : 'مسودة قيد الإعداد'}
+        <span className="text-[11px] font-medium text-slate-500 whitespace-nowrap">
+          {point.isApproved ? 'دورة معتمدة' : 'مسودة'}
         </span>
       </div>
 
       <div className="space-y-1.5 tabular-nums text-[11px] sm:text-xs">
         <div className="flex items-center justify-between gap-3">
           <span className="flex items-center gap-1.5 text-slate-600">
-            <span className="w-2 h-2 rounded-xs bg-[#005756] shrink-0" />
-            <span>المنصرف المعتمد:</span>
+            <span className="w-2 h-2 rounded-full bg-[#005756] shrink-0" />
+            <span>المنصرف المعتمد</span>
           </span>
-          <strong className="text-[#005756] font-bold">
+          <strong className="text-[#005756] font-bold whitespace-nowrap">
             {point.disbursedAmount.toLocaleString('en-US')} ج.م
           </strong>
         </div>
 
         <div className="flex items-center justify-between gap-3">
           <span className="flex items-center gap-1.5 text-slate-600">
-            <span className="w-2 h-2 rounded-xs bg-slate-300 shrink-0" />
-            <span>إجمالي الاحتياج:</span>
+            <span className="w-2 h-2 rounded-full bg-slate-300 shrink-0" />
+            <span>الاحتياج المقدر</span>
           </span>
-          <strong className="text-slate-800 font-semibold">
+          <strong className="text-slate-800 font-semibold whitespace-nowrap">
             {point.assessedNeed.toLocaleString('en-US')} ج.م
           </strong>
         </div>
 
-        <div className="pt-1.5 border-t border-slate-100 flex items-center justify-between gap-3 text-[10px] sm:text-[11px] text-slate-500">
-          <span>الأسر المستفيدة: {point.fundedFamilies} أسر</span>
-          <span className="font-bold text-slate-800">
-            تغطية {point.coveragePercent}%
+        <div className="pt-1.5 border-t border-slate-100 flex items-center justify-between gap-3 text-[11px]">
+          <span className="text-slate-500">
+            {formatFamiliesCountArabic(point.fundedFamilies)}
           </span>
+          {point.isOverNeed ? (
+            <span className="font-bold text-[#004746] whitespace-nowrap">
+              تجاوز +{point.varianceAmount.toLocaleString('en-US')} ج.م
+            </span>
+          ) : (
+            <span className="font-bold text-slate-800 whitespace-nowrap">
+              تغطية {point.coveragePercent}%
+            </span>
+          )}
         </div>
       </div>
     </div>
   );
 }
 
+interface OverlayCapsuleShapeProps {
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+  payload?: MonthlySpendingPoint;
+}
+
+/**
+ * Renders a rounded overlay capsule where:
+ * - Normally: slate-200 track = assessed need, filled inside by #005756 = disbursed amount.
+ * - When disbursed > assessed need: full #005756 capsule with a darker #004746 overflow cap
+ *   and a crisp white divider + side tick marking the assessed need threshold so neither hides.
+ */
+function OverlayCapsuleShape({
+  x = 0,
+  y = 0,
+  width = 0,
+  height = 0,
+  payload,
+}: OverlayCapsuleShapeProps) {
+  if (!payload || width <= 0 || height <= 0) return null;
+
+  const { assessedNeed, disbursedAmount, maxValue, isOverNeed } = payload;
+  const safeMax = maxValue > 0 ? maxValue : 1;
+  const baselineY = y + height;
+
+  const needH = Math.max(0, (assessedNeed / safeMax) * height);
+  const disbursedH = Math.max(0, (disbursedAmount / safeMax) * height);
+  const baseRadius = Math.min(width / 2, 7);
+
+  if (!isOverNeed) {
+    const needY = baselineY - needH;
+    const disbursedY = baselineY - disbursedH;
+    const needR = Math.min(baseRadius, needH / 2);
+    const disbursedR = Math.min(baseRadius, disbursedH / 2);
+
+    return (
+      <g>
+        {needH > 0 && (
+          <rect
+            x={x}
+            y={needY}
+            width={width}
+            height={needH}
+            rx={needR}
+            ry={needR}
+            fill="#e2e8f0"
+          />
+        )}
+        {disbursedH > 0 && (
+          <rect
+            x={x}
+            y={disbursedY}
+            width={width}
+            height={disbursedH}
+            rx={disbursedR}
+            ry={disbursedR}
+            fill="#005756"
+          />
+        )}
+      </g>
+    );
+  }
+
+  // Overspent state: both assessedNeed and disbursedAmount stay unmistakably legible
+  const needY = baselineY - needH;
+  const disbursedY = baselineY - disbursedH;
+  const fullR = Math.min(baseRadius, disbursedH / 2);
+  const clipId = `capsule-over-${payload.period.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+
+  return (
+    <g>
+      <defs>
+        <clipPath id={clipId}>
+          <rect
+            x={x}
+            y={disbursedY}
+            width={width}
+            height={disbursedH}
+            rx={fullR}
+            ry={fullR}
+          />
+        </clipPath>
+      </defs>
+
+      <g clipPath={`url(#${clipId})`}>
+        {/* Base portion up to assessed need */}
+        <rect
+          x={x}
+          y={needY}
+          width={width}
+          height={needH}
+          fill="#005756"
+        />
+        {/* Overflow segment above assessed need */}
+        <rect
+          x={x}
+          y={disbursedY}
+          width={width}
+          height={Math.max(0, needY - disbursedY)}
+          fill="#004746"
+        />
+        {/* Hairline white divider at assessed need threshold */}
+        {needH > 2 && (
+          <line
+            x1={x}
+            y1={needY}
+            x2={x + width}
+            y2={needY}
+            stroke="#ffffff"
+            strokeWidth={1.75}
+          />
+        )}
+      </g>
+
+      {/* Subtle side marker ticks indicating the assessed need level */}
+      {needH > 2 && (
+        <>
+          <line
+            x1={x - 3}
+            y1={needY}
+            x2={x}
+            y2={needY}
+            stroke="#64748b"
+            strokeWidth={1.5}
+            strokeLinecap="round"
+          />
+          <line
+            x1={x + width}
+            y1={needY}
+            x2={x + width + 3}
+            y2={needY}
+            stroke="#64748b"
+            strokeWidth={1.5}
+            strokeLinecap="round"
+          />
+        </>
+      )}
+    </g>
+  );
+}
+
 export function MonthlySpendingChartCard() {
   const { allocations, setActiveSection } = useApp();
   const isMounted = useIsClientMounted();
+  const prefersReducedMotion = useReducedMotion();
+  const areaGradientId = `spending-area-grad-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const [spendingMode, setSpendingMode] = useState<SpendingChartMode>('area');
 
   const monthlySpendingData = useMemo<MonthlySpendingPoint[]>(() => {
@@ -158,8 +329,8 @@ export function MonthlySpendingChartCard() {
         cycle.summary.totalAssessedNeed > 0
           ? cycle.summary.totalAssessedNeed
           : disbursed;
-      const coverage =
-        need > 0 ? Math.min(100, Math.round((disbursed / need) * 100)) : 0;
+      const coverage = need > 0 ? Math.round((disbursed / need) * 100) : 0;
+      const variance = disbursed - need;
       const { fullLabel, axisLabel } = formatPeriodLabels(
         periodKey,
         cycle.periodLabel
@@ -171,8 +342,11 @@ export function MonthlySpendingChartCard() {
         axisMonthLabel: axisLabel,
         disbursedAmount: disbursed,
         assessedNeed: need,
+        maxValue: Math.max(disbursed, need),
+        varianceAmount: variance,
         fundedFamilies: cycle.summary.fundedCasesCount || 0,
         coveragePercent: coverage,
+        isOverNeed: disbursed > need && need > 0,
         isApproved: cycle.status === 'approved' || cycle.status === 'closed',
       };
     });
@@ -183,138 +357,166 @@ export function MonthlySpendingChartCard() {
   }, [allocations]);
 
   const spendingSummary = useMemo(() => {
-    if (monthlySpendingData.length === 0) {
+    const approvedPoints = monthlySpendingData.filter((p) => p.isApproved);
+    if (approvedPoints.length === 0) {
       return {
+        hasData: false,
+        approvedCount: 0,
         averageMonthlySpending: 0,
-        latestDisbursed: 0,
-        latestLabel: '',
-        latestShortLabel: '',
-        monthlyChangePercent: 0,
+        latestApprovedDisbursed: 0,
+        latestApprovedLabel: '',
+        monthlyChangePercent: null as number | null,
       };
     }
 
-    const approvedPoints = monthlySpendingData.filter((p) => p.isApproved);
-    const activeSeries =
-      approvedPoints.length > 0 ? approvedPoints : monthlySpendingData;
-    const totalDisbursed = activeSeries.reduce(
+    const totalDisbursed = approvedPoints.reduce(
       (sum, p) => sum + p.disbursedAmount,
       0
     );
-    const averageMonthlySpending =
-      activeSeries.length > 0
-        ? Math.round(totalDisbursed / activeSeries.length)
-        : 0;
-    const latestPoint =
-      monthlySpendingData[monthlySpendingData.length - 1] || null;
-    const prevPoint =
-      monthlySpendingData.length >= 2
-        ? monthlySpendingData[monthlySpendingData.length - 2]
+    const averageMonthlySpending = Math.round(
+      totalDisbursed / approvedPoints.length
+    );
+    const latestApproved = approvedPoints[approvedPoints.length - 1];
+    const prevApproved =
+      approvedPoints.length >= 2
+        ? approvedPoints[approvedPoints.length - 2]
         : null;
     const monthlyChangePercent =
-      latestPoint && prevPoint && prevPoint.disbursedAmount > 0
+      prevApproved && prevApproved.disbursedAmount > 0
         ? Math.round(
-            ((latestPoint.disbursedAmount - prevPoint.disbursedAmount) /
-              prevPoint.disbursedAmount) *
+            ((latestApproved.disbursedAmount - prevApproved.disbursedAmount) /
+              prevApproved.disbursedAmount) *
               100
           )
-        : 0;
+        : null;
 
     return {
+      hasData: true,
+      approvedCount: approvedPoints.length,
       averageMonthlySpending,
-      latestDisbursed: latestPoint?.disbursedAmount ?? 0,
-      latestLabel: latestPoint?.monthLabel ?? '',
-      latestShortLabel: latestPoint?.axisMonthLabel ?? '',
+      latestApprovedDisbursed: latestApproved.disbursedAmount,
+      latestApprovedLabel: latestApproved.monthLabel,
       monthlyChangePercent,
     };
   }, [monthlySpendingData]);
 
+  const isSinglePoint = monthlySpendingData.length === 1;
+  const hasAnyOverNeed = monthlySpendingData.some((p) => p.isOverNeed);
+
   return (
-    <div className="p-4 sm:p-5 md:p-6 bg-white rounded-xl border border-slate-200/80 shadow-none space-y-3.5 sm:space-y-4 flex flex-col justify-between">
-      <div className="space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex items-start gap-2.5 min-w-0">
-              <span className="p-2 rounded-xl bg-slate-50 text-slate-400 border border-slate-200/80 shrink-0 mt-0.5">
-                <TrendingUp className="w-4 h-4 text-slate-400 shrink-0" />
-              </span>
-              <div className="min-w-0">
-                <h3 className="text-[13px] sm:text-sm font-bold text-slate-900 tracking-tight leading-snug">
-                  مسار الصرف الشهري
-                </h3>
-                <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5 leading-relaxed">
-                  مقارنة المنصرف الفعلي باحتياج الأسر
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setActiveSection('allocation')}
-              className="sm:hidden inline-flex items-center gap-0.5 text-[11px] text-[#005756] font-semibold hover:underline cursor-pointer shrink-0 mt-1"
-            >
-              <span>سجل دورات الصرف</span>
-              <ChevronLeft size={13} />
-            </button>
-          </div>
-
-          <div
-            role="group"
-            aria-label="نمط عرض مخطط الإنفاق"
-            className="grid grid-cols-2 sm:inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg w-full sm:w-auto shrink-0"
-          >
-            <button
-              type="button"
-              onClick={() => setSpendingMode('area')}
-              className={`px-2.5 py-1.5 sm:py-1 text-xs sm:text-[11px] font-semibold rounded-md transition-colors cursor-pointer text-center ${
-                spendingMode === 'area'
-                  ? 'bg-white text-slate-900 border border-slate-200/80'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              منحنى زمني
-            </button>
-            <button
-              type="button"
-              onClick={() => setSpendingMode('bar')}
-              className={`px-2.5 py-1.5 sm:py-1 text-xs sm:text-[11px] font-semibold rounded-md transition-colors cursor-pointer text-center ${
-                spendingMode === 'bar'
-                  ? 'bg-white text-slate-900 border border-slate-200/80'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              أعمدة مقارنة
-            </button>
-          </div>
+    <div className="p-5 sm:p-6 bg-white rounded-xl border border-slate-200/80 shadow-none flex flex-col gap-4 h-full min-w-0">
+      {/* Header: Clean Title + Mode Toggle (no bordered icon box, no duplicate links) */}
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="text-sm font-bold text-slate-900 tracking-tight leading-snug">
+            مسار الصرف الشهري
+          </h3>
+          <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+            مقارنة المنصرف الفعلي باحتياج الأسر
+          </p>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs text-slate-600 pt-0.5">
-          <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
-            <span className="flex items-center gap-1.5 font-medium">
-              <span className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-xs bg-[#005756] inline-block shrink-0" />
-              <span>المنصرف المعتمد (ج.م)</span>
-            </span>
-            <span className="flex items-center gap-1.5 font-medium">
-              <span className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-xs bg-slate-300 inline-block shrink-0" />
-              <span>إجمالي الاحتياج المقدر</span>
-            </span>
-          </div>
+        <div
+          role="group"
+          aria-label="نمط عرض مسار الصرف"
+          className="grid grid-cols-2 sm:inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg w-full sm:w-auto shrink-0"
+        >
           <button
             type="button"
-            onClick={() => setActiveSection('allocation')}
-            className="hidden sm:inline-flex text-xs text-[#005756] font-semibold hover:underline items-center gap-1 cursor-pointer shrink-0"
+            onClick={() => setSpendingMode('area')}
+            className={`px-2.5 py-1.5 sm:py-1 text-xs sm:text-[11px] font-semibold rounded-md transition-colors cursor-pointer text-center whitespace-nowrap ${
+              spendingMode === 'area'
+                ? 'bg-white text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.06)]'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
           >
-            <span>سجل دورات الصرف</span>
-            <ChevronLeft size={14} />
+            منحنى زمني
+          </button>
+          <button
+            type="button"
+            onClick={() => setSpendingMode('bar')}
+            className={`px-2.5 py-1.5 sm:py-1 text-xs sm:text-[11px] font-semibold rounded-md transition-colors cursor-pointer text-center whitespace-nowrap ${
+              spendingMode === 'bar'
+                ? 'bg-white text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.06)]'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            أعمدة مقارنة
           </button>
         </div>
       </div>
 
-      <div className="h-52 sm:h-64 w-full pt-1 sm:pt-2" dir="ltr">
+      {/* Hero KPI + Calm Monthly Change Pill */}
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+          {spendingSummary.hasData ? (
+            <MoneyDisplay
+              amount={spendingSummary.latestApprovedDisbursed}
+              size="xl"
+              variant="neutral"
+              numberClassName="text-2xl sm:text-[26px] leading-none"
+            />
+          ) : (
+            <span className="text-2xl sm:text-[26px] font-bold text-slate-300 leading-none tabular-nums">
+              —
+            </span>
+          )}
+
+          {spendingSummary.hasData &&
+            (spendingSummary.approvedCount === 1 ? (
+              <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold whitespace-nowrap">
+                أول دورة معتمدة
+              </span>
+            ) : spendingSummary.monthlyChangePercent !== null ? (
+              <span
+                className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold tabular-nums whitespace-nowrap ${
+                  spendingSummary.monthlyChangePercent > 0
+                    ? 'bg-[#005756]/10 text-[#005756]'
+                    : 'bg-slate-100 text-slate-600'
+                }`}
+              >
+                {spendingSummary.monthlyChangePercent > 0
+                  ? `+${spendingSummary.monthlyChangePercent}% عن الشهر السابق`
+                  : spendingSummary.monthlyChangePercent < 0
+                    ? `${spendingSummary.monthlyChangePercent}% عن الشهر السابق`
+                    : 'ثابت عن الشهر السابق'}
+              </span>
+            ) : null)}
+        </div>
+
+        {/* Quiet Borderless Legend */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500">
+          <span className="inline-flex items-center gap-1.5 font-medium">
+            <span className="w-2 h-2 rounded-full bg-[#005756] shrink-0" />
+            <span>المنصرف المعتمد</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 font-medium">
+            {spendingMode === 'area' ? (
+              <span
+                aria-hidden="true"
+                className="w-3.5 border-t-2 border-dashed border-slate-400 shrink-0"
+              />
+            ) : (
+              <span className="w-2 h-2 rounded-full bg-slate-200 shrink-0" />
+            )}
+            <span>الاحتياج المقدر</span>
+          </span>
+          {spendingMode === 'bar' && hasAnyOverNeed && (
+            <span className="inline-flex items-center gap-1.5 font-medium text-[#004746]">
+              <span className="w-2 h-2 rounded-full bg-[#004746] shrink-0" />
+              <span>تجاوز الاحتياج</span>
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Chart Area (Unified Height) */}
+      <div
+        className="flex-1 min-h-[215px] sm:min-h-[235px] w-full flex items-center justify-center"
+        dir="ltr"
+      >
         {monthlySpendingData.length === 0 ? (
-          <div
-            dir="rtl"
-            className="w-full h-full rounded-xl bg-slate-50/70 border border-slate-200/70 flex items-center justify-center"
-          >
+          <div dir="rtl" className="w-full py-4">
             <EmptyState
               icon={TrendingUp}
               title="لا توجد دورات صرف معتمدة حتى الآن"
@@ -323,49 +525,71 @@ export function MonthlySpendingChartCard() {
             />
           </div>
         ) : isMounted ? (
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer width="100%" height={224}>
             {spendingMode === 'area' ? (
               <AreaChart
                 data={monthlySpendingData}
-                margin={{ top: 8, right: 8, left: -6, bottom: 0 }}
+                margin={{ top: 10, right: 10, left: -8, bottom: 2 }}
               >
+                <defs>
+                  <linearGradient id={areaGradientId} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#005756" stopOpacity={0.14} />
+                    <stop offset="100%" stopColor="#005756" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
                 <CartesianGrid
                   strokeDasharray="3 3"
                   vertical={false}
-                  stroke="#e2e8f0"
+                  stroke="#f1f5f9"
                 />
                 <XAxis
                   dataKey="axisMonthLabel"
                   interval="preserveStartEnd"
                   minTickGap={18}
-                  padding={{ left: 8, right: 8 }}
-                  tick={{ fill: '#64748b', fontSize: 10 }}
+                  padding={{ left: isSinglePoint ? 40 : 12, right: isSinglePoint ? 40 : 12 }}
+                  tick={{ fill: '#64748b', fontSize: 11 }}
                   axisLine={{ stroke: '#e2e8f0' }}
                   tickLine={false}
-                  tickMargin={6}
+                  tickMargin={8}
                 />
                 <YAxis
-                  tick={{ fill: '#64748b', fontSize: 10 }}
+                  tick={{ fill: '#64748b', fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
-                  width={40}
+                  width={42}
                   tickFormatter={(val: number) =>
                     val >= 1000 ? `${(val / 1000).toFixed(0)}k` : `${val}`
                   }
                 />
                 <Tooltip
                   content={<SpendingCustomTooltip />}
-                  cursor={{ stroke: '#cbd5e1', strokeWidth: 1, strokeDasharray: '3 3' }}
+                  cursor={{
+                    stroke: '#cbd5e1',
+                    strokeWidth: 1,
+                    strokeDasharray: '4 4',
+                  }}
                 />
                 <Area
                   type="monotone"
                   dataKey="assessedNeed"
-                  name="إجمالي الاحتياج"
+                  name="الاحتياج المقدر"
                   stroke="#94a3b8"
                   strokeWidth={1.75}
                   strokeDasharray="4 4"
-                  fill="#f1f5f9"
-                  fillOpacity={0.7}
+                  fill="none"
+                  isAnimationActive={!prefersReducedMotion}
+                  animationDuration={500}
+                  dot={
+                    isSinglePoint
+                      ? { r: 4, fill: '#94a3b8', stroke: '#ffffff', strokeWidth: 1.5 }
+                      : false
+                  }
+                  activeDot={{
+                    r: 3.5,
+                    fill: '#94a3b8',
+                    stroke: '#ffffff',
+                    strokeWidth: 1.5,
+                  }}
                 />
                 <Area
                   type="monotone"
@@ -373,10 +597,16 @@ export function MonthlySpendingChartCard() {
                   name="المنصرف المعتمد"
                   stroke="#005756"
                   strokeWidth={2.25}
-                  fill="#005756"
-                  fillOpacity={0.14}
+                  fill={`url(#${areaGradientId})`}
+                  isAnimationActive={!prefersReducedMotion}
+                  animationDuration={600}
+                  dot={
+                    isSinglePoint
+                      ? { r: 5.5, fill: '#005756', stroke: '#ffffff', strokeWidth: 2 }
+                      : false
+                  }
                   activeDot={{
-                    r: 4.5,
+                    r: 5,
                     fill: '#005756',
                     stroke: '#ffffff',
                     strokeWidth: 2,
@@ -386,98 +616,87 @@ export function MonthlySpendingChartCard() {
             ) : (
               <BarChart
                 data={monthlySpendingData}
-                margin={{ top: 8, right: 8, left: -6, bottom: 0 }}
-                barGap={3}
+                margin={{ top: 10, right: 10, left: -8, bottom: 2 }}
+                barCategoryGap={isSinglePoint ? '40%' : '28%'}
               >
                 <CartesianGrid
                   strokeDasharray="3 3"
                   vertical={false}
-                  stroke="#e2e8f0"
+                  stroke="#f1f5f9"
                 />
                 <XAxis
                   dataKey="axisMonthLabel"
                   interval="preserveStartEnd"
                   minTickGap={18}
-                  padding={{ left: 8, right: 8 }}
-                  tick={{ fill: '#64748b', fontSize: 10 }}
+                  padding={{ left: isSinglePoint ? 36 : 12, right: isSinglePoint ? 36 : 12 }}
+                  tick={{ fill: '#64748b', fontSize: 11 }}
                   axisLine={{ stroke: '#e2e8f0' }}
                   tickLine={false}
-                  tickMargin={6}
+                  tickMargin={8}
                 />
                 <YAxis
-                  tick={{ fill: '#64748b', fontSize: 10 }}
+                  tick={{ fill: '#64748b', fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
-                  width={40}
+                  width={42}
                   tickFormatter={(val: number) =>
                     val >= 1000 ? `${(val / 1000).toFixed(0)}k` : `${val}`
                   }
                 />
                 <Tooltip
                   content={<SpendingCustomTooltip />}
-                  cursor={{ fill: 'rgba(0, 87, 86, 0.05)' }}
+                  cursor={{ fill: 'rgba(0, 87, 86, 0.04)' }}
                 />
                 <Bar
-                  dataKey="assessedNeed"
-                  name="إجمالي الاحتياج"
-                  fill="#cbd5e1"
-                  radius={[4, 4, 0, 0]}
-                  maxBarSize={20}
-                />
-                <Bar
-                  dataKey="disbursedAmount"
-                  name="المنصرف المعتمد"
-                  fill="#005756"
-                  radius={[4, 4, 0, 0]}
-                  maxBarSize={20}
+                  dataKey="maxValue"
+                  name="المنصرف مقابل الاحتياج"
+                  maxBarSize={isSinglePoint ? 44 : 28}
+                  isAnimationActive={!prefersReducedMotion}
+                  animationDuration={450}
+                  shape={<OverlayCapsuleShape />}
                 />
               </BarChart>
             )}
           </ResponsiveContainer>
         ) : (
-          <div className="w-full h-full rounded-xl bg-slate-50 border border-slate-100" />
+          <div className="w-full h-[224px] rounded-xl bg-slate-50/70" />
         )}
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5 p-2.5 sm:p-3 bg-slate-50/70 rounded-xl border border-slate-200/80 text-xs tabular-nums">
-        <div className="col-span-2 sm:col-span-1 flex items-center justify-between sm:block pb-2 sm:pb-0 border-b sm:border-b-0 border-slate-200/70">
-          <span className="text-[11px] text-slate-600 sm:text-slate-500 font-medium sm:font-normal block">
-            متوسط الصرف الشهري
-          </span>
-          <div className="sm:mt-1">
+      {/* Unified Calm Hairline Footer */}
+      <div className="mt-auto pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs tabular-nums">
+        <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 min-w-0">
+          <div className="flex items-baseline gap-1.5">
+            <span className="text-[11px] text-slate-500">متوسط الصرف:</span>
             <MoneyDisplay
               amount={spendingSummary.averageMonthlySpending}
-              size="sm"
+              size="xs"
               variant="teal"
+              numberClassName="text-xs font-bold"
             />
+          </div>
+
+          <span
+            aria-hidden="true"
+            className="hidden sm:inline-block h-3 w-px bg-slate-200/80"
+          />
+
+          <div className="flex items-baseline gap-1.5">
+            <span className="text-[11px] text-slate-500">الدورات المعتمدة:</span>
+            <strong className="text-xs font-semibold text-slate-800 whitespace-nowrap">
+              {formatCyclesCountArabic(spendingSummary.approvedCount)}
+            </strong>
           </div>
         </div>
 
-        <div className="pt-0.5 sm:pt-0 sm:border-r border-slate-200/70 sm:pr-3">
-          <span className="text-[11px] text-slate-500 block">
-            {spendingSummary.latestShortLabel
-              ? `منصرف الدورة الحالية (${spendingSummary.latestShortLabel})`
-              : 'منصرف الدورة الحالية'}
-          </span>
-          <div className="mt-1">
-            <MoneyDisplay
-              amount={spendingSummary.latestDisbursed}
-              size="sm"
-              variant="neutral"
-            />
-          </div>
-        </div>
-
-        <div className="pt-0.5 sm:pt-0 border-r border-slate-200/70 pr-2.5 sm:pr-3">
-          <span className="text-[11px] text-slate-500 block">
-            معدل التغير الشهري
-          </span>
-          <span className="text-xs sm:text-sm font-bold text-slate-900 mt-1 block">
-            {spendingSummary.monthlyChangePercent > 0
-              ? `+${spendingSummary.monthlyChangePercent}%`
-              : `${spendingSummary.monthlyChangePercent}%`}
-          </span>
-        </div>
+        <button
+          type="button"
+          onClick={() => setActiveSection('allocation')}
+          className="inline-flex items-center gap-1 text-xs font-semibold text-[#005756] hover:underline cursor-pointer shrink-0 whitespace-nowrap"
+        >
+          <span>سجل دورات الصرف</span>
+          <ChevronLeft size={14} aria-hidden="true" />
+        </button>
       </div>
     </div>
   );
