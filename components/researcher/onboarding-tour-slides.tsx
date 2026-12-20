@@ -10,6 +10,7 @@ import {
   Send,
 } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
+import { CASE_STATUS_META, type CanonicalCaseStatus } from '@/lib/case-status';
 
 const EASE_CURVE = 'ease-[cubic-bezier(0.22,1,0.36,1)]';
 
@@ -228,29 +229,33 @@ export function OfflineDraftSlideCard() {
  * الشريحة 3: المتابعة وملاحظات الإدارة
  */
 export function FollowUpNotesSlideCard() {
-  // 0: قيد المراجعة, 1: استكمال البيانات, 2: معتمدة, 3: admin note slides in, 4: send button highlights
-  const step = useChoreographedSequence([750, 1500, 2250, 3200], 7400);
+  // 0: قيد المراجعة (calm initial case state)
+  // 1: استكمال البيانات + ملاحظة الإدارة تظهر
+  // 2: الباحث يكتب الرد وتنشّط أيقونة الإرسال
+  // 3: ضغطة خفيفة على زر الإرسال
+  // 4: ظهور الرد في المحادثة وعودة الحالة إلى «قيد المراجعة»
+  // 5: اعتماد الملف «معتمدة» بعد مراجعة الرد
+  const step = useChoreographedSequence([900, 2200, 2950, 3200, 4700], 8200);
 
-  const statusChips = [
-    {
-      label: 'قيد المراجعة',
-      activeClass: 'bg-slate-200/80 text-slate-800 ring-1 ring-slate-300',
-      active: step === 0,
-    },
-    {
-      label: 'استكمال البيانات',
-      activeClass: 'bg-amber-50 text-amber-700 ring-1 ring-amber-200/90',
-      active: step === 1,
-    },
-    {
-      label: 'معتمدة',
-      activeClass: 'bg-[#F0F7F7] text-[#005756] ring-1 ring-[#005756]/25',
-      active: step >= 2,
-    },
+  const activeStatus: CanonicalCaseStatus =
+    step === 0
+      ? 'pending_review'
+      : step <= 3
+        ? 'needs_revision'
+        : step === 4
+          ? 'pending_review'
+          : 'approved';
+
+  const statusOrder: ReadonlyArray<CanonicalCaseStatus> = [
+    'pending_review',
+    'needs_revision',
+    'approved',
   ];
 
-  const noteVisible = step >= 3;
-  const sendHighlighted = step >= 4;
+  const adminNoteVisible = step >= 1;
+  const isDraftingReply = step === 2 || step === 3;
+  const isPressingSend = step === 3;
+  const replySent = step >= 4;
 
   return (
     <div
@@ -258,46 +263,104 @@ export function FollowUpNotesSlideCard() {
       aria-hidden="true"
       className="w-full max-w-[300px] mx-auto bg-white border border-slate-200/80 rounded-xl shadow-xs p-3.5 text-right space-y-2.5"
     >
-      <div className="flex items-center justify-between gap-1.5">
-        {statusChips.map((chip) => (
-          <span
-            key={chip.label}
-            className={`px-2 py-1 rounded-full text-[10px] font-semibold whitespace-nowrap transition-all duration-500 ${EASE_CURVE} motion-reduce:transition-none ${
-              chip.active
-                ? `${chip.activeClass} opacity-100 scale-100`
-                : 'bg-slate-100/70 text-slate-400 opacity-60 scale-[0.97]'
-            }`}
-          >
-            {chip.label}
+      {/* Mini Case Header (inspired by real CaseCard & CaseDetailHeader) */}
+      <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-100">
+        <div className="min-w-0">
+          <p className="text-xs font-bold text-slate-900 truncate">
+            أسرة الحاج محمود سعيد
+          </p>
+          <span className="block text-[10px] font-medium text-slate-500 tabular-nums mt-0.5">
+            EHS-108 · المنصورة
           </span>
-        ))}
+        </div>
+
+        {/* Single Cross-Fading Semantic Status Pill from lib/case-status.ts */}
+        <div className="relative h-6 min-w-[100px] shrink-0 flex items-center justify-end">
+          {statusOrder.map((statusId) => {
+            const meta = CASE_STATUS_META[statusId];
+            const isCurrent = activeStatus === statusId;
+            return (
+              <span
+                key={statusId}
+                className={`absolute left-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold whitespace-nowrap transition-all duration-500 ${EASE_CURVE} motion-reduce:transition-none ${meta.colorClassName} ${
+                  isCurrent
+                    ? 'opacity-100 scale-100 translate-y-0'
+                    : 'opacity-0 scale-95 translate-y-0.5 pointer-events-none'
+                }`}
+              >
+                {statusId === 'approved' && (
+                  <CheckCircle2 size={10} strokeWidth={2.4} className="shrink-0" />
+                )}
+                <span>{meta.label}</span>
+              </span>
+            );
+          })}
+        </div>
       </div>
 
+      {/* Calm Notes Thread (inspired by real NotesTab without nested borders) */}
       <div
-        className={`rounded-xl bg-slate-50 border border-slate-200/80 p-2.5 space-y-1 transition-all duration-500 ${EASE_CURVE} motion-reduce:transition-none ${
-          noteVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2'
+        className={`grid transition-[grid-template-rows,opacity] duration-500 ${EASE_CURVE} motion-reduce:transition-none ${
+          adminNoteVisible ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
         }`}
       >
-        <div className="flex items-center gap-1.5 text-[10px] font-bold text-[#005756]">
-          <MessageSquareText size={11} />
-          <span>ملاحظة الإدارة</span>
+        <div className="overflow-hidden">
+          <div className="space-y-2 pb-0.5">
+            {/* Admin Note */}
+            <div className="rounded-xl bg-slate-50 px-2.5 py-2 space-y-1">
+              <div className="flex items-center gap-1.5">
+                <MessageSquareText size={10} className="text-[#005756] shrink-0" />
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-[#005756]/10 text-[#005756] text-[9px] font-semibold leading-none">
+                  مدير المنظومة
+                </span>
+              </div>
+              <p className="text-[11px] font-medium text-slate-700 leading-snug">
+                يرجى رفع صورة البطاقة واضحة
+              </p>
+            </div>
+
+            {/* Researcher Reply */}
+            <div
+              className={`grid transition-[grid-template-rows,opacity] duration-500 ${EASE_CURVE} motion-reduce:transition-none ${
+                replySent ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+              }`}
+            >
+              <div className="overflow-hidden">
+                <div className="rounded-xl bg-[#005756]/[0.06] px-2.5 py-2 space-y-1">
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-white/90 text-slate-600 text-[9px] font-semibold leading-none">
+                      باحث ميداني
+                    </span>
+                    <Check size={10} strokeWidth={2.5} className="text-[#005756] shrink-0" />
+                  </div>
+                  <p className="text-[11px] font-medium text-slate-800 leading-snug">
+                    تم رفع الصورة الجديدة
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
-        <p className="text-[11px] font-medium text-slate-700 leading-snug">
-          يرجى رفع صورة البطاقة واضحة
-        </p>
       </div>
 
-      <div className="flex items-center justify-between gap-2 pt-0.5">
-        <span className="text-[10px] text-slate-400 truncate">اكتب ردك هنا...</span>
+      {/* Minimal Calm Reply Composer */}
+      <div className="flex items-center justify-between gap-2 h-9 rounded-xl bg-slate-50/90 px-2.5">
         <span
-          className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-bold transition-all duration-500 ${EASE_CURVE} motion-reduce:transition-none ${
-            sendHighlighted
-              ? 'bg-[#005756] text-white ring-2 ring-[#005756]/20 scale-100'
-              : 'bg-slate-100 text-slate-500 scale-[0.98]'
+          className={`text-[10px] truncate transition-colors duration-300 ${EASE_CURVE} motion-reduce:transition-none ${
+            isDraftingReply ? 'text-slate-800 font-medium' : 'text-slate-400'
           }`}
         >
+          {isDraftingReply ? 'تم رفع الصورة الجديدة' : 'اكتب ملاحظة أو رداً...'}
+        </span>
+
+        <span
+          className={`w-6 h-6 rounded-lg inline-flex items-center justify-center shrink-0 transition-all duration-300 ${EASE_CURVE} motion-reduce:transition-none ${
+            isDraftingReply
+              ? 'bg-[#005756] text-white'
+              : 'bg-slate-200/70 text-slate-400'
+          } ${isPressingSend ? 'scale-90' : 'scale-100'}`}
+        >
           <Send size={10} />
-          <span>إرسال الملاحظة</span>
         </span>
       </div>
     </div>
