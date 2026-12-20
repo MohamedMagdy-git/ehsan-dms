@@ -11,23 +11,27 @@ import { ModalPortal } from '@/components/ui/modal-portal';
 
 function getNonEligibleReason(c: BeneficiaryCase): string {
   const canonical = normalizeCaseStatus(c.status, c.isVisitOverdue);
+  if (canonical === 'draft') {
+    return 'مسودة — بانتظار إتمام الزيارة الميدانية الأولى';
+  }
+  if (canonical === 'pending_review') {
+    return 'بانتظار مراجعة واعتماد الإدارة';
+  }
+  if (canonical === 'needs_revision') {
+    const revisionNote = c.adminRevisionNote?.trim();
+    return revisionNote
+      ? `أُعيدت للباحث لاستكمال البيانات: ${revisionNote}`
+      : 'أُعيدت للباحث لاستكمال البيانات';
+  }
   if (canonical === 'needs_update') {
-    return (
-      c.notes?.trim() ||
-      (c.lastVisitDate
-        ? `تجاوزت موعد التحديث الدوري (آخر زيارة: ${c.lastVisitDate}) وموقوفة لحين إتمام الزيارة الميدانية.`
-        : 'موقوفة مؤقتاً لحين إتمام زيارة التحديث الدوري للبيانات.')
-    );
+    return c.lastVisitDate
+      ? `تحتاج تحديث البيانات الدورية (آخر زيارة: ${c.lastVisitDate}).`
+      : 'تحتاج زيارة ميدانية لتحديث البيانات الدورية.';
   }
   if (canonical === 'deleted') {
     return c.notes?.trim() || 'ملف محذوف ومستبعد من دورات الصرف.';
   }
-  return (
-    c.adminRevisionNote?.trim() ||
-    c.notes?.trim() ||
-    c.researcherJustification?.trim() ||
-    'قيد المراجعة الإدارية واستكمال البيانات الميدانية.'
-  );
+  return 'قيد المراجعة واستكمال البيانات الميدانية.';
 }
 
 export interface FamiliesStatusModalProps {
@@ -208,7 +212,7 @@ export function FamiliesStatusModal({
                   transition={metricTransition(0.15)}
                   className="flex flex-col gap-0.5 sm:ps-4"
                 >
-                  <span className="text-[11px] font-medium text-amber-700">غير مشمولة حالياً</span>
+                  <span className="text-[11px] font-medium text-amber-700">غير جاهزة للصرف</span>
                   <span className="text-sm font-bold text-slate-900 tabular-nums">
                     {formatFamiliesCount(nonEligibleCases.length)}
                   </span>
@@ -289,7 +293,7 @@ export function FamiliesStatusModal({
                           : 'text-slate-500 hover:text-slate-700'
                       }`}
                     >
-                      <span>غير مشمولة حالياً</span>
+                      <span>غير جاهزة للصرف</span>
                       <span
                         className={`tabular-nums text-[11px] font-medium transition-colors ${
                           effectiveTab === 'non_eligible' ? 'text-amber-700/80' : 'text-slate-400'
@@ -379,7 +383,7 @@ export function FamiliesStatusModal({
                               description={
                                 !hasDashboardCycle
                                   ? 'لا توجد دورة صرف حالياً أو حالات معتمدة جاهزة.'
-                                  : 'راجع قائمة الأسر غير المشمولة لاستكمال المراجعة أو تحديث البيانات.'
+                                  : 'راجع قائمة الأسر غير الجاهزة للصرف لاستكمال المراجعة أو تحديث البيانات.'
                               }
                               compact
                               className="py-12"
@@ -442,7 +446,7 @@ export function FamiliesStatusModal({
                           <EmptyState
                             icon={CheckCircle2}
                             title="جميع الأسر المسجلة جاهزة للصرف"
-                            description="لا توجد حالات موقوفة أو غير مشمولة حالياً."
+                            description="لا توجد حالات غير جاهزة للصرف حالياً."
                             compact
                             className="py-12"
                           />

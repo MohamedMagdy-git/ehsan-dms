@@ -14,6 +14,7 @@ import {
 import { RoleInspirationalCard } from '@/components/common/role-inspirational-card';
 import { MoneyDisplay } from '@/components/common/money-display';
 import { EmptyState } from '@/components/shared/empty-state';
+import { normalizeCaseStatus } from '@/lib/case-status';
 import { CumulativeFamilySupportCard } from '@/components/dashboard/cumulative-family-support-card';
 import { AdminSetupGuideCard } from '@/components/dashboard/admin-setup-guide-card';
 import { TreasuryOverviewCards } from '@/components/dashboard/treasury-overview-cards';
@@ -153,29 +154,32 @@ export function DashboardView() {
     ? { duration: 0 }
     : { duration: 0.22, ease: 'easeOut' as const };
 
-  // Priority distribution data for Donut chart (Teal + Slate, calm Rose strictly for critical)
+  // Priority distribution data for Donut chart (active non-deleted cases only)
+  const activePriorityCases = cases.filter(
+    (c) => normalizeCaseStatus(c.status, c.isVisitOverdue) !== 'deleted'
+  );
   const priorityCounts = [
     {
       name: 'حرجة وعاجلة',
-      value: cases.filter((c) => c.priority === 'critical').length,
+      value: activePriorityCases.filter((c) => c.priority === 'critical').length,
       color: '#e11d48',
       isCritical: true,
     },
     {
       name: 'مرتفعة',
-      value: cases.filter((c) => c.priority === 'high').length,
+      value: activePriorityCases.filter((c) => c.priority === 'high').length,
       color: '#005756',
       isCritical: false,
     },
     {
       name: 'متوسطة',
-      value: cases.filter((c) => c.priority === 'medium').length,
+      value: activePriorityCases.filter((c) => c.priority === 'medium').length,
       color: '#64748b',
       isCritical: false,
     },
     {
       name: 'اعتيادية',
-      value: cases.filter((c) => c.priority === 'low').length,
+      value: activePriorityCases.filter((c) => c.priority === 'low').length,
       color: '#cbd5e1',
       isCritical: false,
     },
@@ -272,12 +276,22 @@ export function DashboardView() {
   });
 
   const urgentFollowUpCases = cases
-    .filter(
-      (c) =>
+    .filter((c) => {
+      const canonical = normalizeCaseStatus(c.status, c.isVisitOverdue);
+      if (canonical === 'deleted') return false;
+
+      const hasPostVisitIncompleteDocs =
+        (canonical === 'pending_review' ||
+          canonical === 'approved' ||
+          canonical === 'needs_update') &&
+        Boolean(c.vulnerability?.incompleteDocuments);
+
+      return (
         c.priority === 'critical' ||
-        c.isVisitOverdue ||
-        c.vulnerability.incompleteDocuments
-    )
+        Boolean(c.isVisitOverdue) ||
+        hasPostVisitIncompleteDocs
+      );
+    })
     .slice(0, 4);
 
   const receivedDonations = donations.filter((d) => d.status === 'received');
@@ -593,13 +607,11 @@ export function DashboardView() {
 
           <div className="space-y-2.5">
             {urgentFollowUpCases.length === 0 ? (
-              <div className="rounded-xl bg-slate-50/70 border border-slate-200/70">
-                <EmptyState
-                  icon={CheckCircle2}
-                  title="لا توجد حالات تحتاج متابعة حالياً"
-                  compact
-                />
-              </div>
+              <EmptyState
+                icon={CheckCircle2}
+                title="لا توجد حالات تحتاج متابعة حالياً"
+                compact
+              />
             ) : (
               urgentFollowUpCases.map((c) => (
                 <div
@@ -624,7 +636,7 @@ export function DashboardView() {
                       {c.isVisitOverdue && (
                         <>
                           <span aria-hidden="true">·</span>
-                          <span className="text-rose-600 font-semibold text-[11px]">
+                          <span className="text-amber-700 font-semibold text-[11px]">
                             متأخرة عن الزيارة
                           </span>
                         </>
@@ -666,26 +678,26 @@ export function DashboardView() {
                 آخر قرارات الاعتماد والتعديلات المالية في المبادرة
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                setAuditLogCategory('all');
-                setShowAuditLogModal(true);
-              }}
-              className="text-xs text-[#005756] hover:underline font-semibold cursor-pointer shrink-0"
-            >
-              عرض الكل
-            </button>
+            {actualAuditLogs.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setAuditLogCategory('all');
+                  setShowAuditLogModal(true);
+                }}
+                className="text-xs text-[#005756] hover:underline font-semibold cursor-pointer shrink-0"
+              >
+                عرض الكل
+              </button>
+            )}
           </div>
 
           {actualAuditLogs.length === 0 ? (
-            <div className="rounded-xl bg-slate-50/70 border border-slate-200/70">
-              <EmptyState
-                icon={History}
-                title="لم تُسجّل أي قرارات أو إجراءات بعد"
-                compact
-              />
-            </div>
+            <EmptyState
+              icon={History}
+              title="لم تُسجّل أي قرارات أو إجراءات بعد"
+              compact
+            />
           ) : (
             <div className="divide-y divide-slate-100">
               {actualAuditLogs.slice(0, 4).map((log, idx) => (

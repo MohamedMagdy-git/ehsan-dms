@@ -462,8 +462,8 @@ export function MonthlySpendingChartCard() {
             </span>
           )}
 
-          {spendingSummary.hasData &&
-            (spendingSummary.approvedCount === 1 ? (
+          {spendingSummary.hasData ? (
+            spendingSummary.approvedCount === 1 ? (
               <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold whitespace-nowrap">
                 أول دورة معتمدة
               </span>
@@ -481,38 +481,45 @@ export function MonthlySpendingChartCard() {
                     ? `${spendingSummary.monthlyChangePercent}% عن الشهر السابق`
                     : 'ثابت عن الشهر السابق'}
               </span>
-            ) : null)}
-        </div>
-
-        {/* Quiet Borderless Legend */}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500">
-          <span className="inline-flex items-center gap-1.5 font-medium">
-            <span className="w-2 h-2 rounded-full bg-[#005756] shrink-0" />
-            <span>المنصرف المعتمد</span>
-          </span>
-          <span className="inline-flex items-center gap-1.5 font-medium">
-            {spendingMode === 'area' ? (
-              <span
-                aria-hidden="true"
-                className="w-3.5 border-t-2 border-dashed border-slate-400 shrink-0"
-              />
-            ) : (
-              <span className="w-2 h-2 rounded-full bg-slate-200 shrink-0" />
-            )}
-            <span>الاحتياج المقدر</span>
-          </span>
-          {spendingMode === 'bar' && hasAnyOverNeed && (
-            <span className="inline-flex items-center gap-1.5 font-medium text-[#004746]">
-              <span className="w-2 h-2 rounded-full bg-[#004746] shrink-0" />
-              <span>تجاوز الاحتياج</span>
+            ) : null
+          ) : (
+            <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold whitespace-nowrap">
+              بانتظار أول دورة
             </span>
           )}
         </div>
+
+        {/* Quiet Borderless Legend */}
+        {monthlySpendingData.length > 0 && (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500">
+            <span className="inline-flex items-center gap-1.5 font-medium">
+              <span className="w-2 h-2 rounded-full bg-[#005756] shrink-0" />
+              <span>المنصرف المعتمد</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 font-medium">
+              {spendingMode === 'area' ? (
+                <span
+                  aria-hidden="true"
+                  className="w-3.5 border-t-2 border-dashed border-slate-400 shrink-0"
+                />
+              ) : (
+                <span className="w-2 h-2 rounded-full bg-slate-200 shrink-0" />
+              )}
+              <span>الاحتياج المقدر</span>
+            </span>
+            {spendingMode === 'bar' && hasAnyOverNeed && (
+              <span className="inline-flex items-center gap-1.5 font-medium text-[#004746]">
+                <span className="w-2 h-2 rounded-full bg-[#004746] shrink-0" />
+                <span>تجاوز الاحتياج</span>
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Chart Area (Unified Height) */}
       <div
-        className="flex-1 min-h-[215px] sm:min-h-[235px] w-full flex items-center justify-center"
+        className="flex-1 min-h-[180px] sm:min-h-[200px] w-full flex items-center justify-center"
         dir="ltr"
       >
         {monthlySpendingData.length === 0 ? (
@@ -668,12 +675,16 @@ export function MonthlySpendingChartCard() {
         <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 min-w-0">
           <div className="flex items-baseline gap-1.5">
             <span className="text-[11px] text-slate-500">متوسط الصرف:</span>
-            <MoneyDisplay
-              amount={spendingSummary.averageMonthlySpending}
-              size="xs"
-              variant="teal"
-              numberClassName="text-xs font-bold"
-            />
+            {spendingSummary.hasData ? (
+              <MoneyDisplay
+                amount={spendingSummary.averageMonthlySpending}
+                size="xs"
+                variant="teal"
+                numberClassName="text-xs font-bold"
+              />
+            ) : (
+              <span className="text-xs font-semibold text-slate-400">—</span>
+            )}
           </div>
 
           <span

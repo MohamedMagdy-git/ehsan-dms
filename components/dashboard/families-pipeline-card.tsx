@@ -84,6 +84,7 @@ export function FamiliesPipelineCard({
     needsUpdateCasesCount,
     awaitingReviewCasesCount,
     canonicalStatusCounts,
+    activeCasesCount,
   } = useMemo(() => {
     const ready: BeneficiaryCase[] = [];
     const notReady: BeneficiaryCase[] = [];
@@ -101,6 +102,8 @@ export function FamiliesPipelineCard({
     for (const c of cases) {
       const canonical = normalizeCaseStatus(c.status, c.isVisitOverdue);
       statusCounts[canonical] += 1;
+      if (canonical === 'deleted') continue;
+
       if (canonical === 'approved') {
         ready.push(c);
       } else {
@@ -118,6 +121,7 @@ export function FamiliesPipelineCard({
       needsUpdateCasesCount: needsUpdate,
       awaitingReviewCasesCount: awaitingReview,
       canonicalStatusCounts: statusCounts,
+      activeCasesCount: ready.length + notReady.length,
     };
   }, [cases]);
 
@@ -167,7 +171,7 @@ export function FamiliesPipelineCard({
     hasDashboardCycle && totalCases > 0 ? coveragePercentage : 0;
 
   const approvedCasesCount = eligibleCasesList.length;
-  const totalStatusCases = cases.length || 1;
+  const totalStatusCases = activeCasesCount || 1;
   const statusDistribution: Array<{
     id: CanonicalCaseStatus;
     label: string;
@@ -233,17 +237,6 @@ export function FamiliesPipelineCard({
       dotClassName: 'bg-slate-300',
       badgeHoverBgClassName: 'group-hover:bg-slate-100',
       badgeHoverTextClassName: 'group-hover:text-slate-500',
-    },
-    {
-      id: 'deleted',
-      label: CASE_STATUS_META.deleted.label,
-      count: canonicalStatusCounts.deleted,
-      percent: Math.round((canonicalStatusCounts.deleted / totalStatusCases) * 100),
-      exactPercent: (canonicalStatusCounts.deleted / totalStatusCases) * 100,
-      barClassName: 'bg-rose-400',
-      dotClassName: 'bg-rose-400',
-      badgeHoverBgClassName: 'group-hover:bg-rose-50',
-      badgeHoverTextClassName: 'group-hover:text-rose-700',
     },
   ];
 
@@ -387,7 +380,7 @@ export function FamiliesPipelineCard({
           </div>
 
           <div className="col-span-2 sm:col-span-1 flex flex-col justify-start gap-1.5 pt-4 border-t border-slate-100 sm:pt-0 sm:border-t-0 lg:ps-5">
-            <span className="text-xs font-medium text-amber-700">غير مشمولة حالياً</span>
+            <span className="text-xs font-medium text-amber-700">غير جاهزة للصرف</span>
             <span className="text-xl font-bold text-slate-900 tracking-tight tabular-nums leading-tight">
               {formatFamiliesCount(nonEligibleCases.length)}
             </span>
@@ -402,15 +395,25 @@ export function FamiliesPipelineCard({
           </div>
         </div>
 
-        {/* Case Status Distribution Sub-section (All 6 Canonical Case Statuses) */}
+        {/* Case Status Distribution Sub-section (Active Canonical Statuses Only) */}
         <div className="pt-5 border-t border-slate-100 space-y-3.5">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h4 className="text-xs font-semibold text-slate-700 tracking-tight">
               توزيع حالات الملفات
             </h4>
-            <span className="text-[11px] text-slate-400 tabular-nums">
-              {formatFamiliesCount(cases.length)}
-            </span>
+            <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400 tabular-nums">
+              <span>{formatFamiliesCount(activeCasesCount)}</span>
+              {canonicalStatusCounts.deleted > 0 && (
+                <>
+                  <span aria-hidden="true" className="text-slate-300">
+                    ·
+                  </span>
+                  <span className="text-slate-400">
+                    {formatFamiliesCount(canonicalStatusCounts.deleted)} محذوفة بالأرشيف
+                  </span>
+                </>
+              )}
+            </div>
           </div>
 
           <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden flex">
@@ -426,7 +429,7 @@ export function FamiliesPipelineCard({
               ))}
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-5 gap-y-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-5 gap-y-3">
             {statusDistribution.map((item) => {
               const isActive = item.count > 0;
               return (

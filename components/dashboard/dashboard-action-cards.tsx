@@ -173,7 +173,14 @@ export function DashboardActionCards({
   const isCycleClosed = cycleStatus === 'closed';
 
   const stageStatus = derived.nextCaseAction.targetStatus;
-  const stageMeta = stageStatus ? CASE_STATUS_META[stageStatus] : null;
+  const stageActionLabel =
+    stageStatus === 'draft'
+      ? 'عرض المسودات'
+      : stageStatus === 'pending_review'
+        ? 'مراجعة الملفات'
+        : stageStatus === 'needs_revision'
+          ? 'عرض الاستكمالات'
+          : 'عرض الحالات';
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
@@ -378,11 +385,9 @@ export function DashboardActionCards({
                   <AlertCircle size={14} className="text-slate-400 shrink-0" aria-hidden="true" />
                   <span className="truncate">دورة الصرف</span>
                 </span>
-                {stageMeta && (
-                  <span className={`${BADGE_BASE_CLASS} ${stageMeta.colorClassName}`}>
-                    {stageMeta.label}
-                  </span>
-                )}
+                <span className={`${BADGE_BASE_CLASS} bg-slate-100 text-slate-600`}>
+                  لا توجد دورة بعد
+                </span>
               </div>
 
               <h4 className="text-sm font-bold text-slate-900 mt-2.5 tracking-tight">
@@ -407,7 +412,7 @@ export function DashboardActionCards({
                 onClick={() => onOpenCasesByFilter(stageStatus)}
                 className={QUIET_LINK_CLASS}
               >
-                <span>{derived.nextCaseAction.actionLabel}</span>
+                <span>{stageActionLabel}</span>
                 <ChevronLeft size={14} className="shrink-0" aria-hidden="true" />
               </button>
             </div>

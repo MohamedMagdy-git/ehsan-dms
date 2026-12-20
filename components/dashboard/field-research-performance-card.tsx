@@ -415,8 +415,8 @@ export function FieldResearchPerformanceCard() {
 
       {/* Horizontal Segmented Capsule Rows (Unified Height) */}
       <div
-        className={`flex-1 min-h-[215px] sm:min-h-[235px] w-full flex flex-col ${
-          performanceRows.length <= 1 ? 'justify-center' : 'justify-start'
+        className={`flex-1 min-h-[180px] sm:min-h-[200px] w-full flex flex-col ${
+          performanceRows.length === 0 ? 'justify-center' : 'justify-start'
         }`}
       >
         {performanceRows.length === 0 ? (

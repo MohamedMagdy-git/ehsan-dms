@@ -107,7 +107,7 @@ export function TreasuryOverviewCards({
       {/* 4-Card Calm UI Treasury Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* Hero Card: Remaining in Treasury */}
-        <div className="relative overflow-hidden p-4 sm:p-5 rounded-2xl bg-[#005756] text-white shadow-xs flex flex-col justify-between gap-4">
+        <div className="relative overflow-hidden p-4 sm:p-5 rounded-xl bg-[#005756] text-white shadow-xs flex flex-col justify-between gap-4">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -bottom-6 -left-6 h-24 w-24 rounded-full bg-white/[0.07]"
@@ -166,7 +166,7 @@ export function TreasuryOverviewCards({
           return (
             <div
               key={card.id}
-              className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 shadow-none hover:border-slate-300 transition-colors flex flex-col justify-between gap-4"
+              className="p-4 sm:p-5 rounded-xl bg-white border border-slate-200/80 shadow-none hover:border-slate-300 transition-colors flex flex-col justify-between gap-4"
             >
               <div className="flex items-center gap-2 min-w-0">
                 <Icon className="w-4 h-4 text-slate-400 shrink-0" aria-hidden={true} />
