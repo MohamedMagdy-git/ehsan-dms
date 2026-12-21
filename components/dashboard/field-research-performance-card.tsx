@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
 import { ChevronDown, ChevronLeft, ClipboardList } from 'lucide-react';
 import { useApp } from '@/context/app-context';
 import {
@@ -293,34 +293,56 @@ export function FieldResearchPerformanceCard() {
           </p>
         </div>
 
-        <div
-          role="group"
-          aria-label="تصنيف أداء البحث الميداني"
-          className="grid grid-cols-2 sm:inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg w-full sm:w-auto shrink-0"
-        >
-          <button
-            type="button"
-            onClick={() => handleDimensionChange('researcher')}
-            className={`px-2.5 py-1.5 sm:py-1 text-xs sm:text-[11px] font-semibold rounded-md transition-colors cursor-pointer text-center whitespace-nowrap ${
-              casesDimension === 'researcher'
-                ? 'bg-white text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.06)]'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
+        <LayoutGroup id="field-research-dimension-toggle">
+          <div
+            role="tablist"
+            aria-label="تصنيف أداء البحث الميداني"
+            className="grid grid-cols-2 sm:inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg w-full sm:w-auto shrink-0"
           >
-            حسب الباحث
-          </button>
-          <button
-            type="button"
-            onClick={() => handleDimensionChange('district')}
-            className={`px-2.5 py-1.5 sm:py-1 text-xs sm:text-[11px] font-semibold rounded-md transition-colors cursor-pointer text-center whitespace-nowrap ${
-              casesDimension === 'district'
-                ? 'bg-white text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.06)]'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            حسب المنطقة
-          </button>
-        </div>
+            {(
+              [
+                { id: 'researcher', label: 'حسب الباحث' },
+                { id: 'district', label: 'حسب المنطقة' },
+              ] as const
+            ).map((option) => {
+              const isActive = casesDimension === option.id;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => handleDimensionChange(option.id)}
+                  className={`relative px-2.5 py-1.5 sm:py-1 text-xs sm:text-[11px] font-semibold rounded-md transition-colors cursor-pointer text-center whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/30 ${
+                    isActive
+                      ? 'text-slate-900'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId={
+                        prefersReducedMotion
+                          ? undefined
+                          : 'field-research-dimension-pill'
+                      }
+                      transition={
+                        prefersReducedMotion
+                          ? { duration: 0 }
+                          : { type: 'spring', stiffness: 450, damping: 36 }
+                      }
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-white rounded-md shadow-xs"
+                    />
+                  )}
+                  <span className="relative z-10 whitespace-nowrap">
+                    {option.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </LayoutGroup>
       </div>
 
       {/* Hero KPI + Calm Approved Pill */}

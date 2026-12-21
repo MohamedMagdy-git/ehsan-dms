@@ -12,7 +12,7 @@ import {
   CartesianGrid,
   Tooltip,
 } from 'recharts';
-import { useReducedMotion } from 'motion/react';
+import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
 import { TrendingUp, ChevronLeft } from 'lucide-react';
 import { useApp } from '@/context/app-context';
 import { MoneyDisplay } from '@/components/common/money-display';
@@ -416,34 +416,56 @@ export function MonthlySpendingChartCard() {
           </p>
         </div>
 
-        <div
-          role="group"
-          aria-label="نمط عرض مسار الصرف"
-          className="grid grid-cols-2 sm:inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg w-full sm:w-auto shrink-0"
-        >
-          <button
-            type="button"
-            onClick={() => setSpendingMode('area')}
-            className={`px-2.5 py-1.5 sm:py-1 text-xs sm:text-[11px] font-semibold rounded-md transition-colors cursor-pointer text-center whitespace-nowrap ${
-              spendingMode === 'area'
-                ? 'bg-white text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.06)]'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
+        <LayoutGroup id="monthly-spending-mode-toggle">
+          <div
+            role="tablist"
+            aria-label="نمط عرض مسار الصرف"
+            className="grid grid-cols-2 sm:inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg w-full sm:w-auto shrink-0"
           >
-            منحنى زمني
-          </button>
-          <button
-            type="button"
-            onClick={() => setSpendingMode('bar')}
-            className={`px-2.5 py-1.5 sm:py-1 text-xs sm:text-[11px] font-semibold rounded-md transition-colors cursor-pointer text-center whitespace-nowrap ${
-              spendingMode === 'bar'
-                ? 'bg-white text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.06)]'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            أعمدة مقارنة
-          </button>
-        </div>
+            {(
+              [
+                { id: 'area', label: 'منحنى زمني' },
+                { id: 'bar', label: 'أعمدة مقارنة' },
+              ] as const
+            ).map((option) => {
+              const isActive = spendingMode === option.id;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setSpendingMode(option.id)}
+                  className={`relative px-2.5 py-1.5 sm:py-1 text-xs sm:text-[11px] font-semibold rounded-md transition-colors cursor-pointer text-center whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/30 ${
+                    isActive
+                      ? 'text-slate-900'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId={
+                        prefersReducedMotion
+                          ? undefined
+                          : 'monthly-spending-mode-pill'
+                      }
+                      transition={
+                        prefersReducedMotion
+                          ? { duration: 0 }
+                          : { type: 'spring', stiffness: 450, damping: 36 }
+                      }
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-white rounded-md shadow-xs"
+                    />
+                  )}
+                  <span className="relative z-10 whitespace-nowrap">
+                    {option.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </LayoutGroup>
       </div>
 
       {/* Hero KPI + Calm Monthly Change Pill */}
