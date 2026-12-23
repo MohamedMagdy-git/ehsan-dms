@@ -38,24 +38,26 @@ export function CasesMobileList({
   const isRegistryEmpty = totalCasesCount === 0 && !hasActiveFilters;
 
   return (
-    <div className="block md:hidden divide-y divide-slate-100">
+    <div className="flex flex-col gap-3 md:hidden">
       {cases.length === 0 ? (
-        isRegistryEmpty ? (
-          <EmptyState
-            icon={Users}
-            title="لا توجد حالات مسجلة بعد"
-            description="ابدأ بتسجيل أول أسرة لمتابعة بحثها وتقييم استحقاقها"
-            actionLabel={canManageCases && onCreateNewCase ? 'تسجيل حالة جديدة' : undefined}
-            onAction={canManageCases ? onCreateNewCase : undefined}
-          />
-        ) : (
-          <div className="py-12 text-center text-slate-500 px-4">
-            <p className="font-semibold text-sm text-slate-700">لا توجد حالات مطابقة للبحث</p>
-            <p className="text-xs mt-1 text-slate-400">
-              جرّب تغيير كلمات البحث أو إعادة ضبط الفلاتر
-            </p>
-          </div>
-        )
+        <div className="bg-white rounded-xl border border-slate-200/80 shadow-none">
+          {isRegistryEmpty ? (
+            <EmptyState
+              icon={Users}
+              title="لا توجد حالات مسجلة بعد"
+              description="ابدأ بتسجيل أول أسرة لمتابعة بحثها وتقييم استحقاقها"
+              actionLabel={canManageCases && onCreateNewCase ? 'تسجيل حالة جديدة' : undefined}
+              onAction={canManageCases ? onCreateNewCase : undefined}
+            />
+          ) : (
+            <div className="py-12 text-center text-slate-500 px-4">
+              <p className="font-semibold text-sm text-slate-700">لا توجد حالات مطابقة للبحث</p>
+              <p className="text-xs mt-1 text-slate-400">
+                جرّب تغيير كلمات البحث أو إعادة ضبط الفلاتر
+              </p>
+            </div>
+          )}
+        </div>
       ) : (
         cases.map((c) => {
           const priorityInfo = getEffectiveCasePriorityInfo(c);
@@ -72,7 +74,7 @@ export function CasesMobileList({
           return (
             <div
               key={c.id}
-              className={`p-4 space-y-2.5 hover:bg-slate-50/70 transition-colors cursor-pointer ${
+              className={`bg-white rounded-xl border border-slate-200/80 shadow-none p-4 space-y-2.5 hover:border-slate-300 transition-colors cursor-pointer ${
                 isDeletedCase ? 'opacity-75' : ''
               }`}
               onClick={() => onSelectCase(c.id)}

@@ -275,7 +275,7 @@ export function CasesView({ onOpenNewCase }: { onOpenNewCase?: () => void }) {
 
         <div
           ref={listTopRef}
-          className="bg-white rounded-xl border border-slate-200/80 shadow-none overflow-hidden scroll-mt-4"
+          className="scroll-mt-4 space-y-3 md:space-y-0 md:bg-white md:rounded-xl md:border md:border-slate-200/80 md:shadow-none md:overflow-hidden"
         >
           <CasesMobileList
             cases={paginatedCases}
@@ -305,6 +305,17 @@ export function CasesView({ onOpenNewCase }: { onOpenNewCase?: () => void }) {
             totalItems={totalItems}
             onPageChange={setPage}
             onPageSizeChange={setPageSize}
+            variant="standalone"
+            className="md:hidden"
+          />
+          <DataPagination
+            page={page}
+            pageSize={pageSize}
+            totalItems={totalItems}
+            onPageChange={setPage}
+            onPageSizeChange={setPageSize}
+            variant="attached"
+            className="hidden md:block"
           />
         </div>
       </motion.div>
