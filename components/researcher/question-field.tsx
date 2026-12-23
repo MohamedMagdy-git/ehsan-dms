@@ -49,7 +49,7 @@ export function QuestionField({
           rows={4}
           value={strVal}
           onChange={(e) => onChange(e.target.value)}
-          placeholder="اكتب التفاصيل هنا..."
+          placeholder={question.placeholder || 'اكتب التفاصيل هنا...'}
           className="w-full min-h-[116px] p-3.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus-visible:border-[#005756] focus-visible:ring-2 focus-visible:ring-[#005756]/20 transition-colors resize-y"
         />
         <VoiceDictationCard value={strVal} onChange={(next) => onChange(next)} />

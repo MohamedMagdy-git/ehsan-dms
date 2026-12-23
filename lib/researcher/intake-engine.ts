@@ -48,6 +48,7 @@ export interface Question {
   opts?: string[];
   docs?: string[];
   who?: string;
+  placeholder?: string;
   unit?: string;
   exclusive?: string;
   n?: number;
@@ -91,7 +92,13 @@ export function buildQuestions(a: Answers): Question[] {
   const s1 = 'أسباب المساعدة';
   qs.push(
     { id: 'aid_reasons', section: s1, type: 'multi', label: 'أسباب طلب المساعدة', opts: Object.values(AidReason), required: true },
-    { id: 'referral_source', section: s1, type: 'text', label: 'جهة أو طريقة الترشيح' },
+    {
+      id: 'referral_source',
+      section: s1,
+      type: 'long',
+      label: 'جهة أو طريقة الترشيح',
+      placeholder: 'مثال: رشّحها إمام مسجد النور، أو أبلغ عنها أحد الجيران',
+    },
   );
 
   // 2. عائل الأسرة

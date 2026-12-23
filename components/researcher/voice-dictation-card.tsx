@@ -47,7 +47,7 @@ export function VoiceDictationCard({
         onClick={toggleListening}
         aria-pressed={isListening}
         aria-label={isListening ? 'إيقاف الإملاء الصوتي' : 'تحدث بدلاً من الكتابة'}
-        className="w-full text-right rounded-2xl bg-[#005756]/[0.06] border border-[#005756]/15 p-3.5 flex items-center gap-3.5 transition-colors hover:bg-[#005756]/[0.09] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+        className="w-full text-right rounded-2xl bg-[#F0F7F5] border border-[#005756]/15 p-3.5 flex items-center gap-3.5 transition-colors hover:bg-[#E7F2EF] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
       >
         <span className="relative w-11 h-11 rounded-full bg-[#005756] text-white flex items-center justify-center shrink-0">
           {isListening && (

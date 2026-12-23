@@ -229,35 +229,40 @@ export function IntakeView({
         {!hideHeader && (
           <header className="sticky top-0 z-30 bg-white border-b border-slate-100">
             <div className="h-14 px-4 flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={handleRequestClose}
-                aria-label="إغلاق الاستمارة"
-                className="w-9 h-9 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 flex items-center justify-center transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/25"
-              >
-                <X size={18} aria-hidden="true" />
-              </button>
+              <div className="flex items-center gap-2 min-w-0">
+                <button
+                  type="button"
+                  onClick={handleRequestClose}
+                  aria-label="إغلاق الاستمارة"
+                  className="w-9 h-9 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 flex items-center justify-center transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/25"
+                >
+                  <X size={18} aria-hidden="true" />
+                </button>
 
-              <button
-                type="button"
-                onClick={() => setIsStepsDrawerOpen(true)}
-                aria-label="فتح فهرس الخطوات والأقسام"
-                className="h-9 px-2.5 rounded-xl hover:bg-slate-50 text-slate-700 inline-flex items-center gap-1 text-xs font-bold tabular-nums whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/25"
-              >
-                <span>الخطوة {currentStepNumber} من {totalSteps}</span>
-                <ChevronDown size={14} className="text-slate-400" aria-hidden="true" />
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setIsStepsDrawerOpen(true)}
+                  aria-label="فتح فهرس الخطوات والأقسام"
+                  className="h-9 px-2.5 rounded-xl hover:bg-slate-50 text-slate-700 inline-flex items-center gap-1 text-xs font-bold tabular-nums whitespace-nowrap transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/25"
+                >
+                  <span>الخطوة {currentStepNumber} من {totalSteps}</span>
+                  <ChevronDown size={14} className="text-slate-400" aria-hidden="true" />
+                </button>
+              </div>
 
               <span
                 key={activeSectionLabel}
-                className="rounded-full bg-[#005756]/[0.08] text-[#005756] px-3 py-1 text-[11px] font-bold truncate max-w-[128px] animate-in fade-in zoom-in-95 duration-300 ease-out motion-reduce:animate-none"
+                className="rounded-full bg-[#005756]/[0.08] text-[#005756] px-3 py-1 text-[11px] font-bold truncate max-w-[128px] shrink-0 animate-in fade-in zoom-in-95 duration-300 ease-out motion-reduce:animate-none"
               >
                 {activeSectionLabel}
               </span>
             </div>
 
-            <div className="w-full h-1 bg-slate-100 overflow-hidden">
-              <div className="h-1 bg-[#005756] transition-all duration-300" style={{ width: `${progressPercent}%` }} />
+            <div className="mx-4 mb-2.5 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-[#005756] rounded-full transition-all duration-300"
+                style={{ width: `${progressPercent}%` }}
+              />
             </div>
           </header>
         )}
