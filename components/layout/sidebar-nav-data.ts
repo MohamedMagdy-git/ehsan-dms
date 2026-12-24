@@ -6,6 +6,7 @@ import {
   HeartHandshake,
   Calculator,
   UserCheck,
+  UserSearch,
   FileSpreadsheet,
   Sliders,
 } from 'lucide-react';
@@ -68,7 +69,7 @@ export function buildAdminNavGroups({
         {
           id: 'researcher-profile',
           label: NAVIGATION_SECTIONS['researcher-profile'].sidebarLabel,
-          icon: UserCheck,
+          icon: UserSearch,
           badge: null,
         },
       ],

@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import { useApp } from '@/context/app-context';
 import { Menu, Plus } from 'lucide-react';
 import { NetworkStatusBadge } from '@/components/common/network-status-badge';
@@ -24,7 +25,6 @@ export function Header({
   onOpenNewDonation,
   isMobileSidebarOpen = false,
   title,
-  subtitle,
 }: HeaderProps) {
   const {
     activeSection,
@@ -34,24 +34,34 @@ export function Header({
     isSyncing,
   } = useApp();
 
-  const isMobileHeaderHidden = useMobileHeaderAutoHide({
-    lockedVisible: isMobileSidebarOpen,
-    resetKey: activeSection,
-  });
+  const { isHidden: isMobileHeaderHidden, isScrolled } =
+    useMobileHeaderAutoHide({
+      lockedVisible: isMobileSidebarOpen,
+      resetKey: activeSection,
+    });
 
+  const prefersReducedMotion = useReducedMotion();
   const sectionMeta = getSectionMeta(activeSection, 'admin');
   const desktopTitle = title || sectionMeta.headerTitle;
-  const desktopSubtitle = subtitle || sectionMeta.headerDescription;
   const mobileTitle = sectionMeta.mobileTitle || desktopTitle;
 
   return (
     <header
-      className={`h-[calc(3.75rem+env(safe-area-inset-top,0px))] md:h-16 pt-[env(safe-area-inset-top,0px)] md:pt-0 md:py-0 backdrop-blur-md bg-white/90 border-b border-slate-200/70 px-3.5 sm:px-5 lg:px-8 flex items-center justify-between gap-2 sm:gap-4 sticky top-0 z-30 transition-transform duration-300 ease-out motion-reduce:transition-none will-change-transform w-full ${
+      className={`h-[calc(3.75rem+env(safe-area-inset-top,0px))] md:h-16 md:mt-2.5 pt-[env(safe-area-inset-top,0px)] md:pt-0 md:py-0 border-b sticky top-0 z-30 transition-[background-color,border-color,box-shadow,transform] duration-200 ease-out motion-reduce:transition-none will-change-transform w-full ${
+        isScrolled
+          ? 'bg-white/90 backdrop-blur-md border-slate-200/70'
+          : 'bg-transparent border-transparent'
+      } ${
         isMobileHeaderHidden
-          ? '-translate-y-full shadow-none md:translate-y-0 md:shadow-xs md:shadow-slate-900/[0.03]'
-          : 'translate-y-0 shadow-xs shadow-slate-900/[0.03]'
+          ? isScrolled
+            ? '-translate-y-full shadow-none md:translate-y-0 md:shadow-xs md:shadow-slate-900/[0.03]'
+            : '-translate-y-full shadow-none md:translate-y-0 md:shadow-none'
+          : isScrolled
+            ? 'translate-y-0 shadow-xs shadow-slate-900/[0.03]'
+            : 'translate-y-0 shadow-none'
       }`}
     >
+      <div className="max-w-7xl w-full mx-auto h-full px-3.5 sm:px-4 lg:px-8 flex items-center justify-between gap-2 sm:gap-4">
       {/* Zone 1: Mobile toggle & Page Header */}
       <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
         <button
@@ -70,16 +80,44 @@ export function Header({
           </h2>
         </div>
 
-        {/* Desktop Header Title & Subtitle */}
-        <div className="hidden md:flex md:flex-col md:justify-center min-w-0">
-          <h2 className="text-base lg:text-lg font-bold text-slate-800 tracking-tight leading-tight truncate">
-            {desktopTitle}
+        {/* Desktop Header Title */}
+        <div className="hidden md:flex md:items-center min-w-0">
+          <h2 className="text-xl lg:text-[22px] font-semibold text-slate-900 tracking-tight leading-snug max-w-full min-w-0 pb-1">
+            <span className="relative inline-block max-w-full">
+              <span className="block truncate">{desktopTitle}</span>
+              <svg
+                key={activeSection}
+                aria-hidden="true"
+                viewBox="0 0 180 12"
+                preserveAspectRatio="none"
+                fill="none"
+                className="pointer-events-none absolute -bottom-1 right-0 left-0 w-full h-2 text-[#005756]/30"
+              >
+                <motion.path
+                  d="M178 6.4C164 4.2 148 3.3 128 5.2C84 9.5 38 2.5 2 7.5"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  vectorEffect="non-scaling-stroke"
+                  initial={
+                    prefersReducedMotion
+                      ? false
+                      : { pathLength: 0, opacity: 0.4 }
+                  }
+                  animate={{ pathLength: 1, opacity: 1 }}
+                  transition={
+                    prefersReducedMotion
+                      ? { duration: 0 }
+                      : {
+                          duration: 0.55,
+                          ease: [0.22, 1, 0.36, 1],
+                          delay: 0.08,
+                        }
+                  }
+                />
+              </svg>
+            </span>
           </h2>
-          {desktopSubtitle && (
-            <p className="text-xs text-slate-500 truncate max-w-2xl leading-tight mt-0.5">
-              {desktopSubtitle}
-            </p>
-          )}
         </div>
       </div>
 
@@ -123,6 +161,7 @@ export function Header({
             <span>تسجيل حالة جديدة</span>
           </button>
         </div>
+      </div>
       </div>
     </header>
   );

@@ -4,6 +4,7 @@ import React from 'react';
 import { Calendar, Plus, Users, Wallet } from 'lucide-react';
 import { MoneyDisplay } from '@/components/common/money-display';
 import { CustomSelect } from '@/components/ui/custom-select';
+import { EmptyState } from '@/components/shared/empty-state';
 import type { CanonicalCaseStatus, NextCaseLifecycleAction } from '@/lib/case-status';
 
 interface AllocationCycleOption {
@@ -99,33 +100,21 @@ export function AllocationEmptyState({
       </div>
 
       {/* Smart Readiness Setup Card */}
-      <div className="bg-white border border-slate-200/80 rounded-xl shadow-none px-6 py-10 text-center flex flex-col items-center gap-3.5">
-        <div className="w-11 h-11 rounded-full bg-slate-50 border border-slate-200/80 text-slate-400 flex items-center justify-center shrink-0">
-          {hasEligibleCases ? (
-            <Wallet size={20} aria-hidden="true" />
-          ) : (
-            <Users size={20} aria-hidden="true" />
-          )}
-        </div>
-
+      <div className="bg-white border border-slate-200/80 rounded-xl shadow-none">
         {hasEligibleCases ? (
-          <>
-            <div className="space-y-1.5 max-w-md">
-              <h3 className="text-sm font-bold text-slate-900 tracking-tight">
-                لا توجد دورات صرف بعد
-              </h3>
-              <p className="text-xs text-slate-500 leading-relaxed tabular-nums">
-                يوجد {formatApprovedCasesPhrase(eligibleCasesCount)} وجاهزة لتوزيع الميزانية
-              </p>
-            </div>
-
+          <EmptyState
+            icon={Wallet}
+            title="لا توجد دورات صرف بعد"
+            description={`يوجد ${formatApprovedCasesPhrase(eligibleCasesCount)} وجاهزة لتوزيع الميزانية`}
+            className="px-6 py-10"
+          >
             {!hasTreasuryBalance && (
-              <p className="text-xs text-slate-600 bg-slate-50 border border-slate-200/80 rounded-lg px-4 py-2.5 max-w-md leading-relaxed">
+              <p className="mt-3.5 text-xs text-slate-600 bg-slate-50 border border-slate-200/80 rounded-lg px-4 py-2.5 max-w-md leading-relaxed">
                 رصيد الخزينة فارغ حالياً — يمكنك تجهيز مسودة لمعرفة الاحتياج، وإضافة تبرع قبل الاعتماد النهائي.
               </p>
             )}
 
-            <div className="flex items-center justify-center gap-2.5 flex-wrap pt-1">
+            <div className="flex items-center justify-center gap-2.5 flex-wrap mt-4">
               <button
                 type="button"
                 onClick={onPrepareFirstCycle}
@@ -155,21 +144,19 @@ export function AllocationEmptyState({
                 )
               )}
             </div>
-          </>
+          </EmptyState>
         ) : (
-          <>
-            <div className="space-y-1.5 max-w-md">
-              <h3 className="text-sm font-bold text-slate-900 tracking-tight">
-                لا توجد حالات معتمدة للصرف بعد
-              </h3>
-              <p className="text-xs text-slate-500 leading-relaxed tabular-nums">
-                {nextCaseAction.targetStatus
-                  ? nextCaseAction.description
-                  : 'سجّل أول حالة واعتمد ملفها لبدء تجهيز دورة الصرف الشهرية.'}
-              </p>
-            </div>
-
-            <div className="flex items-center justify-center gap-2.5 flex-wrap pt-1">
+          <EmptyState
+            icon={Users}
+            title="لا توجد حالات معتمدة للصرف بعد"
+            description={
+              nextCaseAction.targetStatus
+                ? nextCaseAction.description
+                : 'سجّل أول حالة واعتمد ملفها لبدء تجهيز دورة الصرف الشهرية.'
+            }
+            className="px-6 py-10"
+          >
+            <div className="flex items-center justify-center gap-2.5 flex-wrap mt-4">
               {nextCaseAction.targetStatus ? (
                 <button
                   type="button"
@@ -193,7 +180,7 @@ export function AllocationEmptyState({
                 </button>
               )}
             </div>
-          </>
+          </EmptyState>
         )}
       </div>
     </div>

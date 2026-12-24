@@ -10,6 +10,7 @@ import { Clock, CheckCircle2, FilePlus2, UserPlus, AlertCircle } from 'lucide-re
 import { CaseReviewApprovalModal } from '@/components/cases/case-review-approval-modal';
 import { usePagination } from '@/hooks/use-pagination';
 import { DataPagination } from '@/components/shared/data-pagination';
+import { EmptyState } from '@/components/shared/empty-state';
 import { FieldResearchTaskCard } from './field-research-task-card';
 import { ResearchTabsNav, type ResearchTabId } from './research-tabs-nav';
 import { ResearchVisitsArchive } from './research-visits-archive';
@@ -104,10 +105,13 @@ export function ResearchView() {
     emptySub: string
   ) =>
     list.length === 0 ? (
-      <div className="p-8 text-center bg-white rounded-xl border border-slate-200/80 shadow-none text-slate-500">
-        <CheckCircle2 size={28} className="mx-auto text-slate-400 mb-2" />
-        <p className="font-semibold text-sm text-slate-800">{emptyTitle}</p>
-        {emptySub ? <p className="text-xs text-slate-500 mt-1">{emptySub}</p> : null}
+      <div className="bg-white rounded-xl border border-slate-200/80 shadow-none">
+        <EmptyState
+          icon={CheckCircle2}
+          title={emptyTitle}
+          description={emptySub || undefined}
+          className="py-8 px-4"
+        />
       </div>
     ) : (
       <div ref={taskGridTopRef} className="space-y-4 scroll-mt-4">

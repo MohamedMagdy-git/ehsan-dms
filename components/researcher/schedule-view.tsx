@@ -5,6 +5,7 @@ import { ArrowRight, ArrowUpDown, Inbox, Search } from 'lucide-react';
 import { formatCaseCode } from '@/lib/case-code';
 import { type CanonicalCaseStatus, normalizeCaseStatus } from '@/lib/case-status';
 import type { Case } from '@/types/field-case';
+import { EmptyState } from '@/components/shared/empty-state';
 import { VisitCard } from './visit-card';
 
 type VisitFilterId = 'all' | 'needs_visit' | 'pending_review' | 'approved';
@@ -201,27 +202,29 @@ export function ScheduleView({ cases, onSelectCase, onStartVisit, onBack }: Sche
           ))}
         </div>
       ) : (
-        <div className="rounded-2xl bg-white border border-slate-200/70 px-5 py-10 text-center flex flex-col items-center gap-3">
-          <div className="w-11 h-11 rounded-xl bg-slate-100/80 text-slate-400 flex items-center justify-center">
-            <Inbox size={20} strokeWidth={1.7} aria-hidden="true" />
-          </div>
-          <p className="text-xs font-medium text-slate-600 leading-relaxed max-w-xs">
-            {hasActiveFilters
-              ? 'لا توجد زيارات مطابقة للبحث أو الفلتر المحدد'
-              : 'لا توجد زيارات ميدانية مسجلة حالياً'}
-          </p>
-          {hasActiveFilters && (
-            <button
-              type="button"
-              onClick={() => {
-                setSearchQuery('');
-                setActiveFilter('all');
-              }}
-              className="min-h-[38px] px-4 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
-            >
-              عرض الكل
-            </button>
-          )}
+        <div className="rounded-2xl bg-white border border-slate-200/70">
+          <EmptyState
+            icon={Inbox}
+            title={
+              hasActiveFilters
+                ? 'لا توجد زيارات مطابقة للبحث أو الفلتر المحدد'
+                : 'لا توجد زيارات ميدانية مسجلة حالياً'
+            }
+            className="px-5 py-10"
+          >
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setActiveFilter('all');
+                }}
+                className="mt-3 min-h-[38px] px-4 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
+              >
+                عرض الكل
+              </button>
+            )}
+          </EmptyState>
         </div>
       )}
     </section>

@@ -20,6 +20,7 @@ import {
   type ResearcherDeliveryCycleGroup,
   type ResearcherDeliveryEntry,
 } from '@/lib/researcher/delivery-helpers';
+import { EmptyState } from '@/components/shared/empty-state';
 import { DeliveryConfirmSheet } from './delivery-confirm-sheet';
 import { DeliveryCyclePickerSheet } from './delivery-cycle-picker-sheet';
 
@@ -110,18 +111,13 @@ export function DeliveryView({
       >
         <h1 className="text-xl font-bold text-slate-900 tracking-tight">التسليم</h1>
 
-        <div className="rounded-2xl bg-white border border-slate-200/70 px-5 py-12 text-center flex flex-col items-center gap-3">
-          <span className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center">
-            <HandCoins size={22} strokeWidth={1.7} aria-hidden="true" />
-          </span>
-          <div className="space-y-1 max-w-xs">
-            <h2 className="text-sm font-bold text-slate-800">
-              لا توجد مبالغ معتمدة للتسليم حالياً
-            </h2>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              ستظهر هنا الأسر المسندة إليك فور اعتماد دورة صرف شهرية من الإدارة.
-            </p>
-          </div>
+        <div className="rounded-2xl bg-white border border-slate-200/70">
+          <EmptyState
+            icon={HandCoins}
+            title="لا توجد مبالغ معتمدة للتسليم حالياً"
+            description="ستظهر هنا الأسر المسندة إليك فور اعتماد دورة صرف شهرية من الإدارة."
+            className="px-5 py-12"
+          />
         </div>
       </section>
     );
@@ -272,20 +268,21 @@ export function DeliveryView({
         transition={{ duration: prefersReducedMotion ? 0 : 0.16, ease: 'easeOut' }}
       >
         {visibleItems.length === 0 ? (
-          <div className="rounded-2xl bg-white border border-slate-200/70 px-5 py-10 text-center flex flex-col items-center gap-2.5">
-            <span className="w-11 h-11 rounded-2xl bg-slate-100 text-[#005756] flex items-center justify-center">
-              <CheckCircle2 size={21} strokeWidth={1.8} aria-hidden="true" />
-            </span>
-            <p className="text-sm font-bold text-slate-800">
-              {activeFilter === 'pending'
-                ? 'تم تسليم جميع الأسر في هذه الدورة'
-                : 'لم يتم تسليم أي أسرة بعد'}
-            </p>
-            <p className="text-xs text-slate-500 leading-relaxed max-w-xs">
-              {activeFilter === 'pending'
-                ? 'يمكنك مراجعة السجل أو تعديل التواريخ من تبويب «تم التسليم».'
-                : 'ابدأ بتأكيد تسليم الأسر من تبويب «بانتظار التسليم».'}
-            </p>
+          <div className="rounded-2xl bg-white border border-slate-200/70">
+            <EmptyState
+              icon={CheckCircle2}
+              title={
+                activeFilter === 'pending'
+                  ? 'تم تسليم جميع الأسر في هذه الدورة'
+                  : 'لم يتم تسليم أي أسرة بعد'
+              }
+              description={
+                activeFilter === 'pending'
+                  ? 'يمكنك مراجعة السجل أو تعديل التواريخ من تبويب «تم التسليم».'
+                  : 'ابدأ بتأكيد تسليم الأسر من تبويب «بانتظار التسليم».'
+              }
+              className="px-5 py-10"
+            />
           </div>
         ) : (
           <div className="space-y-3">

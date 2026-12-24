@@ -311,8 +311,8 @@ export function DashboardView() {
         transition={sectionTransition}
         className="space-y-6"
       >
-        {/* Inspirational Quranic Guidance Card tailored to current role */}
-      <RoleInspirationalCard />
+      {/* Inspirational Quranic Guidance Card tailored to current role */}
+      <RoleInspirationalCard headerMode="greeting" />
 
       {/* Day-0 Setup Guide (Auto-hides when all 4 steps complete or dismissed) */}
       <AdminSetupGuideCard

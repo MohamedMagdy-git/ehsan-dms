@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 const MOBILE_MAX_WIDTH_PX = 767;
 const TOP_REVEAL_THRESHOLD_PX = 16;
 const SCROLL_DELTA_THRESHOLD_PX = 8;
+const SCROLLED_THRESHOLD_PX = 10;
 
 function getDocumentScrollTop(): number {
   if (typeof window === 'undefined') return 0;
@@ -35,11 +36,17 @@ interface UseMobileHeaderAutoHideOptions {
   resetKey?: string;
 }
 
+interface UseMobileHeaderAutoHideResult {
+  isHidden: boolean;
+  isScrolled: boolean;
+}
+
 export function useMobileHeaderAutoHide({
   lockedVisible = false,
   resetKey,
-}: UseMobileHeaderAutoHideOptions = {}): boolean {
+}: UseMobileHeaderAutoHideOptions = {}): UseMobileHeaderAutoHideResult {
   const [hiddenByScroll, setHiddenByScroll] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
   const [prevResetKey, setPrevResetKey] = useState(resetKey);
 
   const lastScrollYRef = useRef(0);
@@ -59,7 +66,13 @@ export function useMobileHeaderAutoHide({
   }, [lockedVisible]);
 
   useEffect(() => {
-    lastScrollYRef.current = Math.max(0, getDocumentScrollTop());
+    if (typeof window === 'undefined') return;
+    const rafId = window.requestAnimationFrame(() => {
+      const currentY = Math.max(0, getDocumentScrollTop());
+      lastScrollYRef.current = currentY;
+      setIsScrolled(currentY > SCROLLED_THRESHOLD_PX);
+    });
+    return () => window.cancelAnimationFrame(rafId);
   }, [resetKey]);
 
   useEffect(() => {
@@ -70,14 +83,16 @@ export function useMobileHeaderAutoHide({
     const evaluateScroll = () => {
       rafIdRef.current = null;
 
-      if (window.innerWidth > MOBILE_MAX_WIDTH_PX) {
-        setHiddenByScroll(false);
-        lastScrollYRef.current = Math.max(0, getDocumentScrollTop());
-        return;
-      }
-
       const rawY = getDocumentScrollTop();
       const currentY = Math.max(0, rawY);
+
+      setIsScrolled(currentY > SCROLLED_THRESHOLD_PX);
+
+      if (window.innerWidth > MOBILE_MAX_WIDTH_PX) {
+        setHiddenByScroll(false);
+        lastScrollYRef.current = currentY;
+        return;
+      }
 
       if (lockedRef.current) {
         lastScrollYRef.current = currentY;
@@ -121,11 +136,15 @@ export function useMobileHeaderAutoHide({
     };
 
     const handleResize = () => {
+      const currentY = Math.max(0, getDocumentScrollTop());
+      setIsScrolled(currentY > SCROLLED_THRESHOLD_PX);
       if (window.innerWidth > MOBILE_MAX_WIDTH_PX) {
         setHiddenByScroll(false);
       }
-      lastScrollYRef.current = Math.max(0, getDocumentScrollTop());
+      lastScrollYRef.current = currentY;
     };
+
+    rafIdRef.current = window.requestAnimationFrame(evaluateScroll);
 
     window.addEventListener('scroll', handleScroll, { passive: true });
     document.body.addEventListener('scroll', handleScroll, { passive: true });
@@ -142,5 +161,8 @@ export function useMobileHeaderAutoHide({
     };
   }, []);
 
-  return !lockedVisible && hiddenByScroll;
+  return {
+    isHidden: !lockedVisible && hiddenByScroll,
+    isScrolled,
+  };
 }

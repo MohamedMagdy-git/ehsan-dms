@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { MessageSquareText, Send } from 'lucide-react';
+import { EmptyState } from '@/components/shared/empty-state';
 import type { CaseNote } from '@/types';
 
 interface NotesTabProps {
@@ -36,10 +37,13 @@ export function NotesTab({ notes, researcherName, onSendNote }: NotesTabProps) {
     <div className="space-y-3">
       {/* Live Conversation Feed */}
       {notes.length === 0 ? (
-        <div className="rounded-2xl bg-white border border-slate-200/70 p-6 text-center text-xs text-slate-500 flex flex-col items-center gap-2">
-          <MessageSquareText size={20} className="text-slate-400" aria-hidden="true" />
-          <p className="font-semibold text-slate-700">لا توجد ملاحظات مسجلة بعد</p>
-          <span>يمكنك إرسال ملاحظة أو رد لفريق المراجعة وسيظهر لديهم فوراً.</span>
+        <div className="rounded-2xl bg-white border border-slate-200/70">
+          <EmptyState
+            icon={MessageSquareText}
+            title="لا توجد ملاحظات مسجلة بعد"
+            description="يمكنك إرسال ملاحظة أو رد لفريق المراجعة وسيظهر لديهم فوراً."
+            compact
+          />
         </div>
       ) : (
         <div className="space-y-2.5">

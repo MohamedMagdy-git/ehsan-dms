@@ -20,6 +20,7 @@ import type { ResearcherNotificationItem } from '@/lib/researcher/notifications'
 import { Case, CaseStatus } from '@/types/field-case';
 import { IhsanLogo } from '@/components/ui/ihsan-logo';
 import { RoleInspirationalCard } from '@/components/common/role-inspirational-card';
+import { EmptyState } from '@/components/shared/empty-state';
 import { useAuth } from '@/context/auth-context';
 import { CaseCard } from './case-card';
 import { HomeUtilityHeader } from './home-utility-header';
@@ -271,31 +272,32 @@ export function HomeView({
             ))}
           </div>
         ) : activeCount === 0 ? (
-          <div className="rounded-xl bg-white border border-slate-200/70 px-5 py-6 text-center flex flex-col items-center gap-2.5">
-            <div className="w-10 h-10 rounded-full bg-slate-50 border border-slate-200/80 text-slate-400 flex items-center justify-center shrink-0">
-              <ClipboardList size={18} aria-hidden="true" />
-            </div>
-            <div className="space-y-1 max-w-xs">
-              <p className="text-sm font-semibold text-slate-800">
-                لا توجد حالات مسندة لك حالياً
-              </p>
-              <p className="text-xs text-slate-500 leading-relaxed">
-                يمكنك تسجيل أول حالة ميدانياً الآن، أو انتظار إسناد الحالات من الإدارة.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={onNewCase}
-              className="mt-1 min-h-[38px] px-4 py-2 bg-[#005756] hover:bg-[#004746] text-white text-xs font-semibold rounded-lg inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/30"
+          <div className="rounded-xl bg-white border border-slate-200/70">
+            <EmptyState
+              icon={ClipboardList}
+              title="لا توجد حالات مسندة لك حالياً"
+              description="يمكنك تسجيل أول حالة ميدانياً الآن، أو انتظار إسناد الحالات من الإدارة."
+              compact
+              className="px-5 py-6"
             >
-              <Plus size={14} aria-hidden="true" className="shrink-0" />
-              <span>تسجيل حالة جديدة</span>
-            </button>
+              <button
+                type="button"
+                onClick={onNewCase}
+                className="mt-3 min-h-[38px] px-4 py-2 bg-[#005756] hover:bg-[#004746] text-white text-xs font-semibold rounded-lg inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/30"
+              >
+                <Plus size={14} aria-hidden="true" className="shrink-0" />
+                <span>تسجيل حالة جديدة</span>
+              </button>
+            </EmptyState>
           </div>
         ) : (
-          <div className="rounded-xl bg-white border border-slate-200/70 p-5 text-center flex flex-col items-center gap-2 text-xs text-slate-500">
-            <CheckCircle2 size={20} className="text-[#005756]" aria-hidden="true" />
-            <span>لا توجد حالات مطابقة حالياً</span>
+          <div className="rounded-xl bg-white border border-slate-200/70">
+            <EmptyState
+              icon={CheckCircle2}
+              title="لا توجد حالات مطابقة حالياً"
+              compact
+              className="px-5 py-5"
+            />
           </div>
         )}
       </section>

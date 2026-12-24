@@ -12,6 +12,7 @@ export interface EmptyStateProps {
   onAction?: () => void;
   compact?: boolean;
   className?: string;
+  children?: React.ReactNode;
 }
 
 export function EmptyState({
@@ -22,6 +23,7 @@ export function EmptyState({
   onAction,
   compact = false,
   className,
+  children,
 }: EmptyStateProps) {
   return (
     <div
@@ -34,10 +36,10 @@ export function EmptyState({
       <div
         className={cn(
           'rounded-full bg-slate-50 border border-slate-200/80 text-slate-400 flex items-center justify-center mb-2.5 shrink-0',
-          compact ? 'w-9 h-9' : 'w-10 h-10'
+          compact ? 'w-10 h-10' : 'w-11 h-11'
         )}
       >
-        <Icon size={compact ? 17 : 18} aria-hidden="true" />
+        <Icon size={compact ? 18 : 20} strokeWidth={1.5} aria-hidden="true" />
       </div>
 
       <p className="text-sm font-semibold text-slate-700">{title}</p>
@@ -57,6 +59,8 @@ export function EmptyState({
           {actionLabel}
         </button>
       )}
+
+      {children}
     </div>
   );
 }

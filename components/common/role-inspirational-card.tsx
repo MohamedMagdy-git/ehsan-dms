@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { BookOpen, RefreshCw } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useApp } from '@/context/app-context';
+import { useAuth } from '@/context/auth-context';
 import type { AppUserRole } from '@/types';
 import {
   INSPIRATIONAL_CARDS,
@@ -30,6 +31,45 @@ const RESEARCHER_SIGNATURE_PHRASES = [
   'إحسان',
   'هل جزاء الإحسان إلا الإحسان',
 ] as const;
+
+function subscribeGreetingWindow(callback: () => void): () => void {
+  const id = window.setInterval(callback, 60_000);
+  return () => window.clearInterval(id);
+}
+
+function getGreetingWindowSnapshot(): string {
+  const now = new Date();
+  const period = now.getHours() < 12 ? 'am' : 'pm';
+  return `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}-${period}`;
+}
+
+function getServerGreetingWindowSnapshot(): string {
+  return 'ssr';
+}
+
+function formatHijriDate(date: Date): string {
+  const options: Intl.DateTimeFormatOptions = {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  };
+  try {
+    return new Intl.DateTimeFormat(
+      'ar-EG-u-ca-islamic-umalqura-nu-latn',
+      options
+    ).format(date);
+  } catch {
+    try {
+      return new Intl.DateTimeFormat(
+        'ar-EG-u-ca-islamic-nu-latn',
+        options
+      ).format(date);
+    } catch {
+      return new Intl.DateTimeFormat('ar-EG-u-nu-latn', options).format(date);
+    }
+  }
+}
 
 function ResearcherCompactSignature({
   overImage,
@@ -179,6 +219,7 @@ interface RoleInspirationalCardProps {
   role?: AppUserRole;
   variant?: 'default' | 'compact';
   showImage?: boolean;
+  headerMode?: 'role' | 'greeting';
   className?: string;
 }
 
@@ -186,13 +227,34 @@ export function RoleInspirationalCard({
   role,
   variant = 'default',
   showImage = true,
+  headerMode = 'role',
   className = '',
 }: RoleInspirationalCardProps) {
   const { currentUserRole } = useApp();
+  const { user } = useAuth();
   const activeRole = role || currentUserRole;
   const roleConfig = ROLE_CARD_CONFIGS[activeRole] || ROLE_CARD_CONFIGS.admin;
   const [quoteOffset, setQuoteOffset] = useState(0);
   const [compactImageFailed, setCompactImageFailed] = useState(false);
+
+  const greetingSnapshot = useSyncExternalStore(
+    subscribeGreetingWindow,
+    getGreetingWindowSnapshot,
+    getServerGreetingWindowSnapshot
+  );
+
+  const hijriDateLabel = useMemo(() => {
+    if (greetingSnapshot === 'ssr') return null;
+    return formatHijriDate(new Date());
+  }, [greetingSnapshot]);
+
+  const userDisplayName = user.name?.trim() || 'المستخدم';
+  const greetingLabel =
+    greetingSnapshot === 'ssr'
+      ? `أهلاً، ${userDisplayName}`
+      : greetingSnapshot.endsWith('-am')
+        ? `صباح الخير، ${userDisplayName}`
+        : `مساء الخير، ${userDisplayName}`;
 
   if (variant === 'compact') {
     const quotes = roleConfig.quotes;
@@ -300,14 +362,27 @@ export function RoleInspirationalCard({
         {/* 1. Content Panel (الجانب الأيمن للنصوص في RTL) */}
         <div className="p-5 sm:p-6 flex flex-col justify-between space-y-4 min-w-0 flex-1">
           <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex items-center gap-2 text-xs text-slate-700">
-              <span className="flex items-center gap-1.5 font-bold text-slate-900 tracking-tight">
-                <BookOpen size={14} className="text-slate-400 shrink-0" />
-                <span>{cardData.roleBadge}</span>
-              </span>
-              <span className="text-slate-300 select-none">·</span>
-              <span className="text-slate-600 font-semibold">{cardData.themeLabel}</span>
-            </div>
+            {headerMode === 'greeting' ? (
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                <span className="text-sm font-semibold text-slate-800 tracking-tight whitespace-nowrap">
+                  {greetingLabel}
+                </span>
+                {hijriDateLabel && (
+                  <span className="rounded-full bg-slate-100/80 border border-slate-200/50 px-2.5 py-1 text-xs text-slate-600 tabular-nums whitespace-nowrap">
+                    {hijriDateLabel}
+                  </span>
+                )}
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 text-xs text-slate-700">
+                <span className="flex items-center gap-1.5 font-bold text-slate-900 tracking-tight">
+                  <BookOpen size={14} className="text-slate-400 shrink-0" />
+                  <span>{cardData.roleBadge}</span>
+                </span>
+                <span className="text-slate-300 select-none">·</span>
+                <span className="text-slate-600 font-semibold">{cardData.themeLabel}</span>
+              </div>
+            )}
 
             <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200/80 text-xs font-medium">
               {cardData.reference}

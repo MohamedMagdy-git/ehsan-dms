@@ -11,7 +11,7 @@ export const NAVIGATION_SECTIONS: Record<string, SectionMeta> = {
     id: 'dashboard',
     sidebarLabel: 'الصفحة الرئيسية',
     mobileTitle: 'الرئيسية',
-    headerTitle: 'الصفحة الرئيسية وأبرز الأرقام',
+    headerTitle: 'الصفحة الرئيسية',
     headerDescription: 'متابعة حركة المساعدات، الصناديق، والحالات النشطة بشكل مباشر وموجز.',
   },
   cases: {
@@ -106,7 +106,7 @@ export function getSectionMeta(sectionId: string, role?: string): SectionMeta {
       id: sectionId,
       sidebarLabel: 'لوحة التحكم',
       mobileTitle: 'الرئيسية',
-      headerTitle: 'الصفحة الرئيسية وأبرز الأرقام',
+      headerTitle: 'الصفحة الرئيسية',
       headerDescription: 'إدارة ومتابعة منظومة إحسان للتكافل الاجتماعي.',
     };
 
