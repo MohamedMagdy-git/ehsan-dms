@@ -406,9 +406,11 @@ export function RoleInspirationalCard({
               <IconComponent size={14} className="text-slate-400" />
             </div>
             <p className="min-w-0 text-slate-600">
-              <strong className="text-slate-800 font-semibold ml-1">
-                {cardData.reflectionTitle}:
-              </strong>
+              {headerMode !== 'greeting' && cardData.reflectionTitle && (
+                <strong className="text-slate-800 font-semibold ml-1">
+                  {cardData.reflectionTitle}:
+                </strong>
+              )}
               {cardData.reflectionText}
             </p>
           </div>
