@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useReducedMotion } from 'motion/react';
 import {
   CheckCircle2,
   ChevronLeft,
@@ -18,7 +19,6 @@ import {
 } from '@/lib/researcher/assignment';
 import type { ResearcherNotificationItem } from '@/lib/researcher/notifications';
 import { Case, CaseStatus } from '@/types/field-case';
-import { IhsanLogo } from '@/components/ui/ihsan-logo';
 import { RoleInspirationalCard } from '@/components/common/role-inspirational-card';
 import { EmptyState } from '@/components/shared/empty-state';
 import { useAuth } from '@/context/auth-context';
@@ -47,9 +47,35 @@ export function HomeView({
   onMarkAlertsRead,
 }: HomeViewProps) {
   const { user } = useAuth();
+  const prefersReducedMotion = useReducedMotion();
   const [activeFilter, setActiveFilter] = useState<FollowUpFilter>(null);
+  const [isLaunching, setIsLaunching] = useState(false);
+  const launchTimerRef = useRef<number | null>(null);
   const resolvedResearcherName =
     researcherName?.trim() || user?.name?.trim() || 'الباحث الميداني';
+
+  useEffect(() => {
+    return () => {
+      if (launchTimerRef.current !== null) {
+        window.clearTimeout(launchTimerRef.current);
+        launchTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  const handleStartNewCase = () => {
+    if (launchTimerRef.current !== null) return;
+    if (prefersReducedMotion) {
+      onNewCase();
+      return;
+    }
+    setIsLaunching(true);
+    launchTimerRef.current = window.setTimeout(() => {
+      launchTimerRef.current = null;
+      onNewCase();
+      setIsLaunching(false);
+    }, 380);
+  };
 
   const {
     adminAssignedCount,
@@ -118,27 +144,60 @@ export function HomeView({
           onMarkAlertsRead={onMarkAlertsRead}
         />
 
-        {/* Centered Action Hero Card (Calm Brand Petrol Surface + Subtle Logo Watermark) */}
+        {/* Centered Action Hero Card (Calm Brand Petrol Surface + Diagonal Organic Waves) */}
         <button
           type="button"
-          onClick={onNewCase}
+          onClick={handleStartNewCase}
           aria-label="بدء حالة جديدة — اضغط هنا وأجب على الأسئلة خطوة بخطوة"
           className="group relative block w-full overflow-hidden rounded-3xl bg-gradient-to-br from-[#005756] to-[#004746] text-white px-6 py-5 text-center shadow-sm border border-[#004746]/30 cursor-pointer active:scale-[0.99] transition-transform duration-150 ease-out select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/40"
         >
-          <div
+          {/* Organic Wave: Top-Left Corner */}
+          <svg
             aria-hidden="true"
-            className="pointer-events-none select-none absolute -bottom-7 -left-6 opacity-[0.07]"
+            viewBox="0 0 260 160"
+            preserveAspectRatio="none"
+            className={`pointer-events-none select-none absolute top-0 left-0 w-[68%] max-w-[280px] h-[110%] text-white transition-[transform,opacity] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none will-change-transform ${
+              isLaunching
+                ? 'translate-x-[36%] translate-y-[20%] scale-[1.22] opacity-[0.11]'
+                : 'translate-x-0 translate-y-0 scale-100 opacity-[0.07]'
+            }`}
           >
-            <IhsanLogo variant="white" className="w-32 h-32" />
-          </div>
+            <path
+              d="M0 0H236C204 28 188 58 140 74C90 91 62 122 0 148Z"
+              fill="currentColor"
+            />
+          </svg>
+
+          {/* Organic Wave: Bottom-Right Corner */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 260 160"
+            preserveAspectRatio="none"
+            className={`pointer-events-none select-none absolute bottom-0 right-0 w-[68%] max-w-[280px] h-[110%] text-white transition-[transform,opacity] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none will-change-transform ${
+              isLaunching
+                ? '-translate-x-[36%] -translate-y-[20%] scale-[1.22] opacity-[0.11]'
+                : 'translate-x-0 translate-y-0 scale-100 opacity-[0.07]'
+            }`}
+          >
+            <path
+              d="M260 160H24C56 132 72 102 120 86C170 69 198 38 260 12Z"
+              fill="currentColor"
+            />
+          </svg>
 
           <div className="relative z-10">
             <span
               aria-hidden="true"
-              className="w-12 h-12 mx-auto rounded-full bg-white/15 group-hover:bg-white/20 backdrop-blur-xs border border-white/20 flex items-center justify-center text-white transition-all duration-200 group-active:scale-95"
+              className={`w-12 h-12 mx-auto rounded-full backdrop-blur-xs border border-white/20 flex items-center justify-center text-white transition-[transform,background-color] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                isLaunching
+                  ? 'scale-110 bg-white/25'
+                  : 'bg-white/15 group-hover:bg-white/20 group-active:scale-95'
+              }`}
             >
               <Plus
-                className="w-6 h-6 stroke-[2.2] group-hover:rotate-90 transition-transform duration-300"
+                className={`w-6 h-6 stroke-[2.2] transition-transform duration-300 motion-reduce:transition-none ${
+                  isLaunching ? 'rotate-90' : 'group-hover:rotate-90'
+                }`}
                 aria-hidden="true"
               />
             </span>
