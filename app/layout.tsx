@@ -6,7 +6,7 @@ import { ToastProvider } from '@/context/toast-context';
 
 const vazirmatn = Vazirmatn({
   subsets: ['arabic', 'latin'],
-  weight: ['400', '500', '600', '700'],
+  weight: 'variable',
   variable: '--font-vazirmatn',
   display: 'swap',
 });
@@ -105,7 +105,7 @@ export default function RootLayout({
         <meta name="color-scheme" content="light" />
       </head>
       <body
-        className="h-full bg-[var(--app-canvas)] text-slate-900 antialiased selection:bg-[var(--brand-primary)] selection:text-white overflow-x-hidden w-full"
+        className="h-full font-sans bg-[var(--app-canvas)] text-slate-900 antialiased selection:bg-[var(--brand-primary)] selection:text-white overflow-x-hidden w-full"
         suppressHydrationWarning
       >
         <ToastProvider>

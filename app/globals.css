@@ -13,9 +13,9 @@
   font-family: var(--font-aref-ruqaa), serif;
 }
 
-@theme {
+@theme inline {
   --font-sans: var(--font-vazirmatn), system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: var(--font-sans);
+  --font-mono: var(--font-vazirmatn), system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --animate-orb-drift-a: ehsan-orb-drift-a 14s ease-in-out infinite;
   --animate-orb-drift-b: ehsan-orb-drift-b 18s ease-in-out infinite;
   --animate-splash-pulse: ehsan-splash-pulse 0.9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
@@ -60,7 +60,7 @@
     background-color: var(--app-canvas);
     color: #1E293B;
     -webkit-font-smoothing: antialiased;
-    letter-spacing: -0.01em;
+    letter-spacing: 0;
   }
 }
 
