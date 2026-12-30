@@ -24,6 +24,50 @@ import { useAuth } from '@/context/auth-context';
 import { CaseCard } from './case-card';
 import { HomeUtilityHeader } from './home-utility-header';
 
+const AMBIENT_SURVEY_PHRASES: ReadonlyArray<{
+  text: string;
+  positionClass: string;
+  duration: string;
+  delay: string;
+}> = [
+  {
+    text: 'أسباب طلب المساعدة',
+    positionClass: 'top-2.5 right-3',
+    duration: '17s',
+    delay: '-1s',
+  },
+  {
+    text: 'الحالة الاجتماعية',
+    positionClass: 'top-9 right-5',
+    duration: '19s',
+    delay: '-7s',
+  },
+  {
+    text: 'التغطية الصحية',
+    positionClass: 'top-15 right-2.5',
+    duration: '18s',
+    delay: '-13s',
+  },
+  {
+    text: 'نوع السكن',
+    positionClass: 'bottom-15 left-2.5',
+    duration: '18s',
+    delay: '-4s',
+  },
+  {
+    text: 'الدخل الشهري الثابت',
+    positionClass: 'bottom-9 left-5',
+    duration: '20s',
+    delay: '-10s',
+  },
+  {
+    text: 'درجة الأولوية المقترحة',
+    positionClass: 'bottom-2.5 left-3',
+    duration: '17s',
+    delay: '-15s',
+  },
+];
+
 export interface HomeViewProps {
   cases: Case[];
   notifications: ResearcherNotificationItem[];
@@ -177,6 +221,50 @@ export function HomeView({
                 <circle cx="346" cy="74" r="6" stroke="#FFFFFF" strokeOpacity="0.22" strokeWidth="1" />
                 <circle cx="346" cy="74" r="2.2" fill="#FFFFFF" fillOpacity="0.45" />
               </svg>
+            </div>
+            {/* طبقة العبارات الهادئة من أسئلة الاستمارة الفعلية */}
+            <div
+              className="pointer-events-none absolute inset-0"
+              aria-hidden="true"
+              style={{
+                WebkitMaskImage:
+                  'radial-gradient(ellipse 52% 65% at 50% 52%, transparent 38%, black 100%)',
+                maskImage:
+                  'radial-gradient(ellipse 52% 65% at 50% 52%, transparent 38%, black 100%)',
+              }}
+            >
+              <style>{`
+                @keyframes ehsan-ambient-whisper {
+                  0%, 100% { opacity: 0; }
+                  10%, 24% { opacity: 0.12; }
+                  36% { opacity: 0; }
+                }
+                .ehsan-ambient-whisper {
+                  opacity: 0;
+                  animation-name: ehsan-ambient-whisper;
+                  animation-timing-function: ease-in-out;
+                  animation-iteration-count: infinite;
+                  will-change: opacity;
+                }
+                @media (prefers-reduced-motion: reduce) {
+                  .ehsan-ambient-whisper {
+                    animation: none;
+                    opacity: 0;
+                  }
+                }
+              `}</style>
+              {AMBIENT_SURVEY_PHRASES.map((phrase) => (
+                <span
+                  key={phrase.text}
+                  className={`ehsan-ambient-whisper absolute ${phrase.positionClass} text-[10px] font-medium text-white whitespace-nowrap px-2 py-0.5 rounded-full border border-white/40`}
+                  style={{
+                    animationDuration: phrase.duration,
+                    animationDelay: phrase.delay,
+                  }}
+                >
+                  {phrase.text}
+                </span>
+              ))}
             </div>
           </div>
 
