@@ -117,43 +117,73 @@ export function HomeView({
           onMarkAlertsRead={onMarkAlertsRead}
         />
 
-        {/* Centered Action Hero Card (Calm Brand Petrol Surface + Static Corner Organic Waves) */}
+        {/* Centered Action Hero Card (Topographic Field Contours) */}
         <button
           type="button"
           onClick={onNewCase}
           aria-label="بدء حالة جديدة — اضغط هنا وأجب على الأسئلة خطوة بخطوة"
-          className="group relative block w-full overflow-hidden rounded-3xl bg-gradient-to-br from-[#005756] to-[#004746] text-white px-6 py-5 text-center shadow-sm border border-[#004746]/30 cursor-pointer active:scale-[0.98] transition-transform duration-150 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/40"
+          className="group relative block w-full overflow-hidden rounded-3xl bg-[#005756] text-white px-6 py-5 text-center shadow-sm border border-[#004746]/30 ring-1 ring-inset ring-white/10 cursor-pointer active:scale-[0.98] transition-transform duration-150 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#005756]/40"
         >
-          {/* Static Organic Wave: Top-Left Corner */}
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 220 140"
-            preserveAspectRatio="none"
-            className="pointer-events-none select-none absolute top-0 left-0 w-[52%] max-w-[210px] h-[95%] text-white opacity-[0.05]"
-          >
-            <path
-              d="M0 0H188C160 22 142 48 104 64C66 80 42 104 0 124Z"
-              fill="currentColor"
-            />
-          </svg>
+          <div className="pointer-events-none select-none absolute inset-0" aria-hidden="true">
+            {/* طبقة الطبقات اللونية (#004746) لصناعة عمق حقيقي بالدرجات */}
+            <svg
+              viewBox="0 0 400 200"
+              preserveAspectRatio="xMidYMid slice"
+              className="pointer-events-none absolute inset-0 h-full w-full"
+              aria-hidden="true"
+            >
+              {/* الزاوية السفلية اليسرى */}
+              <path d="M 0 44 C 56 30, 106 78, 152 200 L 0 200 Z" fill="#004746" fillOpacity="0.24" />
+              <path d="M 0 78 C 46 66, 90 106, 126 200 L 0 200 Z" fill="#004746" fillOpacity="0.30" />
+              <path d="M 0 142 C 28 134, 54 158, 72 200 L 0 200 Z" fill="#004746" fillOpacity="0.38" />
+              {/* الزاوية العلوية اليمنى */}
+              <path d="M 400 156 C 344 170, 294 122, 248 0 L 400 0 Z" fill="#004746" fillOpacity="0.24" />
+              <path d="M 400 122 C 354 134, 310 94, 274 0 L 400 0 Z" fill="#004746" fillOpacity="0.30" />
+              <path d="M 400 58 C 372 66, 346 42, 328 0 L 400 0 Z" fill="#004746" fillOpacity="0.38" />
+            </svg>
 
-          {/* Static Organic Wave: Bottom-Right Corner */}
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 220 140"
-            preserveAspectRatio="none"
-            className="pointer-events-none select-none absolute bottom-0 right-0 w-[52%] max-w-[210px] h-[95%] text-white opacity-[0.05]"
-          >
-            <path
-              d="M220 140H32C60 118 78 92 116 76C154 60 178 36 220 16Z"
-              fill="currentColor"
-            />
-          </svg>
+            {/* طبقة خطوط الكنتور الدقيقة ونقطتي الجولة الميدانية */}
+            <div
+              className="pointer-events-none absolute inset-0"
+              aria-hidden="true"
+              style={{
+                WebkitMaskImage:
+                  'radial-gradient(ellipse 48% 68% at 50% 52%, transparent 32%, black 95%)',
+                maskImage:
+                  'radial-gradient(ellipse 48% 68% at 50% 52%, transparent 32%, black 95%)',
+              }}
+            >
+              <svg
+                viewBox="0 0 400 200"
+                preserveAspectRatio="xMidYMid slice"
+                className="h-full w-full"
+                fill="none"
+              >
+                {/* خطوط الكنتور - أسفل يسار */}
+                <path d="M 0 44 C 56 30, 106 78, 152 200" stroke="#FFFFFF" strokeOpacity="0.08" strokeWidth="1" />
+                <path d="M 0 78 C 46 66, 90 106, 126 200" stroke="#FFFFFF" strokeOpacity="0.11" strokeWidth="1" />
+                <path d="M 0 110 C 38 100, 74 132, 100 200" stroke="#FFFFFF" strokeOpacity="0.14" strokeWidth="1" />
+                <path d="M 0 142 C 28 134, 54 158, 72 200" stroke="#FFFFFF" strokeOpacity="0.10" strokeWidth="1" />
+                {/* نقطة موقع ميداني يسار (محسوبة على الخط الثالث) */}
+                <circle cx="55" cy="126" r="6" stroke="#FFFFFF" strokeOpacity="0.22" strokeWidth="1" />
+                <circle cx="55" cy="126" r="2.2" fill="#FFFFFF" fillOpacity="0.45" />
+
+                {/* خطوط الكنتور - أعلى يمين */}
+                <path d="M 400 156 C 344 170, 294 122, 248 0" stroke="#FFFFFF" strokeOpacity="0.08" strokeWidth="1" />
+                <path d="M 400 122 C 354 134, 310 94, 274 0" stroke="#FFFFFF" strokeOpacity="0.11" strokeWidth="1" />
+                <path d="M 400 90 C 362 100, 326 68, 300 0" stroke="#FFFFFF" strokeOpacity="0.14" strokeWidth="1" />
+                <path d="M 400 58 C 372 66, 346 42, 328 0" stroke="#FFFFFF" strokeOpacity="0.10" strokeWidth="1" />
+                {/* نقطة موقع ميداني يمين (محسوبة على الخط الثالث) */}
+                <circle cx="346" cy="74" r="6" stroke="#FFFFFF" strokeOpacity="0.22" strokeWidth="1" />
+                <circle cx="346" cy="74" r="2.2" fill="#FFFFFF" fillOpacity="0.45" />
+              </svg>
+            </div>
+          </div>
 
           <div className="relative z-10">
             <span
               aria-hidden="true"
-              className="w-12 h-12 mx-auto rounded-full bg-white/15 group-hover:bg-white/20 backdrop-blur-xs border border-white/20 flex items-center justify-center text-white transition-colors duration-150"
+              className="w-12 h-12 mx-auto rounded-full bg-white/15 group-hover:bg-white/20 backdrop-blur-xs ring-1 ring-white/25 flex items-center justify-center text-white transition-colors duration-150"
             >
               <Plus className="w-6 h-6 stroke-[2.2]" aria-hidden="true" />
             </span>
