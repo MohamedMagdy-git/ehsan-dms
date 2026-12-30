@@ -32,37 +32,37 @@ const AMBIENT_SURVEY_PHRASES: ReadonlyArray<{
 }> = [
   {
     text: 'أسباب طلب المساعدة',
-    positionClass: 'top-2.5 right-3',
+    positionClass: 'top-3 right-3.5',
     duration: '17s',
     delay: '-1s',
   },
   {
     text: 'الحالة الاجتماعية',
-    positionClass: 'top-9 right-5',
+    positionClass: 'top-7 right-3.5',
     duration: '19s',
     delay: '-7s',
   },
   {
     text: 'التغطية الصحية',
-    positionClass: 'top-15 right-2.5',
+    positionClass: 'top-[74px] right-3.5',
     duration: '18s',
     delay: '-13s',
   },
   {
     text: 'نوع السكن',
-    positionClass: 'bottom-15 left-2.5',
+    positionClass: 'top-[74px] left-3.5',
     duration: '18s',
     delay: '-4s',
   },
   {
     text: 'الدخل الشهري الثابت',
-    positionClass: 'bottom-9 left-5',
+    positionClass: 'bottom-7 left-3.5',
     duration: '20s',
     delay: '-10s',
   },
   {
     text: 'درجة الأولوية المقترحة',
-    positionClass: 'bottom-2.5 left-3',
+    positionClass: 'bottom-2.5 left-3.5',
     duration: '17s',
     delay: '-15s',
   },
@@ -236,7 +236,7 @@ export function HomeView({
               <style>{`
                 @keyframes ehsan-ambient-whisper {
                   0%, 100% { opacity: 0; }
-                  10%, 24% { opacity: 0.12; }
+                  10%, 24% { opacity: 0.15; }
                   36% { opacity: 0; }
                 }
                 .ehsan-ambient-whisper {
@@ -256,7 +256,7 @@ export function HomeView({
               {AMBIENT_SURVEY_PHRASES.map((phrase) => (
                 <span
                   key={phrase.text}
-                  className={`ehsan-ambient-whisper absolute ${phrase.positionClass} text-[10px] font-medium text-white whitespace-nowrap px-2 py-0.5 rounded-full border border-white/40`}
+                  className={`ehsan-ambient-whisper absolute ${phrase.positionClass} text-[10px] leading-none font-medium text-white whitespace-nowrap`}
                   style={{
                     animationDuration: phrase.duration,
                     animationDelay: phrase.delay,
