@@ -1,5 +1,5 @@
 import type { BeneficiaryCase, MemberMedicalBlock } from '@/types';
-import { AidFrequency, AidReason, AidType, Case } from '@/types/field-case';
+import { AidFrequency, AidReason, AidType, Case, CaseStatus } from '@/types/field-case';
 import { caseToAnswers } from '@/lib/researcher/case-mappers';
 import { buildQuestions, type Answers, type Question } from '@/lib/researcher/intake-engine';
 import { readResearcherDraft } from '@/lib/researcher/offline-queue';
@@ -178,6 +178,10 @@ export function resolveCaseSurveyAnswers(
   options: ResolveProgressOptions = {}
 ): Answers {
   const { includeLocalDraft = true } = options;
+  if (caseData.status === CaseStatus.Draft) {
+    if (!includeLocalDraft) return {};
+    return readResearcherDraft(caseData.id)?.answers ?? {};
+  }
   const base = caseToAnswers(caseData);
   if (!includeLocalDraft) return base;
   const savedDraft = readResearcherDraft(caseData.id);

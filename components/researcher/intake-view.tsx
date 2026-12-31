@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ChevronDown, Send, X } from 'lucide-react';
 import { formatCaseCode } from '@/lib/case-code';
 import { Answers, buildQuestions, Question, suggestPriority } from '@/lib/researcher/intake-engine';
@@ -26,11 +26,17 @@ export interface IntakeSubmitResult {
   headName?: string;
 }
 
+export interface IntakeDraftMeta {
+  currentIndex: number;
+  skippedKeys: string[];
+}
+
 export interface IntakeViewProps {
   initialAnswers?: Answers;
   initialStepIndex?: number;
   caseId?: string;
-  onSaveDraft: (answers: Answers) => void;
+  onSaveDraft: (answers: Answers, meta?: IntakeDraftMeta) => void;
+  onDiscardDraft?: (caseId?: string) => boolean | void;
   onSubmitReview: (answers: Answers, priority: PriorityLevel, financialGap: number, meta: IntakeSubmitMeta) => IntakeSubmitResult | void;
   onStartNewCase?: () => void;
   onReturnHome?: () => void;
@@ -43,6 +49,7 @@ export function IntakeView({
   initialStepIndex,
   caseId,
   onSaveDraft,
+  onDiscardDraft,
   onSubmitReview,
   onStartNewCase,
   onReturnHome,
@@ -85,14 +92,28 @@ export function IntakeView({
   const progressPercent = totalSteps > 0 ? Math.round((currentStepNumber / totalSteps) * 100) : 0;
   const hasAnyInput = useMemo(() => Object.values(answers).some((v) => isAnswerFilled(v)), [answers]);
 
+  const autoSaveTimerRef = useRef<number | null>(null);
+  const suppressAutoSaveRef = useRef(false);
+
+  const cancelPendingAutoSave = useCallback(() => {
+    if (autoSaveTimerRef.current !== null) {
+      window.clearTimeout(autoSaveTimerRef.current);
+      autoSaveTimerRef.current = null;
+    }
+  }, []);
+
   // Auto-save per-case draft to localStorage
   useEffect(() => {
-    if (!hasAnyInput || submittedResult) return;
-    const timer = window.setTimeout(() => {
-      saveResearcherDraft(caseId, { answers, currentIndex: safeIndex, skippedKeys });
+    if (!hasAnyInput || submittedResult || suppressAutoSaveRef.current) return;
+    cancelPendingAutoSave();
+    autoSaveTimerRef.current = window.setTimeout(() => {
+      autoSaveTimerRef.current = null;
+      if (!suppressAutoSaveRef.current) {
+        saveResearcherDraft(caseId, { answers, currentIndex: safeIndex, skippedKeys });
+      }
     }, 300);
-    return () => window.clearTimeout(timer);
-  }, [answers, caseId, hasAnyInput, safeIndex, skippedKeys, submittedResult]);
+    return cancelPendingAutoSave;
+  }, [answers, cancelPendingAutoSave, caseId, hasAnyInput, safeIndex, skippedKeys, submittedResult]);
 
   const { priority: suggestedPriority, gap } = useMemo(() => suggestPriority(answers), [answers]);
   const finalPriority = (
@@ -170,27 +191,35 @@ export function IntakeView({
   }, []);
 
   const handleSaveAndExit = useCallback(() => {
-    saveResearcherDraft(caseId, { answers, currentIndex: safeIndex, skippedKeys });
+    suppressAutoSaveRef.current = true;
+    cancelPendingAutoSave();
     setShowCloseConfirm(false);
-    onSaveDraft(answers);
-  }, [answers, caseId, onSaveDraft, safeIndex, skippedKeys]);
+    onSaveDraft(answers, { currentIndex: safeIndex, skippedKeys });
+  }, [answers, cancelPendingAutoSave, onSaveDraft, safeIndex, skippedKeys]);
 
   const handleDiscardAndExit = useCallback(() => {
+    suppressAutoSaveRef.current = true;
+    cancelPendingAutoSave();
     clearResearcherDraft(caseId);
     setShowCloseConfirm(false);
-    onBack?.();
-  }, [caseId, onBack]);
+    const handledNavigation = onDiscardDraft?.(caseId);
+    if (!handledNavigation) onBack?.();
+  }, [cancelPendingAutoSave, caseId, onBack, onDiscardDraft]);
 
   const handleSubmitFinal = useCallback(() => {
     if (missingCount > 0) return;
+    suppressAutoSaveRef.current = true;
+    cancelPendingAutoSave();
     clearResearcherDraft(caseId);
     const result = onSubmitReview(answers, finalPriority, gap, { skippedCount: missingCount, totalQuestions: questions.length });
     const fallbackHead = typeof answers.head_name === 'string' ? answers.head_name.trim() : '';
     const isOffline = result?.isOffline ?? (typeof navigator !== 'undefined' && !navigator.onLine);
     setSubmittedResult({ caseCode: result?.caseCode ?? formatCaseCode(caseId), isOffline, headName: result?.headName ?? fallbackHead });
-  }, [answers, caseId, finalPriority, gap, missingCount, onSubmitReview, questions.length]);
+  }, [answers, cancelPendingAutoSave, caseId, finalPriority, gap, missingCount, onSubmitReview, questions.length]);
 
   const handleStartNewCase = useCallback(() => {
+    suppressAutoSaveRef.current = false;
+    cancelPendingAutoSave();
     clearResearcherDraft(caseId);
     clearResearcherDraft(undefined);
     setAnswers({});
@@ -202,7 +231,7 @@ export function IntakeView({
     setIsStepsDrawerOpen(false);
     setSubmittedResult(null);
     onStartNewCase?.();
-  }, [caseId, onStartNewCase]);
+  }, [cancelPendingAutoSave, caseId, onStartNewCase]);
 
   const handleReturnHome = useCallback(() => { if (onReturnHome) onReturnHome(); else onBack?.(); }, [onBack, onReturnHome]);
 

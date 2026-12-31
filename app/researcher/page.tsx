@@ -10,6 +10,7 @@ import { CasesList } from '@/components/researcher/cases-list';
 import { CaseDetail, type DetailTab } from '@/components/researcher/case-detail';
 import {
   IntakeView,
+  type IntakeDraftMeta,
   type IntakeSubmitMeta,
   type IntakeSubmitResult,
 } from '@/components/researcher/intake-view';
@@ -37,11 +38,15 @@ import {
 } from '@/components/researcher/survey-progress-helper';
 import { formatCaseCode, generateNextCaseCode } from '@/lib/case-code';
 import { buildCaseStudyReportFromAnswers } from '@/lib/researcher/app-context-bridge';
-import { buildCaseRecord } from '@/lib/researcher/case-mappers';
+import { DRAFT_CASE_CODE_LABEL, buildCaseRecord } from '@/lib/researcher/case-mappers';
 import { SAMPLE_CHECKLIST_ITEMS } from '@/lib/researcher/mock-data';
 import {
   RESEARCHER_DRAFT_EVENT,
+  clearResearcherDraft,
   enqueueResearcherOfflineSubmission,
+  readResearcherLocalDrafts,
+  saveResearcherDraft,
+  saveResearcherLocalDrafts,
 } from '@/lib/researcher/offline-queue';
 import { useResearcherPortalData } from '@/hooks/use-researcher-portal-data';
 import {
@@ -63,6 +68,37 @@ const TRANSITION_CLASSES: Record<TransitionDir, string> = {
   'tab-prev': 'animate-in fade-in slide-in-from-right-3 duration-[180ms] ease-out motion-reduce:animate-none',
 };
 
+function computeNextOfficialCaseSeq(
+  existingCases: ReadonlyArray<Pick<Case, 'caseNo' | 'status'>>,
+  extraAppCases: ReadonlyArray<{ code?: string; status?: string }>
+): number {
+  let maxExistingNumber = 0;
+
+  const inspectCode = (rawCode?: string | null) => {
+    if (!rawCode) return;
+    const trimmed = rawCode.trim();
+    if (!trimmed || trimmed === DRAFT_CASE_CODE_LABEL) return;
+    const normalized = formatCaseCode(trimmed);
+    const match = /^EHS-(\d+)$/i.exec(normalized);
+    if (!match) return;
+    const numeric = Number(match[1]);
+    if (Number.isFinite(numeric) && numeric > maxExistingNumber) {
+      maxExistingNumber = numeric;
+    }
+  };
+
+  for (const item of existingCases) {
+    if (item.status === CaseStatus.Draft) continue;
+    inspectCode(item.caseNo);
+  }
+  for (const item of extraAppCases) {
+    if (item.status === 'draft' || item.status === 'deleted') continue;
+    inspectCode(item.code);
+  }
+
+  return (maxExistingNumber > 100 ? maxExistingNumber - 100 : 0) + 1;
+}
+
 function ResearcherPortalContent() {
   const { user: authUser, isDemoMode, logout } = useAuth();
   const {
@@ -73,6 +109,7 @@ function ResearcherPortalContent() {
   const { showToast } = useToast();
 
   const [localDraftOverrides, setLocalDraftOverrides] = useState<Record<string, Case>>({});
+  const localDraftsRef = useRef<Record<string, Case>>({});
   const [draftVersion, setDraftVersion] = useState(0);
   const [readCaseIds, setReadCaseIds] = useState<Set<string>>(() => new Set());
   const [readNotifIds, setReadNotifIds] = useState<Set<string>>(() =>
@@ -87,6 +124,28 @@ function ResearcherPortalContent() {
   const [checklistItems] = useState<ChecklistItem[]>(() =>
     isDemoMode ? SAMPLE_CHECKLIST_ITEMS : []
   );
+
+  useEffect(() => {
+    localDraftsRef.current = localDraftOverrides;
+  }, [localDraftOverrides]);
+
+  const applyLocalDrafts = useCallback((next: Record<string, Case>) => {
+    localDraftsRef.current = next;
+    setLocalDraftOverrides(next);
+    saveResearcherLocalDrafts(next);
+  }, []);
+
+  // Load persisted local drafts only on the client after mount to avoid SSR hydration mismatches
+  useEffect(() => {
+    const hydrateId = window.setTimeout(() => {
+      const stored = readResearcherLocalDrafts();
+      if (Object.keys(stored).length > 0) {
+        localDraftsRef.current = stored;
+        setLocalDraftOverrides(stored);
+      }
+    }, 0);
+    return () => window.clearTimeout(hydrateId);
+  }, []);
 
   useEffect(() => {
     const bump = () => setDraftVersion((v) => v + 1);
@@ -250,26 +309,76 @@ function ResearcherPortalContent() {
   }, [cases, notifications]);
 
   const handleSaveDraft = useCallback(
-    (answers: Answers) => {
+    (answers: Answers, meta?: IntakeDraftMeta) => {
       const { priority, gap } = suggestPriority(answers);
+      const isExistingAppCase = Boolean(currentCase && appCases.some((c) => c.id === currentCase.id));
+      const existingLocalDraft = currentCase ? localDraftsRef.current[currentCase.id] : undefined;
+      const draftId = existingLocalDraft
+        ? existingLocalDraft.id
+        : currentCase
+          ? currentCase.id
+          : `case-draft-${Date.now()}`;
+      const nextStatus =
+        isExistingAppCase && currentCase ? currentCase.status : CaseStatus.Draft;
       const record = buildCaseRecord(
-        currentCase,
+        existingLocalDraft ?? currentCase,
         answers,
-        CaseStatus.Draft,
+        nextStatus,
         priority,
         gap,
-        cases.length + 1
+        0
       );
-      setLocalDraftOverrides((prev) => ({ ...prev, [record.id]: record }));
+      const finalRecord: Case = {
+        ...record,
+        id: draftId,
+        caseNo: nextStatus === CaseStatus.Draft ? DRAFT_CASE_CODE_LABEL : record.caseNo,
+      };
+
+      saveResearcherDraft(draftId, {
+        answers,
+        currentIndex: meta?.currentIndex ?? 0,
+        skippedKeys: meta?.skippedKeys ?? [],
+      });
+      if (!currentCase) {
+        clearResearcherDraft(undefined);
+      }
+
+      applyLocalDrafts({ ...localDraftsRef.current, [draftId]: finalRecord });
       showToast('تم حفظ المسودة محلياً بنجاح');
-      portalHistory.unwindToCases(record.id);
+      portalHistory.unwindToCases(draftId);
     },
-    [cases.length, currentCase, portalHistory, showToast]
+    [appCases, applyLocalDrafts, currentCase, portalHistory, showToast]
+  );
+
+  const handleDiscardDraft = useCallback(
+    (targetCaseId?: string): boolean => {
+      const effectiveId = targetCaseId ?? selectedCaseId ?? undefined;
+      clearResearcherDraft(effectiveId);
+
+      if (!effectiveId) {
+        return false;
+      }
+
+      const isOfficialAppCase = appCases.some((c) => c.id === effectiveId);
+      const existingLocalDraft = localDraftsRef.current[effectiveId];
+      if (!isOfficialAppCase && existingLocalDraft) {
+        const next = { ...localDraftsRef.current };
+        delete next[effectiveId];
+        applyLocalDrafts(next);
+        showToast('تم حذف المسودة');
+        portalHistory.unwindToCases(null);
+        return true;
+      }
+
+      return false;
+    },
+    [appCases, applyLocalDrafts, portalHistory, selectedCaseId, showToast]
   );
 
   const handleSubmitReview = useCallback(
     (answers: Answers, priority: PriorityLevel, gap: number, meta: IntakeSubmitMeta): IntakeSubmitResult => {
       const isExistingAppCase = Boolean(currentCase && appCases.some((c) => c.id === currentCase.id));
+      const nextSeq = computeNextOfficialCaseSeq(cases, appCases);
       const report = buildCaseStudyReportFromAnswers({
         existingCase: isExistingAppCase ? currentCase : undefined,
         answers,
@@ -280,28 +389,44 @@ function ResearcherPortalContent() {
         totalQuestions: meta.totalQuestions,
       });
       const headName = typeof answers.head_name === 'string' ? answers.head_name.trim() : '';
-      const caseCode = currentCase ? formatCaseCode(currentCase.caseNo) : generateNextCaseCode(cases.length + 1);
+      const caseCode =
+        isExistingAppCase && currentCase
+          ? formatCaseCode(currentCase.caseNo)
+          : generateNextCaseCode(nextSeq);
       const isOnline = typeof navigator === 'undefined' ? true : navigator.onLine;
 
       if (!isOnline) {
         enqueueResearcherOfflineSubmission(report, report.caseId ?? null);
-        const offlineRecord = buildCaseRecord(currentCase, answers, CaseStatus.UnderReview, priority, gap, cases.length + 1);
-        setLocalDraftOverrides((prev) => ({ ...prev, [offlineRecord.id]: offlineRecord }));
+        const offlineRecord = buildCaseRecord(
+          isExistingAppCase ? currentCase : undefined,
+          answers,
+          CaseStatus.UnderReview,
+          priority,
+          gap,
+          nextSeq
+        );
+        const nextDrafts = { ...localDraftsRef.current };
+        if (currentCase?.id && currentCase.id in nextDrafts) {
+          delete nextDrafts[currentCase.id];
+        }
+        nextDrafts[offlineRecord.id] = offlineRecord;
+        applyLocalDrafts(nextDrafts);
+        clearResearcherDraft(currentCase?.id);
+        if (!currentCase?.id) clearResearcherDraft(undefined);
         return { caseCode: formatCaseCode(offlineRecord.caseNo), isOffline: true, headName };
       }
 
       submitCaseStudyReport(report);
-      if (currentCase) {
-        setLocalDraftOverrides((prev) => {
-          if (!prev[currentCase.id]) return prev;
-          const next = { ...prev };
-          delete next[currentCase.id];
-          return next;
-        });
+      if (currentCase?.id && currentCase.id in localDraftsRef.current) {
+        const nextDrafts = { ...localDraftsRef.current };
+        delete nextDrafts[currentCase.id];
+        applyLocalDrafts(nextDrafts);
       }
+      clearResearcherDraft(currentCase?.id);
+      if (!currentCase?.id) clearResearcherDraft(undefined);
       return { caseCode, isOffline: false, headName };
     },
-    [activeResearcherName, appCases, cases.length, currentCase, submitCaseStudyReport]
+    [activeResearcherName, appCases, applyLocalDrafts, cases, currentCase, submitCaseStudyReport]
   );
 
   return (
@@ -368,6 +493,15 @@ function ResearcherPortalContent() {
             onBack={portalHistory.goBack}
             onAction={() => openIntakeAtStep(undefined)}
             onOpenStep={openIntakeAtStep}
+            onDeleteDraft={
+              currentCase.status === CaseStatus.Draft &&
+              Boolean(localDraftOverrides[currentCase.id]) &&
+              !appCases.some((c) => c.id === currentCase.id)
+                ? () => {
+                    handleDiscardDraft(currentCase.id);
+                  }
+                : undefined
+            }
           />
         )}
 
@@ -378,6 +512,11 @@ function ResearcherPortalContent() {
             initialStepIndex={intakeInitialStep}
             initialAnswers={(() => {
               if (!currentCase) return undefined;
+              const isLocalDraft =
+                currentCase.status === CaseStatus.Draft &&
+                Boolean(localDraftOverrides[currentCase.id]) &&
+                !appCases.some((c) => c.id === currentCase.id);
+              if (isLocalDraft) return undefined;
               const matchedAppCase = !localDraftOverrides[currentCase.id]
                 ? appCases.find((c) => c.id === currentCase.id)
                 : undefined;
@@ -386,6 +525,7 @@ function ResearcherPortalContent() {
                 : resolveCaseSurveyAnswers(currentCase, { includeLocalDraft: true });
             })()}
             onSaveDraft={handleSaveDraft}
+            onDiscardDraft={handleDiscardDraft}
             onSubmitReview={handleSubmitReview}
             onStartNewCase={() =>
               portalHistory.replaceScreen({

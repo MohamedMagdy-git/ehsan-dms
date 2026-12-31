@@ -1,9 +1,11 @@
 import type { CaseStudyReport } from '@/types';
+import type { Case } from '@/types/field-case';
 import type { Answers } from '@/lib/researcher/intake-engine';
 
 export const RESEARCHER_OFFLINE_QUEUE_KEY = 'ehsan_researcher_offline_queue';
 export const RESEARCHER_OFFLINE_QUEUE_EVENT = 'ehsan_researcher_offline_queue_updated';
 export const RESEARCHER_DRAFT_EVENT = 'ehsan_researcher_draft_updated';
+export const RESEARCHER_LOCAL_DRAFTS_KEY = 'ehsan_researcher_local_drafts';
 
 export interface ResearcherDraftPayload {
   answers: Answers;
@@ -107,6 +109,49 @@ export function clearResearcherDraft(caseId?: string | null): void {
   } catch {
     // Ignore storage cleanup error
   }
+}
+
+export function readResearcherLocalDrafts(): Record<string, Case> {
+  if (!hasStorage()) return {};
+  try {
+    const raw = window.localStorage.getItem(RESEARCHER_LOCAL_DRAFTS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const result: Record<string, Case> = {};
+    for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
+      if (value && typeof value === 'object' && !Array.isArray(value) && 'id' in value && 'form' in value) {
+        result[key] = value as Case;
+      }
+    }
+    return result;
+  } catch {
+    return {};
+  }
+}
+
+export function saveResearcherLocalDrafts(drafts: Record<string, Case>): boolean {
+  if (!hasStorage()) return false;
+  try {
+    if (Object.keys(drafts).length === 0) {
+      window.localStorage.removeItem(RESEARCHER_LOCAL_DRAFTS_KEY);
+    } else {
+      window.localStorage.setItem(RESEARCHER_LOCAL_DRAFTS_KEY, JSON.stringify(drafts));
+    }
+    window.dispatchEvent(new Event(RESEARCHER_DRAFT_EVENT));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function removeResearcherLocalDraft(caseId: string): Record<string, Case> {
+  const current = readResearcherLocalDrafts();
+  if (!(caseId in current)) return current;
+  const next = { ...current };
+  delete next[caseId];
+  saveResearcherLocalDrafts(next);
+  return next;
 }
 
 export function readResearcherOfflineQueue(): QueuedResearcherSubmission[] {

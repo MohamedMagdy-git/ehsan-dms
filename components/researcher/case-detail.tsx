@@ -2,11 +2,12 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
+import { Trash2 } from 'lucide-react';
 import { useApp } from '@/context/app-context';
 import { useAuth } from '@/context/auth-context';
 import { useToast } from '@/context/toast-context';
 import { RESEARCHER_DRAFT_EVENT } from '@/lib/researcher/offline-queue';
-import type { Case, ChecklistItem } from '@/types/field-case';
+import { CaseStatus, type Case, type ChecklistItem } from '@/types/field-case';
 import { CaseDetailBanners, CaseDetailHeader } from './case-detail/case-detail-header';
 import { buildCaseDetailViewModel } from './case-detail/detail-helpers';
 import { DocsTab, FinanceTab } from './case-detail/finance-docs-tabs';
@@ -17,6 +18,8 @@ import { CaseSurveyTrackerSheet } from './case-survey-tracker-sheet';
 
 export type DetailTab = 'overview' | 'members' | 'health' | 'finance' | 'docs' | 'notes';
 
+const DELETE_DRAFT_HOLD_DURATION_MS = 950;
+
 export interface CaseDetailProps {
   caseData: Case;
   checklistItems?: ChecklistItem[];
@@ -24,6 +27,7 @@ export interface CaseDetailProps {
   onBack: () => void;
   onAction: () => void;
   onOpenStep?: (stepIndex: number) => void;
+  onDeleteDraft?: () => void;
   hideHeader?: boolean;
 }
 
@@ -43,15 +47,83 @@ export function CaseDetail({
   onBack,
   onAction,
   onOpenStep,
+  onDeleteDraft,
   hideHeader = false,
 }: CaseDetailProps) {
   const [activeTab, setActiveTab] = useState<DetailTab>(initialTab);
   const [slideDirection, setSlideDirection] = useState<1 | -1>(1);
   const [isTrackerOpen, setIsTrackerOpen] = useState(false);
   const [draftVersion, setDraftVersion] = useState(0);
+  const [holdingDeleteCaseId, setHoldingDeleteCaseId] = useState<string | null>(null);
   const prefersReducedMotion = useReducedMotion();
+  const deleteHoldTimerRef = useRef<number | null>(null);
+  const caseIdRef = useRef(caseData.id);
+  const onDeleteDraftRef = useRef(onDeleteDraft);
   const tabButtonRefs = useRef<Partial<Record<DetailTab, HTMLButtonElement | null>>>({});
   const hasMountedTabEffectRef = useRef(false);
+
+  const isHoldingDelete = holdingDeleteCaseId === caseData.id;
+
+  useEffect(() => {
+    caseIdRef.current = caseData.id;
+  }, [caseData.id]);
+
+  useEffect(() => {
+    onDeleteDraftRef.current = onDeleteDraft;
+  }, [onDeleteDraft]);
+
+  const cancelDeleteHold = useCallback(() => {
+    if (deleteHoldTimerRef.current !== null) {
+      window.clearTimeout(deleteHoldTimerRef.current);
+      deleteHoldTimerRef.current = null;
+    }
+    setHoldingDeleteCaseId(null);
+  }, []);
+
+  const startDeleteHold = useCallback(() => {
+    if (!onDeleteDraftRef.current || deleteHoldTimerRef.current !== null) return;
+    setHoldingDeleteCaseId(caseIdRef.current);
+    deleteHoldTimerRef.current = window.setTimeout(() => {
+      deleteHoldTimerRef.current = null;
+      setHoldingDeleteCaseId(null);
+      onDeleteDraftRef.current?.();
+    }, DELETE_DRAFT_HOLD_DURATION_MS);
+  }, []);
+
+  useEffect(() => {
+    if (deleteHoldTimerRef.current !== null) {
+      window.clearTimeout(deleteHoldTimerRef.current);
+      deleteHoldTimerRef.current = null;
+    }
+  }, [caseData.id]);
+
+  useEffect(() => {
+    return () => {
+      if (deleteHoldTimerRef.current !== null) {
+        window.clearTimeout(deleteHoldTimerRef.current);
+        deleteHoldTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  const handleDeletePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    startDeleteHold();
+  };
+
+  const handleDeleteKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (e.repeat) return;
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      startDeleteHold();
+    }
+  };
+
+  const handleDeleteKeyUp = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      cancelDeleteHold();
+    }
+  };
   const touchStateRef = useRef<{
     startX: number;
     startY: number;
@@ -379,8 +451,8 @@ export function CaseDetail({
         </main>
       </div>
 
-      {/* Sticky Bottom Action Bar (Primary + Secondary Survey Tracker) */}
-      <footer className="sticky bottom-0 z-20 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-3">
+      {/* Sticky Bottom Action Bar (Primary + Secondary Survey Tracker + Draft Hold-to-Delete) */}
+      <footer className="sticky bottom-0 z-20 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-3 space-y-2">
         <div className="flex items-center gap-2.5">
           <button
             type="button"
@@ -397,6 +469,48 @@ export function CaseDetail({
             متابعة الاستمارة
           </button>
         </div>
+
+        {caseData.status === CaseStatus.Draft && Boolean(onDeleteDraft) && (
+          <button
+            type="button"
+            aria-label="اضغط مطوّلاً لحذف المسودة"
+            onPointerDown={handleDeletePointerDown}
+            onPointerUp={cancelDeleteHold}
+            onPointerLeave={cancelDeleteHold}
+            onPointerCancel={cancelDeleteHold}
+            onKeyDown={handleDeleteKeyDown}
+            onKeyUp={handleDeleteKeyUp}
+            onBlur={cancelDeleteHold}
+            onContextMenu={(e) => e.preventDefault()}
+            className={`relative w-full min-h-[40px] overflow-hidden rounded-xl border px-3 py-1.5 text-xs font-semibold inline-flex items-center justify-center select-none touch-none transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/30 ${
+              isHoldingDelete
+                ? 'border-rose-200 text-rose-700'
+                : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute inset-0 origin-right bg-rose-500/15 ${
+                prefersReducedMotion
+                  ? isHoldingDelete
+                    ? 'scale-x-100'
+                    : 'scale-x-0'
+                  : isHoldingDelete
+                    ? 'scale-x-100 transition-transform duration-[950ms] ease-linear'
+                    : 'scale-x-0 transition-transform duration-150 ease-out'
+              }`}
+            />
+            <span className="relative z-10 inline-flex items-center gap-1.5">
+              <Trash2 size={13} aria-hidden="true" />
+              <span>{isHoldingDelete ? 'استمر بالضغط لحذف المسودة...' : 'حذف المسودة'}</span>
+              {!isHoldingDelete && (
+                <span className="text-[10px] font-normal text-slate-400">
+                  (اضغط مطوّلاً)
+                </span>
+              )}
+            </span>
+          </button>
+        )}
       </footer>
 
       <CaseSurveyTrackerSheet

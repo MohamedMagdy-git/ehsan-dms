@@ -22,6 +22,8 @@ import {
 } from '@/types/field-case';
 import { Answers, buildQuestions } from '@/lib/researcher/intake-engine';
 
+export const DRAFT_CASE_CODE_LABEL = 'مسودة مؤقتة';
+
 export interface ResearcherGpsPoint {
   lat: number;
   lng: number;
@@ -337,9 +339,25 @@ export function buildCaseRecord(
         .filter((row) => row.personName || row.details)
     : undefined;
 
+  const isDraftStatus = status === CaseStatus.Draft;
+  const existingIsOfficialCode = Boolean(
+    existing?.caseNo &&
+      existing.caseNo !== DRAFT_CASE_CODE_LABEL &&
+      /^EHS-\d+$/i.test(existing.caseNo.trim())
+  );
+  const resolvedCaseNo = isDraftStatus
+    ? existing?.status === CaseStatus.Draft && existing.caseNo
+      ? existing.caseNo
+      : existingIsOfficialCode && existing?.caseNo
+        ? formatCaseCode(existing.caseNo)
+        : DRAFT_CASE_CODE_LABEL
+    : existingIsOfficialCode && existing?.caseNo
+      ? formatCaseCode(existing.caseNo)
+      : generateNextCaseCode(nextSeq);
+
   return {
-    id: existing?.id ?? `case-${Date.now()}`,
-    caseNo: existing?.caseNo ? formatCaseCode(existing.caseNo) : generateNextCaseCode(nextSeq),
+    id: existing?.id ?? (isDraftStatus ? `case-draft-${Date.now()}` : `case-${Date.now()}`),
+    caseNo: resolvedCaseNo,
     status,
     completionScore: computedCompletion,
     financialGap,
