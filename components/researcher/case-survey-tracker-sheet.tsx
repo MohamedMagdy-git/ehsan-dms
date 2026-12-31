@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import { ArrowLeft, Check, CheckCircle2, X } from 'lucide-react';
 import { formatCaseCode } from '@/lib/case-code';
 import { RESEARCHER_DRAFT_EVENT } from '@/lib/researcher/offline-queue';
@@ -35,6 +36,7 @@ export function CaseSurveyTrackerSheet({
   onSelectStep,
   onClose,
 }: CaseSurveyTrackerSheetProps) {
+  const prefersReducedMotion = useReducedMotion();
   const [filter, setFilter] = useState<TrackerFilter>('all');
   const [localDraftVersion, setLocalDraftVersion] = useState(0);
 
@@ -121,13 +123,25 @@ export function CaseSurveyTrackerSheet({
           aria-selected={filter === 'all'}
           onPointerDown={(e) => e.stopPropagation()}
           onClick={() => setFilter('all')}
-          className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+          className={`relative px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
             filter === 'all'
-              ? 'bg-[#005756] text-white'
+              ? 'bg-slate-100 text-white'
               : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
           }`}
         >
-          كل البنود ({progress.totalCount})
+          {filter === 'all' && (
+            <motion.span
+              layoutId="researcher-survey-tracker-tab-pill"
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0 }
+                  : { type: 'spring', stiffness: 460, damping: 36 }
+              }
+              aria-hidden="true"
+              className="absolute inset-0 rounded-full bg-[#005756]"
+            />
+          )}
+          <span className="relative z-10">كل البنود ({progress.totalCount})</span>
         </button>
 
         <button
@@ -136,15 +150,27 @@ export function CaseSurveyTrackerSheet({
           aria-selected={filter === 'missing'}
           onPointerDown={(e) => e.stopPropagation()}
           onClick={() => setFilter('missing')}
-          className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
+          className={`relative inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
             filter === 'missing'
-              ? 'bg-[#005756] text-white'
+              ? 'bg-slate-100 text-white'
               : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
           }`}
         >
-          <span>الناقص فقط</span>
+          {filter === 'missing' && (
+            <motion.span
+              layoutId="researcher-survey-tracker-tab-pill"
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0 }
+                  : { type: 'spring', stiffness: 460, damping: 36 }
+              }
+              aria-hidden="true"
+              className="absolute inset-0 rounded-full bg-[#005756]"
+            />
+          )}
+          <span className="relative z-10">الناقص فقط</span>
           <span
-            className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold leading-none ${
+            className={`relative z-10 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold leading-none transition-colors ${
               filter === 'missing'
                 ? 'bg-white/20 text-white'
                 : 'bg-slate-200 text-slate-600'

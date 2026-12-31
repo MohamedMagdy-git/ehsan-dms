@@ -1,8 +1,10 @@
 'use client';
 
-import React from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Save } from 'lucide-react';
 import { useResearcherOverlayHistory } from './researcher-history';
+
+const DISCARD_HOLD_DURATION_MS = 950;
 
 export interface CloseConfirmModalProps {
   isOpen: boolean;
@@ -22,6 +24,70 @@ export function CloseConfirmModal({
   onDiscardAndExit,
 }: CloseConfirmModalProps) {
   useResearcherOverlayHistory('intake-close-confirm', isOpen, onContinue);
+
+  const [isHoldingDiscard, setIsHoldingDiscard] = useState(false);
+  const holdTimerRef = useRef<number | null>(null);
+  const discardCallbackRef = useRef(onDiscardAndExit);
+
+  useEffect(() => {
+    discardCallbackRef.current = onDiscardAndExit;
+  }, [onDiscardAndExit]);
+
+  const cancelDiscardHold = useCallback(() => {
+    if (holdTimerRef.current !== null) {
+      window.clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+    setIsHoldingDiscard(false);
+  }, []);
+
+  const startDiscardHold = useCallback(() => {
+    if (holdTimerRef.current !== null) return;
+    setIsHoldingDiscard(true);
+    holdTimerRef.current = window.setTimeout(() => {
+      holdTimerRef.current = null;
+      setIsHoldingDiscard(false);
+      discardCallbackRef.current();
+    }, DISCARD_HOLD_DURATION_MS);
+  }, []);
+
+  useEffect(() => {
+    if (isOpen) return;
+    if (holdTimerRef.current !== null) {
+      window.clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+    const resetId = window.setTimeout(() => setIsHoldingDiscard(false), 0);
+    return () => window.clearTimeout(resetId);
+  }, [isOpen]);
+
+  useEffect(() => {
+    return () => {
+      if (holdTimerRef.current !== null) {
+        window.clearTimeout(holdTimerRef.current);
+        holdTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  const handleDiscardPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    startDiscardHold();
+  };
+
+  const handleDiscardKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (e.repeat) return;
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      startDiscardHold();
+    }
+  };
+
+  const handleDiscardKeyUp = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      cancelDiscardHold();
+    }
+  };
 
   if (!isOpen) return null;
 
@@ -78,10 +144,41 @@ export function CloseConfirmModal({
 
         <button
           type="button"
-          onClick={onDiscardAndExit}
-          className="relative z-10 text-xs text-slate-500 hover:text-slate-800 transition-colors py-1.5 cursor-pointer font-medium mt-3 inline-block"
+          aria-label="اضغط مطوّلاً لحذف المسودة والخروج"
+          onPointerDown={handleDiscardPointerDown}
+          onPointerUp={cancelDiscardHold}
+          onPointerLeave={cancelDiscardHold}
+          onPointerCancel={cancelDiscardHold}
+          onKeyDown={handleDiscardKeyDown}
+          onKeyUp={handleDiscardKeyUp}
+          onBlur={cancelDiscardHold}
+          onContextMenu={(e) => e.preventDefault()}
+          className={`relative z-10 mt-3 w-full overflow-hidden rounded-xl border px-4 py-2 text-xs font-medium select-none touch-none transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/30 ${
+            isHoldingDiscard
+              ? 'border-rose-200 text-rose-700'
+              : 'border-transparent text-slate-500 hover:bg-slate-50 hover:text-slate-700'
+          }`}
         >
-          حذف المسودة والخروج
+          <span
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-0 origin-right bg-rose-500/15 transition-transform ${
+              isHoldingDiscard
+                ? 'scale-x-100 duration-[950ms] ease-linear'
+                : 'scale-x-0 duration-150 ease-out'
+            }`}
+          />
+          <span className="relative z-10 flex flex-col items-center justify-center gap-0.5 leading-tight">
+            <span>
+              {isHoldingDiscard ? 'استمر بالضغط لحذف المسودة...' : 'حذف المسودة والخروج'}
+            </span>
+            <span
+              className={`text-[10px] font-normal transition-colors ${
+                isHoldingDiscard ? 'text-rose-600/80' : 'text-slate-400'
+              }`}
+            >
+              {isHoldingDiscard ? 'اترك الزر للإلغاء' : 'اضغط مطوّلاً لحذف المسودة'}
+            </span>
+          </span>
         </button>
       </div>
     </div>

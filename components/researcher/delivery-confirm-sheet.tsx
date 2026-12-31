@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Banknote, Calendar, Check, RotateCcw, Smartphone, X } from 'lucide-react';
 import { getTodayIsoDate } from '@/lib/delivery-proof-helpers';
 import {
@@ -8,6 +8,8 @@ import {
   type ResearcherDeliveryEntry,
 } from '@/lib/researcher/delivery-helpers';
 import { MobileBottomSheet } from './mobile-bottom-sheet';
+
+const REVERT_HOLD_DURATION_MS = 1000;
 
 export interface DeliveryConfirmSheetProps {
   entry: ResearcherDeliveryEntry | null;
@@ -23,19 +25,64 @@ export function DeliveryConfirmSheet({
   onRevert,
 }: DeliveryConfirmSheetProps) {
   const [selectedDate, setSelectedDate] = useState<string>(getTodayIsoDate());
-  const [confirmingRevert, setConfirmingRevert] = useState(false);
+  const [holdingEntryId, setHoldingEntryId] = useState<string | null>(null);
+  const holdTimerRef = useRef<number | null>(null);
+  const entryRef = useRef(entry);
+  const onRevertRef = useRef(onRevert);
 
   const entryId = entry?.id ?? null;
   const entryDate = entry?.deliveredDate;
+  const isHoldingRevert = Boolean(entryId && holdingEntryId === entryId);
 
   useEffect(() => {
+    entryRef.current = entry;
+  }, [entry]);
+
+  useEffect(() => {
+    onRevertRef.current = onRevert;
+  }, [onRevert]);
+
+  const cancelRevertHold = useCallback(() => {
+    if (holdTimerRef.current !== null) {
+      window.clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+    setHoldingEntryId(null);
+  }, []);
+
+  const startRevertHold = useCallback(() => {
+    const currentEntry = entryRef.current;
+    if (!currentEntry || holdTimerRef.current !== null) return;
+    setHoldingEntryId(currentEntry.id);
+    holdTimerRef.current = window.setTimeout(() => {
+      holdTimerRef.current = null;
+      setHoldingEntryId(null);
+      if (entryRef.current) {
+        onRevertRef.current(entryRef.current);
+      }
+    }, REVERT_HOLD_DURATION_MS);
+  }, []);
+
+  useEffect(() => {
+    if (holdTimerRef.current !== null) {
+      window.clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
     if (!entryId) return;
     const resetId = window.setTimeout(() => {
       setSelectedDate(entryDate || getTodayIsoDate());
-      setConfirmingRevert(false);
     }, 0);
     return () => window.clearTimeout(resetId);
   }, [entryId, entryDate]);
+
+  useEffect(() => {
+    return () => {
+      if (holdTimerRef.current !== null) {
+        window.clearTimeout(holdTimerRef.current);
+        holdTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const isEditing = Boolean(entry?.isDelivered);
 
@@ -46,9 +93,23 @@ export function DeliveryConfirmSheet({
     onConfirm(entry, effectiveDate);
   };
 
-  const handleConfirmRevert = () => {
-    if (!entry) return;
-    onRevert(entry);
+  const handleRevertPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    startRevertHold();
+  };
+
+  const handleRevertKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (e.repeat) return;
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      startRevertHold();
+    }
+  };
+
+  const handleRevertKeyUp = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      cancelRevertHold();
+    }
   };
 
   const headerContent = (
@@ -157,41 +218,48 @@ export function DeliveryConfirmSheet({
             <span>{isEditing ? 'حفظ التاريخ' : 'تأكيد التسليم'}</span>
           </button>
 
-          {/* Calm Inline Revert Action (Delivered Items Only) */}
+          {/* Calm Hold-to-Confirm Revert Action (Delivered Items Only) */}
           {isEditing && (
             <div className="pt-2 border-t border-slate-100">
-              {!confirmingRevert ? (
-                <button
-                  type="button"
-                  onClick={() => setConfirmingRevert(true)}
-                  className="w-full h-10 px-3 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-800 hover:bg-slate-50 inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                >
+              <button
+                type="button"
+                aria-label="اضغط مطوّلاً للتراجع عن تأكيد التسليم"
+                onPointerDown={handleRevertPointerDown}
+                onPointerUp={cancelRevertHold}
+                onPointerLeave={cancelRevertHold}
+                onPointerCancel={cancelRevertHold}
+                onKeyDown={handleRevertKeyDown}
+                onKeyUp={handleRevertKeyUp}
+                onBlur={cancelRevertHold}
+                onContextMenu={(e) => e.preventDefault()}
+                className={`relative w-full min-h-[42px] overflow-hidden rounded-xl border px-3 py-1.5 text-xs font-semibold inline-flex items-center justify-center select-none touch-none transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/30 ${
+                  isHoldingRevert
+                    ? 'border-rose-200 text-rose-700'
+                    : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-0 origin-right bg-rose-500/15 transition-transform ${
+                    isHoldingRevert
+                      ? 'scale-x-100 duration-[1000ms] ease-linear'
+                      : 'scale-x-0 duration-150 ease-out'
+                  }`}
+                />
+                <span className="relative z-10 inline-flex items-center gap-1.5">
                   <RotateCcw size={13} aria-hidden="true" />
-                  <span>تراجع عن التأكيد</span>
-                </button>
-              ) : (
-                <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2.5">
-                  <p className="text-xs font-medium text-slate-700 text-center">
-                    هل تريد إعادة هذه الحالة إلى «بانتظار التسليم»؟
-                  </p>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={handleConfirmRevert}
-                      className="flex-1 h-9 px-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition-colors cursor-pointer"
-                    >
-                      تأكيد التراجع
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmingRevert(false)}
-                      className="h-9 px-4 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
-                    >
-                      إلغاء
-                    </button>
-                  </div>
-                </div>
-              )}
+                  <span>
+                    {isHoldingRevert
+                      ? 'استمر بالضغط للتراجع...'
+                      : 'تراجع عن التأكيد'}
+                  </span>
+                  {!isHoldingRevert && (
+                    <span className="text-[10px] font-normal text-slate-400">
+                      (اضغط مطوّلاً)
+                    </span>
+                  )}
+                </span>
+              </button>
             </div>
           )}
         </form>
